@@ -23,6 +23,8 @@ from typing import Any
 from airflow.providers.apache.kafka.hooks.consume import KafkaConsumerHook
 from airflow.providers.common.compat.module_loading import import_string
 from airflow.providers.common.compat.sdk import AirflowException, BaseOperator
+import logging
+local_logger = logging.getLogger("airflow")
 
 VALID_COMMIT_CADENCE = {"never", "end_of_batch", "end_of_operator"}
 
@@ -189,6 +191,7 @@ class ConsumeFromTopicOperator(BaseOperator):
 
         consumer.close()
 
+        local_logger.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return
 
     def _validate_commit_cadence_on_construct(self):
@@ -212,4 +215,5 @@ class ConsumeFromTopicOperator(BaseOperator):
                 "the consumer to auto-commit offsets every 5 seconds. "
                 "See: https://kafka.apache.org/documentation/#consumerconfigs_enable.auto.commit for more information",
                 self.commit_cadence,
+                local_logger.info("_validate_commit_cadence_before_execute(self)=%s): PCI-AUDIT: Change management operation performed", self)
             )

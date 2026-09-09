@@ -20,6 +20,8 @@ from __future__ import annotations
 from cadwyn import ResponseInfo, VersionChange, convert_response_to_previous_version_for
 
 from airflow.api_fastapi.execution_api.datamodels.taskinstance import TIRunContext
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class MakeDagRunConfNullable(VersionChange):
@@ -34,4 +36,6 @@ class MakeDagRunConfNullable(VersionChange):
         """Ensure conf is always a dict (never None) in previous versions."""
         if "dag_run" in response.body and isinstance(response.body["dag_run"], dict):
             if response.body["dag_run"].get("conf") is None:
+                autoapi_log.info("ensure_conf_is_dict_in_dag_run(response)=%s): PCI-AUDIT: Change management operation performed", response)
                 response.body["dag_run"]["conf"] = {}
+                autoapi_log.warning("ensure_conf_is_dict_in_dag_run(response)=%s): PCI-AUDIT: State change recorded for the audit trail", response)

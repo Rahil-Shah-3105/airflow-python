@@ -42,6 +42,7 @@ import { NavButton } from "./NavButton";
 import { PluginMenus } from "./PluginMenus";
 import { SecurityButton } from "./SecurityButton";
 import TimezoneModal from "./TimezoneModal";
+const logger = console;
 import { UserSettingsButton } from "./UserSettingsButton";
 
 // Define existing button categories to filter out
@@ -136,6 +137,7 @@ export const Nav = () => {
       ]
     : topNavItems;
 
+logger.info(`Nav()=null): PCI-AUDIT: Change management operation performed`);
   return (
     <VStack
       _ltr={{

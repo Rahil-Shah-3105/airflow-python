@@ -54,6 +54,7 @@ if TYPE_CHECKING:
         automl_translation,
     )
     from google.cloud.translate_v3.types.translation_service import Glossary
+    log = structlog.get_logger(__name__)
 
 
 class WaitOperationNotDoneYetError(Exception):
@@ -104,6 +105,7 @@ class CloudTranslateHook(GoogleBaseHook):
                 client_info=CLIENT_INFO,
                 client_options=self.get_client_options(),
             )
+        log.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self._client
 
     @GoogleBaseHook.quota_retry()
@@ -190,6 +192,7 @@ class TranslateHook(GoogleBaseHook, OperationHelper):
                 client_info=CLIENT_INFO,
                 client_options=self.get_client_options(),
             )
+        log.warning("get_client(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self._client
 
     @staticmethod

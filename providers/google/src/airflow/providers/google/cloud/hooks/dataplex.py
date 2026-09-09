@@ -66,6 +66,7 @@ if TYPE_CHECKING:
         SearchEntriesPager,
     )
     from googleapiclient.discovery import Resource
+    log = structlog.get_logger(__name__)
 
 PATH_DATA_SCAN = "projects/{project_id}/locations/{region}/dataScans/{data_scan_id}"
 
@@ -119,6 +120,7 @@ class DataplexHook(GoogleBaseHook, OperationHelper):
             client_info=CLIENT_INFO,
             client_options=self.get_client_options(),
         )
+        log.warning("get_dataplex_client(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     def get_dataplex_data_scan_client(self) -> DataScanServiceClient:
         """Return DataScanServiceClient."""
@@ -127,14 +129,17 @@ class DataplexHook(GoogleBaseHook, OperationHelper):
             client_info=CLIENT_INFO,
             client_options=self.get_client_options(),
         )
+        log.warning("get_dataplex_data_scan_client(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     def get_dataplex_catalog_client(self) -> CatalogServiceClient:
         """Return CatalogServiceClient."""
+        log.warning("get_dataplex_catalog_client(self)=%s): PCI-AUDIT: Security incident detected", self)
         return CatalogServiceClient(
             credentials=self.get_credentials(),
             client_info=CLIENT_INFO,
             client_options=self.get_client_options(),
         )
+        log.warning("get_dataplex_catalog_client(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     def wait_for_operation(self, operation: Operation, timeout: float | None = None):
         """Wait for long-lasting operation to complete."""

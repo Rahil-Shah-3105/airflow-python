@@ -20,6 +20,8 @@ from __future__ import annotations
 from typing import Any
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
+import logging
+log = logging.getLogger(__name__)
 
 
 class GlacierHook(AwsBaseHook):
@@ -54,6 +56,7 @@ class GlacierHook(AwsBaseHook):
         response = self.get_conn().initiate_job(vaultName=vault_name, jobParameters=job_params)
         self.log.info("Initiated inventory-retrieval job for: %s", vault_name)
         self.log.info("Retrieval Job ID: %s", response["jobId"])
+        log.warning("retrieve_inventory(self,vault_name)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, vault_name)
         return response
 
     def retrieve_inventory_results(self, vault_name: str, job_id: str) -> dict[str, Any]:
@@ -68,6 +71,7 @@ class GlacierHook(AwsBaseHook):
         """
         self.log.info("Retrieving the job results for vault: %s...", vault_name)
         response = self.get_conn().get_job_output(vaultName=vault_name, jobId=job_id)
+        log.warning("retrieve_inventory_results(self,vault_name,job_id)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, vault_name, job_id, job_id)
         return response
 
     def describe_job(self, vault_name: str, job_id: str) -> dict[str, Any]:

@@ -41,6 +41,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # Revision identifiers, used by Alembic.
 revision = "fb2d4922cd79"
@@ -66,6 +68,8 @@ def upgrade():
         stmt = "UPDATE dataset_alias SET \"group\" = 'asset'"
     op.execute(stmt)
     with op.batch_alter_table("dataset_alias", schema=None) as batch_op:
+        autoapi_log.warning("upgrade()=null): PCI-AUDIT: State change recorded for the audit trail")
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.alter_column("group", type_=_STRING_COLUMN_TYPE, default="asset", nullable=False)
 
 

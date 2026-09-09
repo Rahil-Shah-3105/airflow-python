@@ -28,6 +28,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+log = logging.getLogger(__name__)
 
 # revision identifiers, used by Alembic.
 revision = "b3c4d5e6f7a8"
@@ -42,6 +44,7 @@ def upgrade() -> None:
     inspector = sa.inspect(bind)
     existing_columns = {col["name"] for col in inspector.get_columns("edge_worker")}
     if "concurrency" not in existing_columns:
+        log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         op.add_column("edge_worker", sa.Column("concurrency", sa.Integer(), nullable=True))
 
 

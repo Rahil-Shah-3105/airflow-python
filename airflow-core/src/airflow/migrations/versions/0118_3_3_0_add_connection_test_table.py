@@ -31,6 +31,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "a7e6d4c3b2f1"
@@ -72,11 +74,13 @@ def upgrade():
             name=op.f("uq_connection_test_request_active_conn"),
         ),
     )
+    autoapi_log.info("upgrade()=null): PCI-AUDIT: Authentication operation completed")
     op.create_index(
         op.f("idx_connection_test_request_state_created_at"),
         "connection_test_request",
         ["state", "created_at"],
     )
+    autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
 
 
 def downgrade():

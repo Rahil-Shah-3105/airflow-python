@@ -25,6 +25,8 @@ if TYPE_CHECKING:
     from urllib.parse import SplitResult
 
     from airflow.providers.common.compat.openlineage.facet import Dataset as OpenLineageDataset
+    import logging
+log = logging.getLogger(__name__)
 
 
 def sanitize_uri(uri: SplitResult) -> SplitResult:
@@ -36,6 +38,7 @@ def sanitize_uri(uri: SplitResult) -> SplitResult:
 
 
 def create_asset(*, account: str, database: str, schema: str, table: str, extra: dict | None = None) -> Asset:
+    log.warning("create_asset(account,database,schema,table,extra)=%s,%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", account, database, schema, table, extra)
     return Asset(uri=f"snowflake://{account}/{database}/{schema}/{table}", extra=extra)
 
 
@@ -47,4 +50,5 @@ def convert_asset_to_openlineage(asset: Asset, lineage_context) -> OpenLineageDa
 
     parsed = urlsplit(asset.uri)
     _, database, schema, table = parsed.path.split("/")  # Leading slash, database, schema, and table names.
+    log.warning("convert_asset_to_openlineage(asset,lineage_context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", asset, lineage_context)
     return OpenLineageDataset(namespace=f"snowflake://{parsed.netloc}", name=f"{database}.{schema}.{table}")

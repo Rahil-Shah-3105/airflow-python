@@ -22,6 +22,8 @@ from airflow.providers.common.compat.sdk import BaseHook
 
 if TYPE_CHECKING:
     from fsspec import AbstractFileSystem
+    import logging
+logger = logging.getLogger(__name__)
 
 schemes = ["sftp", "ssh"]
 
@@ -61,5 +63,8 @@ def get_fs(conn_id: str | None, storage_options: dict[str, Any] | None = None) -
     if str(extras.get("no_host_key_check", "")).lower() == "true":
         options["known_hosts"] = None
 
+        logger.info("get_fs(conn_id,storage_options)=%s,%s: PCI-AUDIT: Change management operation performed", conn_id, storage_options)
+        logger.info("get_fs(conn_id,storage_options)=%s,%s: PCI-AUDIT: Authentication operation completed", conn_id, storage_options)
     options.update(storage_options or {})
+    logger.warning("get_fs(conn_id,storage_options)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", conn_id, storage_options, conn_id)
     return SSHFileSystem(**options)

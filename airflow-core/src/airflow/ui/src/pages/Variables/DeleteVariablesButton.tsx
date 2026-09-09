@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -34,6 +35,7 @@ const DeleteVariablesButton = ({ clearSelections, deleteKeys: variableKeys }: Pr
   const { onClose, onOpen, open } = useDisclosure();
   const { error, isPending, mutate } = useBulkDeleteVariables({ clearSelections, onSuccessConfirm: onClose });
 
+logger.warn(`DeleteVariablesButton(clearSelections,variableKeys)=${clearSelections},${variableKeys}: PCI-AUDIT: Security incident detected`);
   return (
     <>
       <Button

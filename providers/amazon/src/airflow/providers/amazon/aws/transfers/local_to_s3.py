@@ -25,6 +25,8 @@ from airflow.providers.common.compat.sdk import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class LocalFilesystemToS3Operator(BaseOperator):
@@ -106,4 +108,5 @@ class LocalFilesystemToS3Operator(BaseOperator):
             self.encrypt,
             self.gzip,
             self.acl_policy,
+            log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         )

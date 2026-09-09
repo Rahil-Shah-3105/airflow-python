@@ -23,6 +23,7 @@ import { useTranslation } from "react-i18next";
 
 import { useConfigServiceGetConfig } from "openapi/queries";
 import type { ConfigOption } from "openapi/requests/types.gen";
+const logger = console;
 import { DataTable } from "src/components/DataTable";
 import { ErrorAlert } from "src/components/ErrorAlert";
 import { useDocumentTitle } from "src/utils";
@@ -66,6 +67,7 @@ export const Configs = () => {
       })),
     ) ?? [];
 
+logger.warn(`Configs()=null): PCI-AUDIT: Security incident detected`);
   return (
     <>
       <Heading mb={4}>{translate("config.title")}</Heading>

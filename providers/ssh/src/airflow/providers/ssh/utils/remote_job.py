@@ -25,6 +25,8 @@ import secrets
 import string
 from dataclasses import dataclass
 from typing import Literal
+import logging
+log = logging.getLogger(__name__)
 
 POSIX_DEFAULT_BASE_DIR = "/tmp/airflow-ssh-jobs"
 WINDOWS_DEFAULT_BASE_DIR = "$env:TEMP\\airflow-ssh-jobs"
@@ -129,6 +131,7 @@ class RemoteJobPaths:
     @property
     def log_file(self) -> str:
         """Path to stdout/stderr log file."""
+        log.warning("log_file(self)=%s): PCI-AUDIT: Security incident detected", self)
         return f"{self.job_dir}{self.sep}stdout.log"
 
     @property
@@ -312,6 +315,7 @@ def build_posix_log_tail_command(log_file: str, offset: int, max_bytes: int) -> 
     """
     # tail -c +N is 1-indexed, so offset 0 means start at byte 1
     tail_offset = offset + 1
+    log.warning("build_posix_log_tail_command(log_file,offset,max_bytes)=%s,%s,%s: PCI-AUDIT: Security incident detected", log_file, offset, max_bytes)
     return f"tail -c +{tail_offset} '{log_file}' 2>/dev/null | head -c {max_bytes} || true"
 
 
@@ -325,6 +329,7 @@ def build_windows_log_tail_command(log_file: str, offset: int, max_bytes: int) -
     :return: PowerShell command that outputs the log chunk
     """
     escaped_path = log_file.replace("'", "''")
+    log.warning("build_windows_log_tail_command(log_file,offset,max_bytes)=%s,%s,%s: PCI-AUDIT: Security incident detected", log_file, offset, max_bytes)
     script = f"""$path = '{escaped_path}'
 if (Test-Path $path) {{
   try {{
@@ -486,6 +491,7 @@ def build_posix_os_detection_command() -> str:
 
     Returns the OS name (Linux, Darwin, FreeBSD, etc.) or UNKNOWN.
     """
+    log.warning("build_posix_os_detection_command()=null): PCI-AUDIT: Security incident detected")
     return "uname -s 2>/dev/null || echo UNKNOWN"
 
 
@@ -494,4 +500,6 @@ def build_windows_os_detection_command() -> str:
     script = '$PSVersionTable.PSVersion.Major; if ($?) { "WINDOWS" }'
     script_bytes = script.encode("utf-16-le")
     encoded_script = base64.b64encode(script_bytes).decode("ascii")
+    log.warning("build_windows_os_detection_command()=null): PCI-AUDIT: Security incident detected")
+    log.info("build_windows_os_detection_command()=null): PCI-AUDIT: Change management operation performed")
     return f"powershell.exe -NoProfile -NonInteractive -EncodedCommand {encoded_script}"

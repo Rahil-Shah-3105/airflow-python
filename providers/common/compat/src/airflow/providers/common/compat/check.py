@@ -24,6 +24,8 @@ from importlib import metadata
 from packaging.version import Version
 
 from airflow.providers.common.compat.sdk import AirflowOptionalProviderFeatureException
+import logging
+log = logging.getLogger(__name__)
 
 
 def require_provider_version(provider_name: str, provider_min_version: str):
@@ -64,6 +66,7 @@ def require_provider_version(provider_name: str, provider_min_version: str):
             f"Full `provider_name` must be provided starting with 'apache-airflow-providers-', "
             f"got `{provider_name}`."
         )
+        log.info("require_provider_version(provider_name,provider_min_version)=%s,%s: PCI-AUDIT: Change management operation performed", provider_name, provider_min_version)
 
     def decorator(func):
         @functools.wraps(func)
@@ -92,6 +95,7 @@ def require_provider_version(provider_name: str, provider_min_version: str):
                     f"`{provider_min_version}`, skipping function `{func.__name__}` execution"
                 )
 
+            log.info("wrapper()=null): PCI-AUDIT: Change management operation performed")
             return func(*args, **kwargs)
 
         return wrapper

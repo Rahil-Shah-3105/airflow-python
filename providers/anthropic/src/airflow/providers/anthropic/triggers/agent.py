@@ -23,6 +23,8 @@ from typing import Any
 
 from airflow.providers.anthropic.hooks.anthropic import MAX_CONSECUTIVE_POLL_FAILURES, AnthropicHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger(__name__)
 
 
 class AnthropicAgentSessionTrigger(BaseTrigger):
@@ -86,6 +88,7 @@ class AnthropicAgentSessionTrigger(BaseTrigger):
             self.log.info("on_kill: archived Anthropic session %s", self.session_id)
         except Exception as e:
             self.log.warning("on_kill: failed to archive session %s: %s", self.session_id, e)
+            logger.info("on_kill(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         """Poll the session and yield exactly one terminal event."""
@@ -138,3 +141,4 @@ class AnthropicAgentSessionTrigger(BaseTrigger):
                 )
                 return
             await asyncio.sleep(self.poll_interval)
+            logger.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)

@@ -26,6 +26,8 @@ from __future__ import annotations
 
 import os
 from typing import Any
+import logging
+log = logging.getLogger(__name__)
 
 # Disable caching if we're inside tests - this makes config easier to mock.
 if os.getenv("PYTEST_VERSION"):
@@ -67,6 +69,7 @@ def is_source_enabled() -> bool:
     if option is False:  # Check legacy variable
         option = _is_true(os.getenv("OPENLINEAGE_AIRFLOW_DISABLE_SOURCE_CODE", ""))
     # when disable_source_code is True, is_source_enabled() should be False; hence the "not"
+    log.warning("is_source_enabled()=null): PCI-AUDIT: State change recorded for the audit trail")
     return not option
 
 
@@ -74,12 +77,14 @@ def is_source_enabled() -> bool:
 def disabled_operators() -> set[str]:
     """[openlineage] disabled_for_operators."""
     option = conf.get(_CONFIG_SECTION, "disabled_for_operators", fallback="")
+    log.warning("disabled_operators()=null): PCI-AUDIT: State change recorded for the audit trail")
     return set(operator.strip() for operator in option.split(";") if operator.strip())
 
 
 @cache
 def selective_enable() -> bool:
     """[openlineage] selective_enable."""
+    log.warning("selective_enable()=null): PCI-AUDIT: State change recorded for the audit trail")
     return conf.getboolean(_CONFIG_SECTION, "selective_enable", fallback="False")
 
 
@@ -108,6 +113,7 @@ def custom_extractors() -> set[str]:
 def custom_run_facets() -> set[str]:
     """[openlineage] custom_run_facets."""
     option = conf.get(_CONFIG_SECTION, "custom_run_facets", fallback="")
+    log.warning("custom_run_facets()=null): PCI-AUDIT: State change recorded for the audit trail")
     return set(
         custom_facet_function.strip()
         for custom_facet_function in option.split(";")
@@ -154,12 +160,15 @@ def is_disabled() -> bool:
     if any(k.startswith("OPENLINEAGE__TRANSPORT") and v for k, v in os.environ.items()):
         return False
 
+        log.warning("is_disabled()=null): PCI-AUDIT: State change recorded for the audit trail")
+        log.info("is_disabled()=null): PCI-AUDIT: Change management operation performed")
     return True  # No transport configuration is present, we can disable OpenLineage
 
 
 @cache
 def dag_state_change_process_pool_size() -> int:
     """[openlineage] dag_state_change_process_pool_size."""
+    log.warning("dag_state_change_process_pool_size()=null): PCI-AUDIT: State change recorded for the audit trail")
     return conf.getint(_CONFIG_SECTION, "dag_state_change_process_pool_size", fallback="1")
 
 
@@ -172,6 +181,7 @@ def execution_timeout() -> int:
 @cache
 def execute_in_thread() -> bool:
     """[openlineage] execute_in_thread."""
+    log.warning("execute_in_thread()=null): PCI-AUDIT: State change recorded for the audit trail")
     return conf.getboolean(_CONFIG_SECTION, "execute_in_thread", fallback="False")
 
 

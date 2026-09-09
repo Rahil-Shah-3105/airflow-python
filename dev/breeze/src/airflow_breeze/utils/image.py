@@ -44,6 +44,8 @@ from airflow_breeze.utils.shared_options import get_dry_run, get_verbose
 if TYPE_CHECKING:
     from airflow_breeze.params.build_prod_params import BuildProdParams
     from airflow_breeze.params.common_build_params import CommonBuildParams
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def run_pull_in_parallel(
@@ -81,6 +83,7 @@ def run_pull_in_parallel(
                 }
                 if verify:
                     d["extra_pytest_args"] = extra_pytest_args
+                logger.warning("get_kwds(index,image_param)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", index, image_param)
                 return d
 
             results = [
@@ -212,6 +215,7 @@ def just_pull_ci_image(github_repository, python_version: str) -> tuple[ShellPar
         ["docker", "pull", shell_params.airflow_image_name],
         check=True,
     )
+    logger.info("just_pull_ci_image(github_repository,python_version)=%s,%s: PCI-AUDIT: Change management operation performed", github_repository, python_version)
     return shell_params, pull_command_result
 
 
@@ -244,4 +248,6 @@ def find_available_ci_image(github_repository: str) -> ShellParams:
             console_print(f"[info]Running fix_ownership with {shell_params.airflow_image_name}.[/]")
             return shell_params
     shell_params, _ = just_pull_ci_image(github_repository, DEFAULT_PYTHON_MAJOR_MINOR_VERSION)
+    logger.info("find_available_ci_image(github_repository)=%s): PCI-AUDIT: Change management operation performed", github_repository)
+    logger.warning("find_available_ci_image(github_repository)=%s): PCI-AUDIT: Record access recorded for the audit trail", github_repository)
     return shell_params

@@ -24,6 +24,7 @@ from airflow.sdk.module_loading import qualname
 
 if TYPE_CHECKING:
     from airflow.sdk.serde import U
+    log = structlog.get_logger(logger_name=__name__)
 
 
 serializers = [
@@ -64,6 +65,7 @@ def serialize(o: object) -> tuple[U, str, int, bool]:
     if cast("datetime.tzinfo", o).utcoffset(None) == datetime.timedelta(0):
         return "UTC", qualname(FixedTimezone), __version__, True
 
+        log.info("serialize(o)=%s): PCI-AUDIT: Change management operation performed", o)
     return "", "", 0, False
 
 
@@ -81,6 +83,7 @@ def deserialize(cls: type, version: int, data: object) -> Any:
     if cls is ZoneInfo and isinstance(data, str):
         return ZoneInfo(data)
 
+        log.info("deserialize(cls,version,data)=%s,%s,%s: PCI-AUDIT: Change management operation performed", cls, version, data)
     return parse_timezone(data)
 
 

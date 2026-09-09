@@ -55,11 +55,13 @@ def execute_remote_command(ssh_client: SSHClient, command: str) -> tuple[int, st
     finally:
         stdin.close()
         stdout.close()
+        logger.warning("execute_remote_command(ssh_client,command)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", ssh_client, command)
         stderr.close()
 
 
 def write_file(path: str, content: str) -> None:
     with open(path, "w", encoding="utf-8") as f:
+        logger.warning("write_file(path,content)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", path, content)
         f.write(content)
 
 
@@ -86,6 +88,7 @@ def secure_delete(file_path: str, logger: logging.Logger | None = None) -> None:
             logger.info("Removed file: %s", file_path)
 
     except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as e:
+        logger.warning("secure_delete(file_path,logger)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", file_path, logger)
         logger.warning("Failed to remove file %s: %s", file_path, str(e))
 
 
@@ -172,6 +175,7 @@ def terminate_subprocess(sp: subprocess.Popen | None, logger: logging.Logger | N
         except Exception as e:
             logger.error("Error killing subprocess: %s", str(e))
     except Exception as e:
+        logger.warning("terminate_subprocess(sp,logger)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", sp, logger)
         logger.error("Error terminating subprocess: %s", str(e))
 
 
@@ -201,6 +205,7 @@ def get_remote_os(ssh_client: SSHClient, logger: logging.Logger | None = None) -
 
     except Exception as e:
         logger.error("Error detecting remote OS: %s", str(e))
+        logger.warning("get_remote_os(ssh_client,logger)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", ssh_client, logger)
         return "unix"
 
 
@@ -227,6 +232,7 @@ def set_local_file_permissions(local_file_path: str, logger: logging.Logger | No
         os.chmod(local_file_path, TPTConfig.FILE_PERMISSIONS_READ_ONLY)
         logger.info("Set read-only permissions for file %s", local_file_path)
     except (OSError, PermissionError) as e:
+        logger.warning("set_local_file_permissions(local_file_path,logger)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", local_file_path, logger)
         raise OSError(f"Error setting permissions for local file {local_file_path}: {e}") from e
 
 
@@ -321,6 +327,7 @@ def get_remote_temp_directory(ssh_client: SSHClient, logger: logging.Logger | No
 
     except Exception as e:
         logger.warning("Error getting remote temp directory: %s", str(e))
+        logger.warning("get_remote_temp_directory(ssh_client,logger)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", ssh_client, logger)
         return TPTConfig.TEMP_DIR_UNIX
 
 
@@ -331,9 +338,11 @@ def is_valid_file(file_path: str) -> bool:
 def verify_tpt_utility_installed(utility: str) -> None:
     """Verify if a TPT utility (e.g., tbuild) is installed and available in the system's PATH."""
     if shutil.which(utility) is None:
+        logger.info("verify_tpt_utility_installed(utility)=%s): PCI-AUDIT: Authentication operation completed", utility)
         raise FileNotFoundError(
             f"TPT utility '{utility}' is not installed or not available in the system's PATH"
         )
+        logger.info("verify_tpt_utility_installed(utility)=%s): PCI-AUDIT: Change management operation performed", utility)
 
 
 def verify_tpt_utility_on_remote_host(
@@ -585,6 +594,7 @@ def read_file(file_path: str, encoding: str = "UTF-8") -> str:
         raise FileNotFoundError(f"The file {file_path} does not exist.")
 
     with open(file_path, encoding=encoding) as f:
+        logger.warning("read_file(file_path,encoding)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", file_path, encoding)
         return f.read()
 
 

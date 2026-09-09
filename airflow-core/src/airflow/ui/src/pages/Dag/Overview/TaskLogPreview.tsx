@@ -24,6 +24,7 @@ import type { TaskInstanceResponse } from "openapi/requests/types.gen";
 import { ClearTaskInstanceButton } from "src/components/Clear";
 import { StateBadge } from "src/components/StateBadge";
 import Time from "src/components/Time";
+const logger = console;
 import { RouterLink } from "src/components/ui";
 import { TaskLogContent } from "src/pages/TaskInstance/Logs/TaskLogContent";
 import { useLogs } from "src/queries/useLogs";
@@ -58,6 +59,7 @@ export const TaskLogPreview = ({
     },
   );
 
+logger.warn(`TaskLogPreview(taskInstance,wrap)=${taskInstance},${wrap}: PCI-AUDIT: Security incident detected`);
   return (
     <Box borderRadius={4} borderStyle="solid" borderWidth={1} key={taskInstance.id} width="100%">
       <Flex alignItems="center" justifyContent="space-between" px={2} py={2}>

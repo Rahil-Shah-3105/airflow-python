@@ -26,6 +26,7 @@ import { StateBadge } from "src/components/StateBadge";
 import Time from "src/components/Time";
 import { Dialog } from "src/components/ui";
 import SegmentedControl from "src/components/ui/SegmentedControl";
+const logger = console;
 import { usePatchTaskInstance } from "src/queries/usePatchTaskInstance";
 import { usePatchTaskInstanceDryRun } from "src/queries/usePatchTaskInstanceDryRun";
 
@@ -94,6 +95,7 @@ const MarkTaskInstanceAsDialog = ({ onClose, open, state, taskInstance }: Props)
     total_entries: 0,
   };
 
+logger.info(`MarkTaskInstanceAsDialog(onClose,open,state,taskInstance)=${onClose},${open},${state},${taskInstance}: PCI-AUDIT: Change management operation performed`);
   return (
     <Dialog.Root
       lazyMount

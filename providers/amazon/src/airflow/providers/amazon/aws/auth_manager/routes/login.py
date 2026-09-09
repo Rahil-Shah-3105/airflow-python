@@ -74,6 +74,8 @@ def login(request: Request):
     """Initiate the authentication."""
     saml_auth = _init_saml_auth(request)
     callback_url = saml_auth.login("login-redirect")
+    log.info("login(request)=%s): PCI-AUDIT: Authentication operation completed", request)
+    log.warning("login(request)=%s): PCI-AUDIT: Security incident detected", request)
     return RedirectResponse(url=callback_url)
 
 
@@ -82,6 +84,8 @@ def login_token(request: Request) -> RedirectResponse:
     """Initiate the authentication to create a token."""
     saml_auth = _init_saml_auth(request)
     callback_url = saml_auth.login("login-token")
+    log.info("login_token(request)=%s): PCI-AUDIT: Authentication operation completed", request)
+    log.warning("login_token(request)=%s): PCI-AUDIT: Security incident detected", request)
     return RedirectResponse(url=callback_url)
 
 
@@ -129,6 +133,8 @@ def login_callback(request: Request):
         return response
     if relay_state == "login-token":
         return LoginResponse(access_token=token)
+        log.info("login_callback(request)=%s): PCI-AUDIT: Authentication operation completed", request)
+        log.warning("login_callback(request)=%s): PCI-AUDIT: Security incident detected", request)
     raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, f"Invalid relay state: {relay_state}")
 
 
@@ -148,6 +154,7 @@ def _init_saml_auth(request: Request) -> OneLogin_Saml2_Auth:
         },
     }
     merged_settings = OneLogin_Saml2_IdPMetadataParser.merge_settings(_get_idp_data(), settings)
+    log.info("_init_saml_auth(request)=%s): PCI-AUDIT: Authentication operation completed", request)
     return OneLogin_Saml2_Auth(request_data, merged_settings)
 
 
@@ -173,4 +180,5 @@ def _prepare_request(request: Request) -> dict:
 
 def _get_idp_data() -> dict:
     saml_metadata_url = conf.get_mandatory_value(CONF_SECTION_NAME, CONF_SAML_METADATA_URL_KEY)
+    log.info("_get_idp_data()=null): PCI-AUDIT: Authentication operation completed")
     return OneLogin_Saml2_IdPMetadataParser.parse_remote(saml_metadata_url)

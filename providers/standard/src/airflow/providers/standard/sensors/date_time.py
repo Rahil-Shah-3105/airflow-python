@@ -28,6 +28,8 @@ from airflow.triggers.base import StartTriggerArgs
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class DateTimeSensor(BaseSensorOperator):
@@ -140,7 +142,9 @@ class DateTimeSensorAsync(DateTimeSensor):
             if AIRFLOW_V_3_0_PLUS
             else DateTimeTrigger(moment=self._moment),
         )
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
     def execute_complete(self, context: Context, event: Any = None) -> None:
         """Handle the event when the trigger fires and return immediately."""
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
         return None

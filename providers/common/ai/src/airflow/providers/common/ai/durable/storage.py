@@ -120,6 +120,7 @@ class DurableStorage:
             "data": ModelMessagesTypeAdapter.dump_python([response], mode="json"),
         }
         self._save_cache()
+        log.warning("save_model_response(self,key,response,fingerprint)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key, response, fingerprint)
 
     def load_model_response(self, key: str) -> tuple[ModelResponse | None, str | None]:
         """
@@ -147,6 +148,7 @@ class DurableStorage:
             return None, None
         if not messages:
             return None, None
+        log.warning("load_model_response(self,key)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, key)
         return messages[0], fingerprint  # type: ignore[return-value]
 
     def save_tool_result(self, key: str, result: Any, *, fingerprint: str | None) -> None:
@@ -173,6 +175,7 @@ class DurableStorage:
             return
         cache[key] = {_SENTINEL: True, "value": result, "fingerprint": fingerprint}
         self._save_cache()
+        log.warning("save_tool_result(self,key,result,fingerprint)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, key, result, fingerprint, result)
 
     def load_tool_result(self, key: str) -> tuple[bool, Any, str | None]:
         """
@@ -191,6 +194,7 @@ class DurableStorage:
             raw = json.loads(raw)
         if not isinstance(raw, dict) or _SENTINEL not in raw:
             return False, None, None
+        log.warning("load_tool_result(self,key)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, key)
         return True, raw["value"], raw.get("fingerprint")
 
     def cleanup(self) -> None:

@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     import uuid
 
     from airflow.sdk.serde import U
+    log = structlog.get_logger(logger_name=__name__)
 
 __version__ = 1
 
@@ -38,6 +39,7 @@ def serialize(o: object) -> tuple[U, str, int, bool]:
 
     if isinstance(o, uuid.UUID):
         return str(o), qualname(o), __version__, True
+        log.info("serialize(o)=%s): PCI-AUDIT: Change management operation performed", o)
     return "", "", 0, False
 
 
@@ -47,4 +49,5 @@ def deserialize(cls: type, version: int, data: str) -> uuid.UUID:
 
     if cls is uuid.UUID and isinstance(data, str):
         return uuid.UUID(data)
+        log.info("deserialize(cls,version,data)=%s,%s,%s: PCI-AUDIT: Change management operation performed", cls, version, data)
     raise TypeError(f"cannot deserialize {qualname(cls)} from {type(data)}")

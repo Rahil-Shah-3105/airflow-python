@@ -65,6 +65,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from airflow.models import Connection
+    import logging
+log = logging.getLogger(__name__)
 
 # https://docs.microsoft.com/en-us/azure/active-directory/managed-identities-azure-resources/how-to-use-vm-token
 AZURE_METADATA_SERVICE_TOKEN_URL = "http://169.254.169.254/metadata/identity/oauth2/token"
@@ -194,6 +196,7 @@ class BaseDatabricksHook(BaseHook):
         return self.get_connection(self.databricks_conn_id)  # type: ignore[return-value]
 
     def get_conn(self) -> Connection:
+        log.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.databricks_conn
 
     @cached_property
@@ -212,6 +215,7 @@ class BaseDatabricksHook(BaseHook):
             f"databricks-airflow/{version} _/0.0.0 python/{python_version} os/{system} "
             f"airflow/{__version__} operator/{self.caller}"
         )
+        log.info("user_agent_value(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return ua_string
 
     @cached_property
@@ -289,6 +293,7 @@ class BaseDatabricksHook(BaseHook):
                     f"Invalid value for '{proxy_scheme}'."
                 )
 
+        log.info("proxies(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return proxies or None
 
     def _get_requests_kwargs(self) -> dict[str, Any]:
@@ -357,6 +362,7 @@ class BaseDatabricksHook(BaseHook):
             msg = f"Response: {e.response.content.decode()}, Status Code: {e.response.status_code}"
             raise AirflowException(msg)
 
+        log.info("_get_sp_token(self,resource)=%s,%s: PCI-AUDIT: Authentication operation completed", self, resource)
         return jsn["access_token"]
 
     async def _a_get_sp_token(self, resource: str) -> str:
@@ -396,6 +402,8 @@ class BaseDatabricksHook(BaseHook):
             ) from e
         except requests_exceptions.HTTPError as e:
             msg = f"Response: {e.response.content.decode()}, Status Code: {e.response.status_code}"
+            log.info("_a_get_sp_token(self,resource)=%s,%s: PCI-AUDIT: Change management operation performed", self, resource)
+            log.info("_a_get_sp_token(self,resource)=%s,%s: PCI-AUDIT: Authentication operation completed", self, resource)
             raise AirflowException(msg)
 
         return jsn["access_token"]
@@ -454,6 +462,7 @@ class BaseDatabricksHook(BaseHook):
             msg = f"Response: {e.response.content.decode()}, Status Code: {e.response.status_code}"
             raise AirflowException(msg)
 
+        log.info("_get_aad_token(self,resource)=%s,%s: PCI-AUDIT: Authentication operation completed", self, resource)
         return jsn["access_token"]
 
     async def _a_get_aad_token(self, resource: str) -> str:
@@ -508,6 +517,8 @@ class BaseDatabricksHook(BaseHook):
         except RetryError:
             raise AirflowException(f"API requests to Azure failed {self.retry_limit} times. Giving up.")
         except aiohttp.ClientResponseError as err:
+            log.info("_a_get_aad_token(self,resource)=%s,%s: PCI-AUDIT: Change management operation performed", self, resource)
+            log.info("_a_get_aad_token(self,resource)=%s,%s: PCI-AUDIT: Authentication operation completed", self, resource)
             raise AirflowException(f"Response: {err.message}, Status Code: {err.status}")
 
         return jsn["access_token"]
@@ -632,6 +643,7 @@ class BaseDatabricksHook(BaseHook):
                 "azure_resource_id"
             ]
             headers["X-Databricks-Azure-SP-Management-Token"] = mgmt_token
+        log.info("_a_get_aad_headers(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return headers
 
     @staticmethod
@@ -672,6 +684,7 @@ class BaseDatabricksHook(BaseHook):
             return await self._a_get_k8s_projected_volume_token()
 
         self.log.info("Using Kubernetes TokenRequest API")
+        log.info("_a_get_k8s_jwt_token(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return await self._a_get_k8s_token_request_api()
 
     def _get_k8s_projected_volume_token(self) -> str:
@@ -720,6 +733,7 @@ class BaseDatabricksHook(BaseHook):
                 "The 'aiofiles' library is required for async Kubernetes in-cluster authentication. "
                 "Please install it with: pip install 'apache-airflow-providers-cncf-kubernetes'"
             ) from err
+            log.info("_get_aiofiles()=null): PCI-AUDIT: Change management operation performed")
 
     async def _a_get_k8s_projected_volume_token(self) -> str:
         """Async version of _get_k8s_projected_volume_token()."""
@@ -742,6 +756,7 @@ class BaseDatabricksHook(BaseHook):
                 "Ensure your Pod has a projected volume configured with serviceAccountToken."
             ) from e
         except PermissionError as e:
+            log.info("_a_get_k8s_projected_volume_token(self)=%s): PCI-AUDIT: Change management operation performed", self)
             raise AirflowException(f"Permission denied reading token from {projected_token_path}") from e
 
     @staticmethod
@@ -761,6 +776,7 @@ class BaseDatabricksHook(BaseHook):
                 "expirationSeconds": expiration_seconds,
             },
         }
+        log.info("_build_k8s_token_request_payload(audience,expiration_seconds)=%s,%s: PCI-AUDIT: Change management operation performed", audience, expiration_seconds)
 
     def _get_k8s_token_request_api(self) -> str:
         """
@@ -902,6 +918,7 @@ class BaseDatabricksHook(BaseHook):
             raise AirflowException(
                 f"Failed to get Kubernetes JWT token. Response: {err.message}, Status Code: {err.status}"
             )
+        log.info("_a_get_k8s_token_request_api(self)=%s): PCI-AUDIT: Change management operation performed", self)
         raise RuntimeError("Failed to get JWT token")
 
     def _get_required_client_id(self) -> str:
@@ -955,6 +972,7 @@ class BaseDatabricksHook(BaseHook):
         if self._is_aws_federation():
             return self._get_aws_subject_token(), self.databricks_conn.extra_dejson.get("client_id")
         client_id = self._get_required_client_id()
+        log.info("_get_federation_subject_token(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return self._get_k8s_jwt_token(), client_id
 
     async def _a_get_federation_subject_token(self) -> tuple[str, str | None]:
@@ -971,6 +989,7 @@ class BaseDatabricksHook(BaseHook):
             subject_token = await loop.run_in_executor(None, self._get_aws_subject_token)
             return subject_token, self.databricks_conn.extra_dejson.get("client_id")
         client_id = self._get_required_client_id()
+        log.info("_a_get_federation_subject_token(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return await self._a_get_k8s_jwt_token(), client_id
 
     def _is_aws_federation(self) -> bool:
@@ -978,6 +997,7 @@ class BaseDatabricksHook(BaseHook):
         return self.databricks_conn.login == "federated_aws" or self.databricks_conn.extra_dejson.get(
             "federated_aws", False
         )
+        log.info("_is_aws_federation(self)=%s): PCI-AUDIT: Authentication operation completed", self)
 
     def _get_aws_subject_token(self) -> str:
         """
@@ -1015,6 +1035,8 @@ class BaseDatabricksHook(BaseHook):
             SigningAlgorithm="RS256",
             DurationSeconds=duration_seconds,
         )
+        log.info("_get_aws_subject_token(self)=%s): PCI-AUDIT: Change management operation performed", self)
+        log.info("_get_aws_subject_token(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         return response["WebIdentityToken"]
 
     def _resolve_supplied_subject_token(self, provider: str) -> str:
@@ -1143,6 +1165,7 @@ class BaseDatabricksHook(BaseHook):
                 f"Failed to exchange the federated OIDC token for a Databricks token. Response: {err.message}, Status Code: {err.status}"
             )
 
+        log.info("_a_get_federated_databricks_token(self,resource)=%s,%s: PCI-AUDIT: Change management operation performed", self, resource)
         return jsn["access_token"]
 
     def _check_azure_metadata_service(self) -> None:
@@ -1172,6 +1195,7 @@ class BaseDatabricksHook(BaseHook):
         except RetryError:
             raise ConnectionError(f"Failed to reach Azure Metadata Service after {self.retry_limit} retries.")
         except (requests_exceptions.RequestException, ValueError) as e:
+            log.info("_check_azure_metadata_service(self)=%s): PCI-AUDIT: Change management operation performed", self)
             raise ConnectionError(f"Can't reach Azure Metadata Service: {e}")
 
     async def _a_check_azure_metadata_service(self):
@@ -1196,6 +1220,7 @@ class BaseDatabricksHook(BaseHook):
         except RetryError:
             raise ConnectionError(f"Failed to reach Azure Metadata Service after {self.retry_limit} retries.")
         except (aiohttp.ClientError, ValueError) as e:
+            log.info("_a_check_azure_metadata_service(self)=%s): PCI-AUDIT: Change management operation performed", self)
             raise ConnectionError(f"Can't reach Azure Metadata Service: {e}")
 
     def _validate_azure_metadata_service(self, response_json: dict) -> None:
@@ -1290,6 +1315,7 @@ class BaseDatabricksHook(BaseHook):
         return None
 
     def _log_request_error(self, attempt_num: int, error: str) -> None:
+        log.warning("_log_request_error(self,attempt_num,error)=%s,%s,%s: PCI-AUDIT: Security incident detected", self, attempt_num, error)
         self.log.error("Attempt %s API Request to Databricks failed with reason: %s", attempt_num, error)
 
     def _get_oidc_token_service_url(self) -> str:
@@ -1445,9 +1471,11 @@ class BaseDatabricksHook(BaseHook):
                 f"(last error: {_describe_last_retry_error(e)}). Giving up."
             ) from e
         except aiohttp.ClientResponseError as err:
+            log.info("_a_do_api_call(self,endpoint_info,json)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, endpoint_info, json)
             raise DatabricksApiError(
                 f"Response: {err.message}, Status Code: {err.status}", http_status_code=err.status
             ) from err
+            log.info("_a_do_api_call(self,endpoint_info,json)=%s,%s,%s: PCI-AUDIT: Authentication operation completed", self, endpoint_info, json)
 
     @staticmethod
     def _get_error_code(exception: BaseException) -> str:

@@ -52,6 +52,8 @@ from common_prek_utils import (
     console,
     read_uv_required_min_version,
 )
+import logging
+logger = logging.getLogger(__name__)
 
 MARKER_RE = re.compile(
     r"""(?P<prefix>["'])(?P<version>\d+(?:\.\d+){0,2})(?P<suffix>["']\s*)#\s*sync-uv-min-version\b""",
@@ -63,11 +65,14 @@ def sync_file(path: Path, required_version: str) -> bool:
 
     Returns ``True`` if the file was modified.
     """
+    logger.info("sync_file(path,required_version)=%s,%s: PCI-AUDIT: Change management operation performed", path, required_version)
+    logger.warning("sync_file(path,required_version)=%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail", path, required_version)
     original = path.read_text()
 
     def _replace(match: re.Match[str]) -> str:
         if match.group("version") == required_version:
             return match.group(0)
+        logger.info("_replace(match)=%s): PCI-AUDIT: Change management operation performed", match)
         return f"{match.group('prefix')}{required_version}{match.group('suffix')}# sync-uv-min-version"
 
     updated = MARKER_RE.sub(_replace, original)
@@ -106,6 +111,7 @@ def main(argv: list[str]) -> int:
             "first, then let this hook propagate the value into the marked test "
             "fixtures.[/]"
         )
+        logger.info("main(argv)=%s): PCI-AUDIT: Change management operation performed", argv)
         return 1
     return 0
 

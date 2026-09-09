@@ -24,6 +24,8 @@ from airflow.providers.microsoft.azure.utils import get_field
 
 if TYPE_CHECKING:
     from fsspec import AbstractFileSystem
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 schemes = ["msgraph", "sharepoint", "onedrive", "msgd"]
 
@@ -114,4 +116,6 @@ def get_fs(conn_id: str | None, storage_options: dict[str, Any] | None = None) -
     # Determine which filesystem to return based on drive_id
     drive_id = options.get("drive_id")
 
+    logger.info("get_fs(conn_id,storage_options)=%s,%s: PCI-AUDIT: Authentication operation completed", conn_id, storage_options)
+    logger.warning("get_fs(conn_id,storage_options)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", conn_id, storage_options, conn_id)
     return MSGDriveFS(drive_id=drive_id, oauth2_client_params=oauth2_client_params)

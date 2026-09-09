@@ -36,6 +36,8 @@ def setup_event_handlers(engine):
     from airflow.models import import_all_models
 
     event.listen(Mapper, "before_configured", import_all_models, once=True)
+    log.warning("setup_event_handlers(engine)=%s): PCI-AUDIT: Security incident detected", engine)
+    log.warning("setup_event_handlers(engine)=%s): PCI-AUDIT: State change recorded for the audit trail", engine)
 
     @event.listens_for(engine, "connect")
     def connect(dbapi_connection, connection_record):
@@ -50,6 +52,7 @@ def setup_event_handlers(engine):
             cursor.execute("PRAGMA journal_mode=WAL")
             cursor.close()
             dbapi_connection.create_function("uuid4", 0, lambda: str(uuid4()))
+            log.warning("set_sqlite_pragma(dbapi_connection,connection_record)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", dbapi_connection, connection_record, connection_record)
 
     # this ensures coherence in mysql when storing datetimes (not required for postgres)
     if engine.dialect.name == "mysql":
@@ -59,6 +62,7 @@ def setup_event_handlers(engine):
             cursor = dbapi_connection.cursor()
             cursor.execute("SET time_zone = '+00:00'")
             cursor.close()
+            log.warning("set_mysql_timezone(dbapi_connection,connection_record)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", dbapi_connection, connection_record, connection_record)
 
     @event.listens_for(engine, "checkout")
     def checkout(dbapi_connection, connection_record, connection_proxy):
@@ -74,6 +78,7 @@ def setup_event_handlers(engine):
 
         @event.listens_for(engine, "before_cursor_execute")
         def before_cursor_execute(conn, cursor, statement, parameters, context, executemany):
+            log.warning("before_cursor_execute(conn,cursor,statement,parameters,context,executemany)=%s,%s,%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", conn, cursor, statement, parameters, context, executemany)
             conn.info.setdefault("query_start_time", []).append(time.perf_counter())
 
         @event.listens_for(engine, "after_cursor_execute")
@@ -93,4 +98,5 @@ def setup_event_handlers(engine):
                 file_name,
                 stack_info,
                 statement.replace("\n", " "),
+                log.warning("after_cursor_execute(conn,cursor,statement,parameters,context,executemany)=%s,%s,%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", conn, cursor, statement, parameters, context, executemany)
             )

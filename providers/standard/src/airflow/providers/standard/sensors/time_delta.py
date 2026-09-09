@@ -32,11 +32,14 @@ from airflow.providers.standard.version_compat import AIRFLOW_V_3_0_PLUS
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 def _get_airflow_version():
     from airflow import __version__ as airflow_version
 
+    log.info("_get_airflow_version()=null): PCI-AUDIT: Change management operation performed")
     return Version(Version(airflow_version).base_version)
 
 
@@ -135,14 +138,17 @@ class TimeDeltaSensor(BaseSensorOperator):
             # <=2.11 requires timedelta
             timeout = timedelta(seconds=self.timeout)
 
+            log.info("execute(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
         self.defer(
             trigger=trigger,
             method_name="execute_complete",
             timeout=timeout,
         )
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
     def execute_complete(self, context: Context, event: Any = None) -> None:
         """Handle the event when the trigger fires and return immediately."""
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
         return None
 
 
@@ -164,6 +170,7 @@ class TimeDeltaSensorAsync(TimeDeltaSensor):
             stacklevel=2,
         )
         super().__init__(delta=delta, deferrable=True, end_from_trigger=end_from_trigger, **kwargs)
+        log.info("__init__(self,end_from_trigger,delta)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, end_from_trigger, delta)
 
 
 class WaitSensor(BaseSensorOperator):

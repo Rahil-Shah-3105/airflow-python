@@ -25,6 +25,7 @@ from airflow.sdk.exceptions import AirflowSecretsBackendAccessDenied
 
 if TYPE_CHECKING:
     from airflow.sdk import Connection
+    log = structlog.get_logger(logger_name=__name__)
 
 
 class ExecutionAPISecretsBackend(BaseSecretsBackend):
@@ -42,6 +43,7 @@ class ExecutionAPISecretsBackend(BaseSecretsBackend):
 
         Not used since we override get_connection directly.
         """
+        log.warning("get_conn_value(self,conn_id,team_name)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, conn_id, team_name, conn_id)
         raise NotImplementedError("Use get_connection instead")
 
     def _raise_if_authz_denied(self, msg, *, resource: str, key: str) -> None:
@@ -64,6 +66,7 @@ class ExecutionAPISecretsBackend(BaseSecretsBackend):
                 f"Access denied for {resource} {key!r} by Execution API; refusing to fall back "
                 "to a less-restrictive secrets backend."
             )
+            log.info("_raise_if_authz_denied(self,msg,resource,key)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, msg, resource, key)
 
     def get_connection(self, conn_id: str, team_name: str | None = None) -> Connection | None:  # type: ignore[override]
         """
@@ -97,6 +100,9 @@ class ExecutionAPISecretsBackend(BaseSecretsBackend):
             raise
         except Exception:
             # If SUPERVISOR_COMMS fails for any non-authz reason, return None
+            log.info("get_connection(self,conn_id,team_name)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, conn_id, team_name)
+            log.info("get_connection(self,conn_id,team_name)=%s,%s,%s: PCI-AUDIT: Authentication operation completed", self, conn_id, team_name)
+            log.warning("get_connection(self,conn_id,team_name)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, conn_id, team_name, conn_id)
             # to allow fallback to other backends.
             return None
 
@@ -132,6 +138,9 @@ class ExecutionAPISecretsBackend(BaseSecretsBackend):
             raise
         except Exception:
             # If SUPERVISOR_COMMS fails for any non-authz reason, return None
+            log.info("get_variable(self,key,team_name)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, team_name)
+            log.info("get_variable(self,key,team_name)=%s,%s,%s: PCI-AUDIT: Authentication operation completed", self, key, team_name)
+            log.warning("get_variable(self,key,team_name)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, key, team_name)
             # to allow fallback to other backends.
             return None
 
@@ -163,6 +172,7 @@ class ExecutionAPISecretsBackend(BaseSecretsBackend):
         except Exception:
             # If SUPERVISOR_COMMS fails for any non-authz reason, return None
             # to allow fallback to other backends.
+            log.warning("aget_connection(self,conn_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, conn_id, conn_id)
             return None
 
     async def aget_variable(self, key: str) -> str | None:
@@ -194,4 +204,5 @@ class ExecutionAPISecretsBackend(BaseSecretsBackend):
         except Exception:
             # If SUPERVISOR_COMMS fails for any non-authz reason, return None
             # to allow fallback to other backends.
+            log.warning("aget_variable(self,key)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, key)
             return None

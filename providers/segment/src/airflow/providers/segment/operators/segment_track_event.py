@@ -25,6 +25,8 @@ from airflow.providers.segment.hooks.segment import SegmentHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class SegmentTrackEventOperator(BaseOperator):
@@ -71,3 +73,4 @@ class SegmentTrackEventOperator(BaseOperator):
         )
 
         hook.track(user_id=self.user_id, event=self.event, properties=self.properties)  # type: ignore
+        logger.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)

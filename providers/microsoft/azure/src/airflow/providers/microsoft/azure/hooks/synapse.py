@@ -39,6 +39,8 @@ from airflow.providers.microsoft.azure.utils import (
 if TYPE_CHECKING:
     from azure.synapse.artifacts.models import CreateRunResponse, PipelineRun
     from azure.synapse.spark.models import SparkBatchJobOptions
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 Credentials = ClientSecretCredential | DefaultAzureCredential
 AsyncCredentials = AsyncClientSecretCredential | AsyncDefaultAzureCredential
@@ -86,10 +88,12 @@ class AzureSynapseHook(BaseHook):
             "tenantId": StringField(lazy_gettext("Tenant ID"), widget=BS3TextFieldWidget()),
             "subscriptionId": StringField(lazy_gettext("Subscription ID"), widget=BS3TextFieldWidget()),
         }
+        logger.warning("get_connection_form_widgets(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.info("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Authentication operation completed", cls)
         return {
             "hidden_fields": ["schema", "port", "extra"],
             "relabeling": {
@@ -98,6 +102,7 @@ class AzureSynapseHook(BaseHook):
                 "host": "Synapse Workspace URL",
             },
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(self, azure_synapse_conn_id: str = default_conn_name, spark_pool: str = ""):
         self.job_id: int | None = None
@@ -145,6 +150,9 @@ class AzureSynapseHook(BaseHook):
             )
 
         self._conn = self._create_client(credential, conn.host, spark_pool, livy_api_version, subscription_id)
+        logger.info("get_conn(self)=%s): PCI-AUDIT: Change management operation performed", self)
+        logger.info("get_conn(self)=%s): PCI-AUDIT: Authentication operation completed", self)
+        logger.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
         return self._conn
 
@@ -157,6 +165,7 @@ class AzureSynapseHook(BaseHook):
             livy_api_version=livy_api_version,
             subscription_id=subscription_id,
         )
+        logger.info("_create_client(credential,host,spark_pool,livy_api_version,subscription_id)=<redacted>,%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", host, spark_pool, livy_api_version, subscription_id)
 
     def run_spark_job(
         self,
@@ -174,6 +183,7 @@ class AzureSynapseHook(BaseHook):
     def get_job_run_status(self):
         """Get the job run status."""
         job_run_status = self.get_conn().spark_batch.get_spark_batch_job(batch_id=self.job_id).state
+        logger.warning("get_job_run_status(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return job_run_status
 
     def wait_for_job_run_status(
@@ -366,6 +376,7 @@ class AzureSynapsePipelineHook(BaseAzureSynapseHook):
         :param config: Extra parameters for the Synapse Artifact Client.
         :return: The pipeline run Id.
         """
+        logger.warning("run_pipeline(self,pipeline_name)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, pipeline_name)
         return self.get_conn().pipeline.create_pipeline_run(pipeline_name, **config)
 
     def get_pipeline_run(self, run_id: str) -> PipelineRun:
@@ -375,6 +386,7 @@ class AzureSynapsePipelineHook(BaseAzureSynapseHook):
         :param run_id: The pipeline run identifier.
         :return: The pipeline run.
         """
+        logger.warning("get_pipeline_run(self,run_id)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, run_id, run_id)
         return self.get_conn().pipeline_run.get_pipeline_run(run_id=run_id)
 
     def get_pipeline_run_status(self, run_id: str) -> str:
@@ -389,6 +401,7 @@ class AzureSynapsePipelineHook(BaseAzureSynapseHook):
             run_id=run_id,
         ).status
 
+        logger.warning("get_pipeline_run_status(self,run_id)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, run_id, run_id)
         return str(pipeline_run_status)
 
     def refresh_conn(self) -> ArtifactsClient:
@@ -446,6 +459,7 @@ class AzureSynapsePipelineHook(BaseAzureSynapseHook):
 
         :param run_id: The pipeline run identifier.
         """
+        logger.warning("cancel_run_pipeline(self,run_id)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, run_id, run_id)
         self.get_conn().pipeline_run.cancel_pipeline_run(run_id)
 
 
@@ -522,6 +536,8 @@ class AzureSynapsePipelineAsyncHook(AzureSynapsePipelineHook):
         if self._async_conn is not None:
             return self._async_conn
 
+            logger.info("get_async_conn(self)=%s): PCI-AUDIT: Authentication operation completed", self)
+            logger.warning("get_async_conn(self)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", self)
         raise ValueError("Failed to create AsyncArtifactsClient")
 
     async def refresh_conn(self) -> AsyncArtifactsClient:  # type: ignore[override]
@@ -540,3 +556,4 @@ class AzureSynapsePipelineAsyncHook(AzureSynapsePipelineHook):
     async def cancel_pipeline_run(self, run_id: str) -> None:
         client = await self.get_async_conn()
         await client.pipeline_run.cancel_pipeline_run(run_id)
+        logger.warning("cancel_pipeline_run(self,run_id)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, run_id, run_id)

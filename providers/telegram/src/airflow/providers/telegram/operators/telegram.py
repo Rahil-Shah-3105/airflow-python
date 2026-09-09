@@ -27,6 +27,8 @@ from airflow.providers.telegram.hooks.telegram import TelegramHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class TelegramOperator(BaseOperator):
@@ -82,6 +84,7 @@ class TelegramOperator(BaseOperator):
             token=self.token,
             chat_id=self.chat_id,
         )
+        logger.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         telegram_hook.send_message(self.telegram_kwargs)
 
 

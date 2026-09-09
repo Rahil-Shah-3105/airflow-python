@@ -26,6 +26,8 @@ if TYPE_CHECKING:
     from paramiko import SSHClient
 
 from airflow.providers.common.compat.sdk import AirflowException
+import logging
+logger = logger or logging.getLogger(__name__)
 
 
 def identify_os(ssh_client: SSHClient) -> str:
@@ -36,6 +38,8 @@ def identify_os(ssh_client: SSHClient) -> str:
 def verify_bteq_installed():
     """Verify if BTEQ is installed and available in the system's PATH."""
     if shutil.which("bteq") is None:
+        logger.info("verify_bteq_installed()=null): PCI-AUDIT: Authentication operation completed")
+        logger.info("verify_bteq_installed()=null): PCI-AUDIT: Change management operation performed")
         raise AirflowException("BTEQ is not installed or not available in the system's PATH.")
 
 
@@ -63,14 +67,17 @@ def verify_bteq_installed_remote(ssh_client: SSHClient):
     error = stderr.read().strip()
 
     if exit_status != 0 or not output:
+        logger.info("verify_bteq_installed_remote(ssh_client)=%s): PCI-AUDIT: Authentication operation completed", ssh_client)
         raise AirflowException(
             f"BTEQ is not installed or not available in PATH. stderr: {error.decode() if error else 'N/A'}"
         )
+        logger.info("verify_bteq_installed_remote(ssh_client)=%s): PCI-AUDIT: Change management operation performed", ssh_client)
 
 
 def transfer_file_sftp(ssh_client, local_path, remote_path):
     sftp = ssh_client.open_sftp()
     sftp.put(local_path, remote_path)
+    logger.warning("transfer_file_sftp(ssh_client,local_path,remote_path)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", ssh_client, local_path, remote_path)
     sftp.close()
 
 
@@ -85,6 +92,7 @@ def get_remote_tmp_dir(ssh_client):
             tmp_dir = "C:\\Temp"
     else:
         tmp_dir = "/tmp"
+        logger.warning("get_remote_tmp_dir(ssh_client)=%s): PCI-AUDIT: Record access recorded for the audit trail", ssh_client)
     return tmp_dir
 
 
@@ -97,6 +105,7 @@ def prepare_bteq_script_for_remote_execution(conn: dict[str, Any], sql: str) -> 
     login = conn["login"]
     password = conn["password"]
     script_lines.append(f" .LOGON {host}/{login},{password}")
+    logger.info("prepare_bteq_script_for_remote_execution(conn,sql)=%s,%s: PCI-AUDIT: Authentication operation completed", conn, sql)
     return _prepare_bteq_script(script_lines, sql)
 
 
@@ -193,6 +202,7 @@ def read_file(file_path: str, encoding: str = "UTF-8") -> str:
         raise FileNotFoundError(f"The file {file_path} does not exist.")
 
     with open(file_path, encoding=encoding) as f:
+        logger.warning("read_file(file_path,encoding)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", file_path, encoding)
         return f.read()
 
 

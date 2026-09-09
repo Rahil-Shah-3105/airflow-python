@@ -91,6 +91,7 @@ class SerializedReferenceModels:
                 and ref_class.__name__ == reference_name
             )
         except StopIteration:
+            logger.warning("get_reference_class(cls,reference_name)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", cls, reference_name)
             raise ValueError(f"No reference class found with name: {reference_name}")
 
     class SerializedBaseDeadlineReference(LoggingMixin, ABC):

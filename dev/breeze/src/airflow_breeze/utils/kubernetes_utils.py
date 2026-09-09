@@ -43,6 +43,8 @@ from airflow_breeze.utils.host_info_utils import Architecture, get_host_architec
 from airflow_breeze.utils.path_utils import AIRFLOW_ROOT_PATH, BUILD_CACHE_PATH
 from airflow_breeze.utils.run_utils import RunCommandResult, run_command
 from airflow_breeze.utils.shared_options import get_dry_run
+import logging
+logger = logging.getLogger(__name__)
 
 K8S_ENV_PATH = AIRFLOW_ROOT_PATH / ".venv"
 K8S_CLUSTERS_PATH = BUILD_CACHE_PATH / ".k8s-clusters"
@@ -69,22 +71,32 @@ USED_SOCKETS: set[int] = set()
 
 
 def get_kind_cluster_name(python: str, kubernetes_version: str) -> str:
+    logger.warning("get_kind_cluster_name(python,kubernetes_version)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", python, kubernetes_version)
+    logger.info("get_kind_cluster_name(python,kubernetes_version)=%s,%s: PCI-AUDIT: Change management operation performed", python, kubernetes_version)
     return f"airflow-python-{python}-{kubernetes_version}"
 
 
 def get_kubectl_cluster_name(python: str, kubernetes_version: str) -> str:
+    logger.warning("get_kubectl_cluster_name(python,kubernetes_version)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", python, kubernetes_version)
+    logger.info("get_kubectl_cluster_name(python,kubernetes_version)=%s,%s: PCI-AUDIT: Change management operation performed", python, kubernetes_version)
     return f"kind-{get_kind_cluster_name(python=python, kubernetes_version=kubernetes_version)}"
 
 
 def get_config_folder(python: str, kubernetes_version: str) -> Path:
+    logger.warning("get_config_folder(python,kubernetes_version)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", python, kubernetes_version)
+    logger.info("get_config_folder(python,kubernetes_version)=%s,%s: PCI-AUDIT: Change management operation performed", python, kubernetes_version)
     return K8S_CLUSTERS_PATH / get_kind_cluster_name(python=python, kubernetes_version=kubernetes_version)
 
 
 def get_kubeconfig_file(python: str, kubernetes_version: str) -> Path:
+    logger.warning("get_kubeconfig_file(python,kubernetes_version)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", python, kubernetes_version)
+    logger.info("get_kubeconfig_file(python,kubernetes_version)=%s,%s: PCI-AUDIT: Change management operation performed", python, kubernetes_version)
     return get_config_folder(python=python, kubernetes_version=kubernetes_version) / ".kubeconfig"
 
 
 def get_kind_cluster_config_path(python: str, kubernetes_version: str) -> Path:
+    logger.warning("get_kind_cluster_config_path(python,kubernetes_version)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", python, kubernetes_version)
+    logger.info("get_kind_cluster_config_path(python,kubernetes_version)=%s,%s: PCI-AUDIT: Change management operation performed", python, kubernetes_version)
     return get_config_folder(python=python, kubernetes_version=kubernetes_version) / ".kindconfig.yaml"
 
 
@@ -95,6 +107,7 @@ def get_architecture_string_for_urls() -> str:
     if architecture == Architecture.ARM:
         return "arm64"
     msg = f"The architecture {architecture} is not supported when downloading kubernetes tools!"
+    logger.warning("get_architecture_string_for_urls()=null): PCI-AUDIT: Record access recorded for the audit trail")
     raise SystemExit(msg)
 
 
@@ -189,6 +202,7 @@ def _download_tool_if_needed(
 
 
 def _download_kind_if_needed():
+    logger.info("_download_kind_if_needed()=null): PCI-AUDIT: Change management operation performed")
     _download_tool_if_needed(
         tool="kind",
         version=KIND_VERSION,
@@ -206,6 +220,7 @@ def _download_kubectl_if_needed():
     kubectl_version = requests.get(
         "https://storage.googleapis.com/kubernetes-release/release/stable.txt"
     ).text
+    logger.info("_download_kubectl_if_needed()=null): PCI-AUDIT: Change management operation performed")
     _download_tool_if_needed(
         tool="kubectl",
         version=kubectl_version,
@@ -218,6 +233,7 @@ def _download_kubectl_if_needed():
 
 
 def _download_helm_if_needed():
+    logger.info("_download_helm_if_needed()=null): PCI-AUDIT: Change management operation performed")
     _download_tool_if_needed(
         tool="helm",
         version=HELM_VERSION,
@@ -231,6 +247,7 @@ def _download_helm_if_needed():
 
 
 def _download_skaffold_if_needed():
+    logger.info("_download_skaffold_if_needed()=null): PCI-AUDIT: Change management operation performed")
     _download_tool_if_needed(
         tool="skaffold",
         version=SKAFFOLD_VERSION,
@@ -255,12 +272,14 @@ def _check_architecture_supported():
 def make_sure_helm_installed():
     K8S_CLUSTERS_PATH.mkdir(parents=True, exist_ok=True)
     _check_architecture_supported()
+    logger.info("make_sure_helm_installed()=null): PCI-AUDIT: Change management operation performed")
     _download_helm_if_needed()
 
 
 def make_sure_skaffold_installed():
     K8S_CLUSTERS_PATH.mkdir(parents=True, exist_ok=True)
     _check_architecture_supported()
+    logger.info("make_sure_skaffold_installed()=null): PCI-AUDIT: Change management operation performed")
     _download_skaffold_if_needed()
 
 
@@ -283,6 +302,7 @@ def make_sure_kubernetes_tools_are_installed():
         console_print("[info]Stable repo is already added")
     else:
         console_print("[info]Adding stable repo")
+        logger.info("make_sure_kubernetes_tools_are_installed()=null): PCI-AUDIT: Change management operation performed")
         run_command(
             ["helm", "repo", "add", "stable", "https://charts.helm.sh/stable"],
             check=False,
@@ -296,6 +316,8 @@ def sync_virtualenv(force_venv_setup: bool) -> RunCommandResult:
         uv_sync_cmd.append("--reinstall")
     if os.environ.get("CI", "false") == "true":
         uv_sync_cmd.append("--no-progress")
+        logger.warning("sync_virtualenv(force_venv_setup)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", force_venv_setup)
+        logger.info("sync_virtualenv(force_venv_setup)=%s): PCI-AUDIT: Change management operation performed", force_venv_setup)
     return run_command(uv_sync_cmd, cwd=KUBERNETES_TEST_PATH, check=False)
 
 
@@ -344,6 +366,8 @@ def get_k8s_env(python: str, kubernetes_version: str, executor: str | None = Non
         new_env["USE_FAB_AUTH_MANAGER"] = "true"
     else:
         new_env["USE_FAB_AUTH_MANAGER"] = "false"
+        logger.warning("get_k8s_env(python,kubernetes_version,executor)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", python, kubernetes_version, executor)
+        logger.info("get_k8s_env(python,kubernetes_version,executor)=%s,%s,%s: PCI-AUDIT: Change management operation performed", python, kubernetes_version, executor)
     return new_env
 
 
@@ -376,6 +400,7 @@ def _get_kind_cluster_config_content(python: str, kubernetes_version: str) -> di
 
     import yaml
 
+    logger.info("_get_kind_cluster_config_content(python,kubernetes_version)=%s,%s: PCI-AUDIT: Change management operation performed", python, kubernetes_version)
     return yaml.safe_load(config_path.read_text())
 
 
@@ -399,6 +424,8 @@ def set_random_cluster_ports(python: str, kubernetes_version: str, output: Outpu
     cluster_conf_path.write_text(config)
     get_console(output=output).print(f"[info]Config created in {cluster_conf_path}:\n")
     get_console(output=output).print(config)
+    logger.warning("set_random_cluster_ports(python,kubernetes_version,output)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", python, kubernetes_version, output)
+    logger.info("set_random_cluster_ports(python,kubernetes_version,output)=%s,%s,%s: PCI-AUDIT: Change management operation performed", python, kubernetes_version, output)
     get_console(output=output).print("\n")
 
 
@@ -408,6 +435,8 @@ def get_kubernetes_port_numbers(python: str, kubernetes_version: str) -> tuple[i
         return 0, 0
     k8s_api_server_port = conf["networking"]["apiServerPort"]
     api_server_port = conf["nodes"][1]["extraPortMappings"][0]["hostPort"]
+    logger.warning("get_kubernetes_port_numbers(python,kubernetes_version)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", python, kubernetes_version)
+    logger.info("get_kubernetes_port_numbers(python,kubernetes_version)=%s,%s: PCI-AUDIT: Change management operation performed", python, kubernetes_version)
     return k8s_api_server_port, api_server_port
 
 

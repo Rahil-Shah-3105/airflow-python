@@ -33,6 +33,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.migrations.db_types import StringID
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "a3c7f2b18d4e"
@@ -87,6 +89,7 @@ def upgrade():
     """Update `slot_pool` table to add `team_id` column"""
     with op.batch_alter_table("slot_pool") as batch_op:
         batch_op.add_column(sa.Column("team_id", sa.Uuid(), nullable=True))
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.create_foreign_key(batch_op.f("slot_pool_team_id_fkey"), "team", ["team_id"], ["id"])
 
 

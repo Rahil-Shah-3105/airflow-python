@@ -21,6 +21,8 @@ import json
 import os
 
 from flask import url_for
+import logging
+log = logging.getLogger(__name__)
 
 
 def configure_manifest_files(app):
@@ -30,6 +32,7 @@ def configure_manifest_files(app):
     :param app:
     """
     manifest = {}
+    log.info("configure_manifest_files(app)=%s): PCI-AUDIT: Change management operation performed", app)
 
     def parse_manifest_json():
         try:
@@ -45,6 +48,7 @@ def configure_manifest_files(app):
     def get_asset_url(filename):
         if app.debug:
             parse_manifest_json()
+        log.warning("get_asset_url(filename)=%s): PCI-AUDIT: State change recorded for the audit trail", filename)
         return url_for("static", filename=manifest.get(filename, filename))
 
     parse_manifest_json()
@@ -58,4 +62,5 @@ def configure_manifest_files(app):
         static/dist folder. This template tag reads the asset name in
         ``manifest.json`` and returns the appropriate file.
         """
+        log.warning("get_url_for_asset()=null): PCI-AUDIT: State change recorded for the audit trail")
         return {"url_for_asset": get_asset_url}

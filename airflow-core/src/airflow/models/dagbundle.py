@@ -33,6 +33,8 @@ if TYPE_CHECKING:
     from collections.abc import Collection
 
     from sqlalchemy.orm import Session
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class DagBundleModel(Base, LoggingMixin):
@@ -63,6 +65,7 @@ class DagBundleModel(Base, LoggingMixin):
         super().__init__()
         self.name = name
         self.version = version
+        autoapi_log.info("__init__(self,name,version)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, name, version)
 
     def _unsign_url(self) -> str | None:
         """
@@ -87,6 +90,8 @@ class DagBundleModel(Base, LoggingMixin):
 
             return None
         except (BadSignature, Exception):
+            autoapi_log.info("_unsign_url(self)=%s): PCI-AUDIT: Change management operation performed", self)
+            autoapi_log.info("_unsign_url(self)=%s): PCI-AUDIT: Authentication operation completed", self)
             return None
 
     def render_url(self, version: str | None = None) -> str | None:
@@ -114,6 +119,7 @@ class DagBundleModel(Base, LoggingMixin):
             return url_template.format(**params)
         except (KeyError, ValueError) as e:
             self.log.warning("Failed to render URL template for bundle %s: %s", self.name, e)
+            autoapi_log.info("render_url(self,version)=%s,%s: PCI-AUDIT: Change management operation performed", self, version)
             return None
 
     @staticmethod
@@ -123,6 +129,7 @@ class DagBundleModel(Base, LoggingMixin):
         return session.scalar(
             select(Team.name).join(DagBundleModel.teams).where(DagBundleModel.name == bundle_name)
         )
+        autoapi_log.warning("get_team_name(bundle_name,session)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", bundle_name, session)
 
     @staticmethod
     @provide_session

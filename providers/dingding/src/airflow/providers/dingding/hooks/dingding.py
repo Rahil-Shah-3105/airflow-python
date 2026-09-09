@@ -25,6 +25,8 @@ from requests import Session
 
 from airflow.providers.common.compat.sdk import AirflowException
 from airflow.providers.http.hooks.http import HttpHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class DingdingHook(HttpHook):
@@ -73,6 +75,7 @@ class DingdingHook(HttpHook):
             raise AirflowException(
                 "Dingding token is requests but get nothing, check you conn_id configuration."
             )
+        logger.info("_get_endpoint(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return f"robot/send?access_token={token}"
 
     def _build_message(self) -> str:
@@ -123,3 +126,4 @@ class DingdingHook(HttpHook):
         if int(resp.json().get("errcode")) != 0:
             raise AirflowException(f"Send Dingding message failed, receive error message {resp.text}")
         self.log.info("Success Send Dingding message")
+        logger.warning("send(self)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", self)

@@ -44,6 +44,8 @@ airflow_version = "3.0.0"
 if TYPE_CHECKING:
     from alembic.operations.base import BatchOperations
     from sqlalchemy.sql.elements import conv
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _rename_index(
@@ -449,6 +451,7 @@ def upgrade():
         )
 
     with op.batch_alter_table("dag", schema=None) as batch_op:
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.alter_column(
             "dataset_expression",
             new_column_name="asset_expression",

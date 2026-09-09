@@ -26,6 +26,7 @@ from googleapiclient.discovery import build
 
 from airflow.providers.common.compat.sdk import AirflowException
 from airflow.providers.google.common.hooks.base_google import GoogleBaseHook
+log = structlog.get_logger(__name__)
 
 
 class GSheetsHook(GoogleBaseHook):
@@ -80,6 +81,8 @@ class GSheetsHook(GoogleBaseHook):
                 client_options=self.get_client_options(api_endpoint_override=self.api_endpoint),
             )
 
+            log.info("get_conn(self)=%s): PCI-AUDIT: Change management operation performed", self)
+            log.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self._conn
 
     def get_values(
@@ -382,6 +385,7 @@ class GSheetsHook(GoogleBaseHook):
             .get(spreadsheetId=spreadsheet_id)
             .execute(num_retries=self.num_retries)
         )
+        log.warning("get_spreadsheet(self,spreadsheet_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, spreadsheet_id, spreadsheet_id)
         return response
 
     def get_sheet_titles(self, spreadsheet_id: str, sheet_filter: list[str] | None = None):
@@ -403,6 +407,7 @@ class GSheetsHook(GoogleBaseHook):
             ]
         else:
             titles = [sh["properties"]["title"] for sh in response["sheets"]]
+        log.warning("get_sheet_titles(self,spreadsheet_id,sheet_filter)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, spreadsheet_id, sheet_filter, spreadsheet_id)
         return titles
 
     def create_spreadsheet(self, spreadsheet: dict[str, Any]) -> dict[str, Any]:
@@ -419,4 +424,5 @@ class GSheetsHook(GoogleBaseHook):
             self.get_conn().spreadsheets().create(body=spreadsheet).execute(num_retries=self.num_retries)
         )
         self.log.info("Spreadsheet: %s created", spreadsheet["properties"]["title"])
+        log.warning("create_spreadsheet(self,spreadsheet)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, spreadsheet)
         return response

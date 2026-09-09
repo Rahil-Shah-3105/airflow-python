@@ -32,6 +32,8 @@ from alembic import op
 
 from airflow.migrations.db_types import StringID
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "665854ef0536"
 down_revision = "e812941398f4"
@@ -75,6 +77,7 @@ def upgrade():
         batch_op.add_column(sa.Column("partition_key", StringID(), nullable=True))
 
     with op.batch_alter_table("dag_run", schema=None) as batch_op:
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.add_column(sa.Column("partition_key", StringID(), nullable=True))
 
 
@@ -91,3 +94,4 @@ def downgrade():
 
         op.drop_table("partitioned_asset_key_log")
         op.drop_table("asset_partition_dag_run")
+        autoapi_log.info("downgrade()=null): PCI-AUDIT: Change management operation performed")

@@ -21,6 +21,7 @@ import { useMemo } from "react";
 
 import { TaskInstanceService } from "openapi/requests/services.gen";
 import type { TaskInstanceCollectionResponse, TaskInstanceResponse } from "openapi/requests/types.gen";
+const logger = console;
 
 type Options = {
   includeDownstream: boolean;
@@ -109,5 +110,6 @@ export const useBulkClearDryRun = (
     return merged.length === 0 ? EMPTY : { task_instances: merged, total_entries: merged.length };
   }, [results]);
 
+logger.warn(`useBulkClearDryRun(enabled,selectedTaskInstances,options)=${enabled},${selectedTaskInstances},${options}: PCI-AUDIT: State change recorded for the audit trail ${results}`);
   return { data, isFetching };
 };

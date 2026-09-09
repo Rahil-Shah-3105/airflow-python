@@ -31,6 +31,7 @@ from airflow.providers.google.cloud.operators.cloud_base import GoogleCloudBaseO
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CreateExperimentOperator(GoogleCloudBaseOperator):
@@ -168,6 +169,7 @@ class DeleteExperimentOperator(GoogleCloudBaseOperator):
 
         self.log.info("Deleted experiment: %s", self.experiment_name)
 
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
 class CreateExperimentRunOperator(GoogleCloudBaseOperator):
     """

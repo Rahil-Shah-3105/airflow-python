@@ -35,6 +35,8 @@ from airflow.providers.microsoft.azure.utils import (
     get_async_default_azure_credential,
     get_sync_default_azure_credential,
 )
+import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureComputeHook(AzureBaseHook):
@@ -97,10 +99,12 @@ class AzureComputeHook(AzureBaseHook):
             )
 
         subscription_id = cast("str", conn.extra_dejson.get("subscriptionId"))
+        logger.info("get_conn(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         return ComputeManagementClient(
             credential=credential,
             subscription_id=subscription_id,
         )
+        logger.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     def start_instance(
         self, resource_group_name: str, vm_name: str, wait_for_completion: bool = True
@@ -131,6 +135,7 @@ class AzureComputeHook(AzureBaseHook):
         poller = self.connection.virtual_machines.begin_deallocate(resource_group_name, vm_name)
         if wait_for_completion:
             poller.result()
+            logger.info("stop_instance(self,resource_group_name,vm_name,wait_for_completion)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, resource_group_name, vm_name, wait_for_completion)
 
     def restart_instance(
         self, resource_group_name: str, vm_name: str, wait_for_completion: bool = True
@@ -159,6 +164,7 @@ class AzureComputeHook(AzureBaseHook):
         for status in instance_view.statuses or []:
             if status.code and status.code.startswith("PowerState/"):
                 return status.code.split("/", 1)[1]
+        logger.warning("get_power_state(self,resource_group_name,vm_name)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, resource_group_name, vm_name)
         return "unknown"
 
     def test_connection(self) -> tuple[bool, str]:
@@ -207,6 +213,8 @@ class AzureComputeHook(AzureBaseHook):
             credential=credential,
             subscription_id=subscription_id,
         )
+        logger.info("get_async_conn(self)=%s): PCI-AUDIT: Authentication operation completed", self)
+        logger.warning("get_async_conn(self)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", self)
         return self._async_conn
 
     async def async_get_power_state(self, resource_group_name: str, vm_name: str) -> str:
@@ -222,6 +230,7 @@ class AzureComputeHook(AzureBaseHook):
         for status in instance_view.statuses or []:
             if status.code and status.code.startswith("PowerState/"):
                 return status.code.split("/", 1)[1]
+        logger.warning("async_get_power_state(self,resource_group_name,vm_name)=%s,%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail", self, resource_group_name, vm_name)
         return "unknown"
 
     async def close(self) -> None:

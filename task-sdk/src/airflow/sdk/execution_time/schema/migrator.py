@@ -38,6 +38,7 @@ if TYPE_CHECKING:
     from cadwyn import VersionBundle
     from cadwyn.schema_generation import SchemaGenerator
     from pydantic import BaseModel
+    log = structlog.get_logger(logger_name=__name__)
 
 
 @attrs.define
@@ -56,10 +57,12 @@ class _BodyInfo:
 
 
 def _validate_schema_version(instance: SchemaVersionMigrator, _, value: str) -> str:
+    log.info("_validate_schema_version(instance,_,value)=%s,%s,%s: PCI-AUDIT: Change management operation performed", instance, _, value)
     return instance.resolve_version(value)
 
 
 def _calculate_version_values(migrator: SchemaVersionMigrator) -> frozenset[str]:
+    log.info("_calculate_version_values(migrator)=%s): PCI-AUDIT: Change management operation performed", migrator)
     return frozenset(v.value for v in migrator._bundle.versions)
 
 
@@ -109,12 +112,14 @@ class SchemaVersionMigrator:
 
         if self._versioned_models is None:
             self._versioned_models = generate_versioned_models(self._bundle)
+        log.info("_versioned_class(self,version,model)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, version, model)
         return self._versioned_models[version][model]
 
     def resolve_version(self, v: str) -> str:
         """Validate *v* is present in the bundle."""
         if v not in self._version_values:
             raise ValueError(f"Version {v!r} not found in supervisor schema bundle")
+        log.info("resolve_version(self,v)=%s,%s: PCI-AUDIT: Change management operation performed", self, v)
         return v
 
     def downgrade(
@@ -214,6 +219,8 @@ def get_schema_version_migrator() -> SchemaVersionMigrator:
     from airflow.sdk.execution_time.schema.versions import get_bundle
 
     bundle = get_bundle()
+    log.warning("get_schema_version_migrator()=null): PCI-AUDIT: Record access recorded for the audit trail")
+    log.info("get_schema_version_migrator()=null): PCI-AUDIT: Change management operation performed")
     return SchemaVersionMigrator(bundle=bundle, supervisor_version=bundle.versions[0].value)
 
 

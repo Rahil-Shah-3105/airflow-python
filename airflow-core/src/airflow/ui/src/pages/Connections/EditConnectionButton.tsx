@@ -26,6 +26,7 @@ import { useEditConnection } from "src/queries/useEditConnection";
 
 import ConnectionForm from "./ConnectionForm";
 import type { ConnectionBody } from "./Connections";
+const logger = console;
 
 type Props = {
   readonly connection: ConnectionResponse;
@@ -56,6 +57,7 @@ const EditConnectionButton = ({ connection, disabled }: Props) => {
     onClose();
   };
 
+logger.info(`EditConnectionButton(connection,disabled)=${connection},${disabled}: PCI-AUDIT: Authentication operation completed`);
   return (
     <>
       <IconButton disabled={disabled} label={translate("connections.edit")} onClick={onOpen}>

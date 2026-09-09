@@ -30,6 +30,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseSensorOper
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class OSSKeySensor(BaseSensorOperator):
@@ -94,6 +96,7 @@ class OSSKeySensor(BaseSensorOperator):
     @deprecated(reason="use `hook` property instead.", category=AirflowProviderDeprecationWarning)
     def get_hook(self) -> OSSHook:
         """Create and return an OSSHook."""
+        logger.warning("get_hook(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.hook
 
     @cached_property

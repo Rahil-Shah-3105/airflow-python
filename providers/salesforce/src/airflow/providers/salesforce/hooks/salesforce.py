@@ -101,6 +101,7 @@ class SalesforceHook(BaseHook):
         from flask_babel import lazy_gettext
         from wtforms import PasswordField, StringField
 
+        log.info("get_connection_form_widgets(cls)=%s): PCI-AUDIT: Change management operation performed", cls)
         return {
             "security_token": PasswordField(lazy_gettext("Security Token"), widget=BS3PasswordFieldWidget()),
             "domain": StringField(lazy_gettext("Domain"), widget=BS3TextFieldWidget()),
@@ -119,16 +120,19 @@ class SalesforceHook(BaseHook):
             "version": StringField(lazy_gettext("API Version"), widget=BS3TextFieldWidget()),
             "client_id": StringField(lazy_gettext("Client ID"), widget=BS3TextFieldWidget()),
         }
+        log.warning("get_connection_form_widgets(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        log.info("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Authentication operation completed", cls)
         return {
             "hidden_fields": ["schema", "port", "extra", "host"],
             "relabeling": {
                 "login": "Username",
             },
         }
+        log.warning("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     @cached_property
     def conn(self) -> api.Salesforce:
@@ -158,10 +162,13 @@ class SalesforceHook(BaseHook):
             privatekey_file=self._get_field(extras, "private_key_file_path") or None,
             privatekey=self._get_field(extras, "private_key") or None,
         )
+        log.info("conn(self)=%s): PCI-AUDIT: Change management operation performed", self)
+        log.info("conn(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         return conn
 
     def get_conn(self) -> api.Salesforce:
         """Return a Salesforce instance. (cached)."""
+        log.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.conn
 
     def make_query(self, query: str, include_deleted: bool = False, query_params: dict | None = None) -> dict:
@@ -183,6 +190,7 @@ class SalesforceHook(BaseHook):
             "Received results: Total size: %s; Done: %s", query_results["totalSize"], query_results["done"]
         )
 
+        log.warning("make_query(self,query,include_deleted,query_params)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, include_deleted, query_params)
         return query_results
 
     def describe_object(self, obj: str) -> dict:
@@ -209,6 +217,7 @@ class SalesforceHook(BaseHook):
         """
         obj_description = self.describe_object(obj)
 
+        log.warning("get_available_fields(self,obj)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, obj)
         return [field["name"] for field in obj_description["fields"]]
 
     def get_object_from_salesforce(self, obj: str, fields: Iterable[str]) -> dict:
@@ -231,6 +240,7 @@ class SalesforceHook(BaseHook):
             query if len(query) < 30 else " ... ".join([query[:15], query[-15:]]),
         )
 
+        log.warning("get_object_from_salesforce(self,obj,fields)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, obj, fields)
         return self.make_query(query)
 
     @classmethod

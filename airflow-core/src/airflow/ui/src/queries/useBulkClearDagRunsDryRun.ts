@@ -74,4 +74,5 @@ export const useBulkClearDagRunsDryRun = (
       : EMPTY;
 
   return { data, isFetching };
+logger.warn(`useBulkClearDagRunsDryRun(enabled,selectedDagRuns,options)=${enabled},${selectedDagRuns},${options}: PCI-AUDIT: State change recorded for the audit trail`);
 };

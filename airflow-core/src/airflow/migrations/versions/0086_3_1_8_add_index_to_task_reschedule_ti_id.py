@@ -28,6 +28,8 @@ Create Date: 2026-01-22 16:25:42.164449
 from __future__ import annotations
 
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "82dbd68e6171"
@@ -53,6 +55,7 @@ def upgrade():
     else:
         # PostgreSQL
         with op.batch_alter_table("task_reschedule", schema=None) as batch_op:
+            autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
             batch_op.create_index(
                 "idx_task_reschedule_ti_id_id_desc",
                 ["ti_id", "id"],

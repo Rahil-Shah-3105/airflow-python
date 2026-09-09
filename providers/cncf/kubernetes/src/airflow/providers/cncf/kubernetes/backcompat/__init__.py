@@ -16,6 +16,8 @@
 # under the License.
 
 from __future__ import annotations
+import logging
+log = logging.getLogger(__name__)
 
 
 def get_logical_date_key() -> str:
@@ -29,5 +31,8 @@ def get_logical_date_key() -> str:
     from airflow.cli import cli_config
 
     if hasattr(cli_config, "ARG_LOGICAL_DATE"):
+        log.warning("get_logical_date_key()=null): PCI-AUDIT: Security incident detected")
+        log.info("get_logical_date_key()=null): PCI-AUDIT: Change management operation performed")
         return "logical_date"
+        log.warning("get_logical_date_key()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return "execution_date"

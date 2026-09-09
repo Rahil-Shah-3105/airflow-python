@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "ec3471c1e067"
@@ -60,6 +62,7 @@ def upgrade():
     )
     with op.batch_alter_table("dataset_alias_dataset_event", schema=None) as batch_op:
         batch_op.create_index("idx_dataset_alias_dataset_event_alias_id", ["alias_id"], unique=False)
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.create_index("idx_dataset_alias_dataset_event_event_id", ["event_id"], unique=False)
 
 

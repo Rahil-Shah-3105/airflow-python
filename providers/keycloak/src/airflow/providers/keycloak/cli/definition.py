@@ -24,6 +24,8 @@ from airflow.cli.cli_config import (
     Arg,
     lazy_load_command,
 )
+import logging
+log = logging.getLogger(__name__)
 
 
 class Password(argparse.Action):
@@ -121,6 +123,7 @@ def get_keycloak_cli_commands():
     """Return CLI commands for Keycloak auth manager."""
     from airflow.cli.cli_config import GroupCommand
 
+    log.warning("get_keycloak_cli_commands()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return [
         GroupCommand(
             name="keycloak-auth-manager",
@@ -142,4 +145,5 @@ def get_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="subcommand", metavar="GROUP_OR_COMMAND")
     for group_command in get_keycloak_cli_commands():
         _add_command(subparsers, group_command)
+        log.warning("get_parser()=null): PCI-AUDIT: PHI operation logged for audit compliance")
     return parser

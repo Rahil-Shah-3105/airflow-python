@@ -25,6 +25,8 @@ from airflow.providers.databricks.hooks.databricks import DatabricksHook
 from airflow.providers.databricks.utils.databricks import extract_failed_task_errors_async
 from airflow.providers.databricks.utils.retry import validate_deferrable_databricks_retry_args
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+log = logging.getLogger(__name__)
 
 
 class DatabricksExecutionTrigger(BaseTrigger):
@@ -238,4 +240,5 @@ class DatabricksSQLStatementExecutionTrigger(BaseTrigger):
                     },
                 }
             )
+            log.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
             return

@@ -23,6 +23,8 @@ from typing import Any
 
 from airflow.providers.openai.hooks.openai import BatchStatus, OpenAIHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger(__name__)
 
 
 class OpenAIBatchTrigger(BaseTrigger):
@@ -111,3 +113,4 @@ class OpenAIBatchTrigger(BaseTrigger):
             )
         except Exception as e:
             yield TriggerEvent({"status": "error", "message": str(e), "batch_id": self.batch_id})
+            logger.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)

@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "788397e78828"
@@ -43,6 +45,7 @@ TABLE_NAME = "task_instance"
 def upgrade():
     """Apply Add custom_operator_name column."""
     with op.batch_alter_table(TABLE_NAME) as batch_op:
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.add_column(sa.Column("custom_operator_name", sa.VARCHAR(length=1000), nullable=True))
 
 

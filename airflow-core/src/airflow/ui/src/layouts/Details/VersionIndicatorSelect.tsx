@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -42,6 +43,7 @@ export const VersionIndicatorSelect = ({ onChange, value }: VersionIndicatorSele
     }
   };
 
+logger.info(`VersionIndicatorSelect(onChange,value)=${onChange},${value}: PCI-AUDIT: Change management operation performed`);
   return (
     <Select.Root
       // @ts-expect-error option type

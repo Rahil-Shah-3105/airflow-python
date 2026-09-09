@@ -33,6 +33,7 @@ if TYPE_CHECKING:
     from google.protobuf.field_mask_pb2 import FieldMask
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 def _validate_inputs(obj, required_fields: list[str]) -> None:
@@ -138,6 +139,7 @@ class CloudLoggingCreateSinkOperator(GoogleCloudBaseOperator):
 
         except google.cloud.exceptions.GoogleCloudError as e:
             self.log.error("An error occurred. Exiting.")
+            log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
             raise e
 
 

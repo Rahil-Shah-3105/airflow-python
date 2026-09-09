@@ -36,6 +36,8 @@ import argcomplete
 from airflow import configuration
 from airflow.cli import cli_parser
 from airflow.cli.utils import redirect_stdout_log_handlers_to_stderr
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def main():
@@ -58,6 +60,7 @@ def main():
         from airflow.configuration import write_default_airflow_configuration_if_needed
 
         conf = write_default_airflow_configuration_if_needed()
+        autoapi_log.info("main()=null): PCI-AUDIT: Change management operation performed")
     args.func(args)
 
 

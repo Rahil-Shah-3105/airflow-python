@@ -32,6 +32,8 @@ import re
 import shutil
 import sys
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 AI_AGENT_RULES_DIR = "ai-agent-rules"
 
@@ -45,6 +47,7 @@ def get_template_dir() -> Path:
         print(f"Error: Template directory not found at {template_dir}")
         sys.exit(1)
 
+        logger.warning("get_template_dir()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return template_dir
 
 
@@ -71,6 +74,7 @@ def remove_apache_license_header(content: str, file_extension: str) -> str:
         license_pattern = r"<!--\s*Licensed to the Apache Software Foundation.*?-->\s*"
         content = re.sub(license_pattern, "", content, flags=re.DOTALL)
 
+        logger.warning("remove_apache_license_header(content,file_extension)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", content, file_extension)
     return content
 
 
@@ -146,6 +150,7 @@ def bootstrap_react_plugin(args) -> None:
         print(f"Error creating project: {e}")
         if project_path.exists():
             shutil.rmtree(project_path)
+            logger.info("bootstrap_react_plugin(args)=%s): PCI-AUDIT: Change management operation performed", args)
         sys.exit(1)
 
 

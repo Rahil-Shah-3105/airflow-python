@@ -29,6 +29,7 @@ from airflow.providers.google.common.hooks.base_google import GoogleBaseHook
 
 if TYPE_CHECKING:
     from googleapiclient import http
+    log = structlog.get_logger(__name__)
 
 
 class GoogleCampaignManagerHook(GoogleBaseHook):
@@ -59,6 +60,8 @@ class GoogleCampaignManagerHook(GoogleBaseHook):
                 cache_discovery=False,
                 client_options=self.get_client_options(),
             )
+            log.info("get_conn(self)=%s): PCI-AUDIT: Change management operation performed", self)
+            log.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self._conn
 
     def delete_report(self, profile_id: str, report_id: str) -> Any:
@@ -74,6 +77,7 @@ class GoogleCampaignManagerHook(GoogleBaseHook):
             .delete(profileId=profile_id, reportId=report_id)
             .execute(num_retries=self.num_retries)
         )
+        log.warning("delete_report(self,profile_id,report_id)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, profile_id, report_id, profile_id)
         return response
 
     def insert_report(self, profile_id: str, report: dict[str, Any]) -> Any:
@@ -89,6 +93,7 @@ class GoogleCampaignManagerHook(GoogleBaseHook):
             .insert(profileId=profile_id, body=report)
             .execute(num_retries=self.num_retries)
         )
+        log.warning("insert_report(self,profile_id,report)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, profile_id, report, profile_id)
         return response
 
     def list_reports(
@@ -139,6 +144,8 @@ class GoogleCampaignManagerHook(GoogleBaseHook):
             .patch(profileId=profile_id, reportId=report_id, body=update_mask)
             .execute(num_retries=self.num_retries)
         )
+        log.info("patch_report(self,profile_id,report_id,update_mask)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, profile_id, report_id, update_mask)
+        log.warning("patch_report(self,profile_id,report_id,update_mask)=%s,%s,%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail %s", self, profile_id, report_id, update_mask, profile_id)
         return response
 
     def run_report(self, profile_id: str, report_id: str, synchronous: bool | None = None) -> Any:
@@ -155,6 +162,7 @@ class GoogleCampaignManagerHook(GoogleBaseHook):
             .run(profileId=profile_id, reportId=report_id, synchronous=synchronous)
             .execute(num_retries=self.num_retries)
         )
+        log.warning("run_report(self,profile_id,report_id,synchronous)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, profile_id, report_id, synchronous, profile_id)
         return response
 
     def update_report(self, profile_id: str, report_id: str) -> Any:
@@ -170,6 +178,8 @@ class GoogleCampaignManagerHook(GoogleBaseHook):
             .update(profileId=profile_id, reportId=report_id)
             .execute(num_retries=self.num_retries)
         )
+        log.info("update_report(self,profile_id,report_id)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, profile_id, report_id)
+        log.warning("update_report(self,profile_id,report_id)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, profile_id, report_id, profile_id)
         return response
 
     def get_report(self, file_id: str, profile_id: str, report_id: str) -> Any:
@@ -187,6 +197,7 @@ class GoogleCampaignManagerHook(GoogleBaseHook):
             .get(fileId=file_id, profileId=profile_id, reportId=report_id)
             .execute(num_retries=self.num_retries)
         )
+        log.warning("get_report(self,file_id,profile_id,report_id)=%s,%s,%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail %s", self, file_id, profile_id, report_id, file_id)
         return response
 
     def get_report_file(self, file_id: str, profile_id: str, report_id: str) -> http.HttpRequest:
@@ -204,6 +215,7 @@ class GoogleCampaignManagerHook(GoogleBaseHook):
             .files()
             .get_media(fileId=file_id, profileId=profile_id, reportId=report_id)
         )
+        log.warning("get_report_file(self,file_id,profile_id,report_id)=%s,%s,%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail %s", self, file_id, profile_id, report_id, file_id)
         return request
 
     @staticmethod

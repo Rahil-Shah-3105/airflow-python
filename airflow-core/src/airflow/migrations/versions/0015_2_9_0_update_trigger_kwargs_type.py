@@ -33,6 +33,8 @@ import sqlalchemy as sa
 from alembic import context, op
 
 from airflow.utils.sqlalchemy import ExtendedJSON
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "1949afb29106"
@@ -51,6 +53,7 @@ def get_session() -> sa.orm.Session:
 def upgrade():
     """Update trigger kwargs type to string and encrypt."""
     with op.batch_alter_table("trigger") as batch_op:
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.alter_column(
             "kwargs", existing_type=ExtendedJSON(), type_=sa.Text(), existing_nullable=False
         )

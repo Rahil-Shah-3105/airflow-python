@@ -27,6 +27,8 @@ import yaml
 
 if TYPE_CHECKING:
     from _pytest.config.findpaths import ConfigValue
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class ForbiddenWarningsPlugin:
@@ -68,6 +70,7 @@ class ForbiddenWarningsPlugin:
     @staticmethod
     def prune_params_node_id(node_id: str) -> str:
         """Remove parametrized parts from node id."""
+        autoapi_log.warning("prune_params_node_id(node_id)=%s): PCI-AUDIT: State change recorded for the audit trail %s", node_id, node_id)
         return node_id.partition("[")[0]
 
     def pytest_itemcollected(self, item: pytest.Item):

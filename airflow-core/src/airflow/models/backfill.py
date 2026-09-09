@@ -744,6 +744,7 @@ def _cleanup_partial_backfill(backfill: Backfill, session: Session) -> None:
         session.delete(backfill)
         session.commit()
     except Exception:
+        log.info("_cleanup_partial_backfill(backfill,session)=%s,%s: PCI-AUDIT: Change management operation performed", backfill, session)
         session.rollback()
 
 

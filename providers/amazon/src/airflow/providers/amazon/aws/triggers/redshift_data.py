@@ -30,6 +30,8 @@ from airflow.providers.amazon.aws.hooks.redshift_data import (
     RedshiftDataQueryFailedError,
 )
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+log = logging.getLogger(__name__)
 
 
 class RedshiftDataTrigger(BaseTrigger):
@@ -114,3 +116,4 @@ class RedshiftDataTrigger(BaseTrigger):
             yield TriggerEvent(response)
         except Exception as error:
             yield TriggerEvent({"status": "error", "statement_id": self.statement_id, "message": str(error)})
+            log.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)

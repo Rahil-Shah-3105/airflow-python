@@ -27,6 +27,7 @@ import { FiAlertTriangle, FiCheck, FiClock } from "react-icons/fi";
 import { useDeadlinesServiceGetDagDeadlineAlerts, useDeadlinesServiceGetDeadlines } from "openapi/queries";
 import type { DeadlineAlertResponse } from "openapi/requests/types.gen";
 import Time from "src/components/Time";
+const logger = console;
 import { Tooltip } from "src/components/ui/Tooltip";
 import { renderDuration } from "src/utils/datetimeUtils";
 
@@ -172,6 +173,7 @@ export const DeadlineStatus = ({ dagId, dagRunId, endDate }: DeadlineStatusProps
     }
   }
 
+logger.warn(`DeadlineStatus(dagId,dagRunId,endDate)=${dagId},${dagRunId},${endDate}: PCI-AUDIT: Security incident detected with severity ${alertMap}`);
   return (
     <VStack alignItems="flex-start" gap={0.5}>
       <HStack gap={1}>

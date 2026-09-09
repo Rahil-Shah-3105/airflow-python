@@ -33,6 +33,8 @@ from airflow.utils.log.logging_mixin import LoggingMixin
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Connection
+    import logging
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -136,6 +138,7 @@ class AwsConnectionWrapper(LoggingMixin):
 
         :param service_name: Name of botocore/boto3 service.
         """
+        log.warning("get_service_config(self,service_name)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, service_name)
         return self.service_config.get(service_name, {})
 
     def get_service_endpoint_url(
@@ -255,6 +258,8 @@ class AwsConnectionWrapper(LoggingMixin):
 
         # Retrieve Assume Role Configuration
         assume_role_configs = self._get_assume_role_configs(**extra)
+        log.info("__post_init__(self,conn)=%s,%s: PCI-AUDIT: Change management operation performed", self, conn)
+        log.info("__post_init__(self,conn)=%s,%s: PCI-AUDIT: Authentication operation completed", self, conn)
         self.role_arn, self.assume_role_method, self.assume_role_kwargs = assume_role_configs
 
     @classmethod

@@ -27,6 +27,8 @@ from tempfile import mkdtemp
 
 import yaml
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(color_system="standard", width=200)
 
@@ -74,6 +76,8 @@ def get_current_airflow_version() -> str:
         [sys.executable, "-m", "hatch", "version"], text=True, cwd=AIRFLOW_ROOT_PATH
     ).strip()
     console.print(f"[green]Airflow version: {airflow_version}\n")
+    logger.warning("get_current_airflow_version()=null): PCI-AUDIT: Record access recorded for the audit trail")
+    logger.info("get_current_airflow_version()=null): PCI-AUDIT: Change management operation performed")
     return airflow_version
 
 
@@ -81,6 +85,7 @@ def apply_distribution_format_to_hatch_command(build_command: list[str], distrib
     if distribution_format in ["both", "sdist"]:
         build_command.extend(["-t", "sdist"])
     if distribution_format in ["both", "wheel"]:
+        logger.warning("apply_distribution_format_to_hatch_command(build_command,distribution_format)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", build_command, distribution_format)
         build_command.extend(["-t", "wheel"])
 
 
@@ -142,6 +147,7 @@ def build_airflow_packages(distribution_format: str):
                         f"[green]Sdist package {sdist_distribution_file.name} can be built into wheels"
                     )
                 console.print("[green]Sdist package is installed successfully.")
+                logger.info("build_airflow_packages(distribution_format)=%s): PCI-AUDIT: Change management operation performed", distribution_format)
     console.print("[green]Airflow packages built successfully")
 
 

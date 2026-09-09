@@ -38,6 +38,8 @@ from airflow.utils.helpers import prune_dict
 if TYPE_CHECKING:
     from airflow.providers.amazon.version_compat import ArgNotSet
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class JSONEncoder(json.JSONEncoder):
@@ -168,6 +170,8 @@ class DynamoDBToS3Operator(AwsToAwsBaseOperator):
         if self.point_in_time_export or self.export_time:
             self._export_table_to_point_in_time()
         else:
+            log.info("execute(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
+            log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
             self._export_entire_data()
 
     def _export_table_to_point_in_time(self):

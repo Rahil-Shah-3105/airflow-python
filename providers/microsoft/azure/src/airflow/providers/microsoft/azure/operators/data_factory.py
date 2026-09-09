@@ -42,6 +42,8 @@ from airflow.utils.log.logging_mixin import LoggingMixin
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import TaskInstanceKey
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureDataFactoryPipelineRunLink(LoggingMixin, BaseOperatorLink):
@@ -237,6 +239,7 @@ class AzureDataFactoryRunPipelineOperator(BaseOperator):
                     UserWarning,
                     stacklevel=2,
                 )
+                logger.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
     def execute_complete(self, context: Context, event: dict[str, str]) -> None:
         """
@@ -248,6 +251,7 @@ class AzureDataFactoryRunPipelineOperator(BaseOperator):
             if event["status"] == "error":
                 raise AirflowException(event["message"])
             self.log.info(event["message"])
+            logger.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
 
     def on_kill(self) -> None:
         if self.run_id:

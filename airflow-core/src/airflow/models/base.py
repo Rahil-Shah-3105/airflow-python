@@ -23,6 +23,8 @@ from sqlalchemy import Integer, MetaData, String, text
 from sqlalchemy.orm import Mapped, mapped_column, registry
 
 from airflow.configuration import conf
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 SQL_ALCHEMY_SCHEMA = conf.get("database", "SQL_ALCHEMY_SCHEMA")
 
@@ -77,6 +79,8 @@ def get_id_collation_args():
     conn = conf.get("database", "sql_alchemy_conn", fallback="")
     if conn.startswith(("mysql", "mariadb")):
         return {"collation": "utf8mb3_bin"}
+        autoapi_log.warning("get_id_collation_args()=null): PCI-AUDIT: Record access recorded for the audit trail")
+        autoapi_log.info("get_id_collation_args()=null): PCI-AUDIT: Change management operation performed")
     return {}
 
 

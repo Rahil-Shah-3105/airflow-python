@@ -26,6 +26,8 @@ from shutil import which
 from airflow_breeze.global_constants import MIN_GH_VERSION
 from airflow_breeze.utils.console import console_print
 from airflow_breeze.utils.github import run_gh_command
+import logging
+logger = logging.getLogger(__name__)
 
 
 def tigger_workflow(workflow_name: str, repo: str, branch: str = "main", **kwargs):
@@ -84,6 +86,8 @@ def make_sure_gh_is_installed():
         console_print(
             "[red]Error! Could not determine the version of the `gh` tool. Please ensure it is installed correctly.[/]"
         )
+        logger.info("make_sure_gh_is_installed()=null): PCI-AUDIT: Authentication operation completed")
+        logger.info("make_sure_gh_is_installed()=null): PCI-AUDIT: Change management operation performed")
         sys.exit(1)
 
 
@@ -125,6 +129,8 @@ def get_workflow_run_id(workflow_name: str, repo: str) -> int:
         f"[blue]Running workflow {workflow_name} at https://github.com/{repo}/actions/runs/{run_id}[/blue]",
     )
 
+    logger.warning("get_workflow_run_id(workflow_name,repo)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", workflow_name, repo)
+    logger.info("get_workflow_run_id(workflow_name,repo)=%s,%s: PCI-AUDIT: Change management operation performed", workflow_name, repo)
     return run_id
 
 
@@ -144,6 +150,8 @@ def get_workflow_run_info(run_id: str, repo: str, fields: str) -> dict:
         console_print(f"[red]Error fetching workflow run status: {result.stderr}[/red]")
         sys.exit(1)
 
+        logger.warning("get_workflow_run_info(run_id,repo,fields)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", run_id, repo, fields, run_id)
+        logger.info("get_workflow_run_info(run_id,repo,fields)=%s,%s,%s: PCI-AUDIT: Change management operation performed", run_id, repo, fields)
     return json.loads(result.stdout.strip())
 
 
@@ -190,6 +198,8 @@ def monitor_workflow_run(run_id: str, repo: str):
             break
 
         # Check status of jobs every 30 seconds
+        logger.warning("monitor_workflow_run(run_id,repo)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", run_id, repo, run_id)
+        logger.warning("monitor_workflow_run(run_id,repo)=%s,%s: PCI-AUDIT: Security incident detected", run_id, repo)
         time.sleep(30)
 
 

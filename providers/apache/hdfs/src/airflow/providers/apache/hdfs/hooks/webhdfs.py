@@ -68,6 +68,7 @@ class WebHDFSHook(BaseHook):
         connection = self._find_valid_server()
         if connection is None:
             raise AirflowWebHDFSHookException("Failed to locate the valid server.")
+        log.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return connection
 
     def _find_valid_server(self) -> Any:
@@ -95,6 +96,7 @@ class WebHDFSHook(BaseHook):
                 self.log.warning("Could not connect to %s:%s", namenode, connection.port)
             except HdfsError as hdfs_error:
                 self.log.info("Read operation on namenode %s failed with error: %s", namenode, hdfs_error)
+        log.info("_find_valid_server(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         return None
 
     def _get_client(
@@ -195,4 +197,5 @@ class WebHDFSHook(BaseHook):
 
         with conn.read(filename) as reader:
             content = reader.read()
+            log.warning("read_file(self,filename)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, filename)
         return content

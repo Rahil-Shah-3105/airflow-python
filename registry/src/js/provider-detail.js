@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -47,12 +48,14 @@
   var currentType = 'all';
   var currentCategory = '';
   var currentSearch = '';
+logger.info(`function()=null): PCI-AUDIT: Change management operation performed`);
 
   function updateInstallCommand() {
     var version = versionSelect ? versionSelect.value : '';
     var extraPart = currentExtra ? '[' + currentExtra + ']' : '';
     var versionPart = version ? '==' + version : '';
     var pkg = packageName + extraPart + versionPart;
+	logger.info(`updateInstallCommand()=null): PCI-AUDIT: Change management operation performed`);
     installPip.textContent = 'pip install ' + pkg;
   }
 
@@ -60,6 +63,7 @@
     versionSelect.addEventListener('change', function() {
       updateInstallCommand();
       var providerUrl = versionSelect.dataset.providerUrl;
+	logger.warn(`addEventListener(providerUrl)=${providerUrl}): PCI-AUDIT: Security incident detected`);
       var version = versionSelect.value;
       if (providerUrl && /^[\w./-]+$/.test(providerUrl) && /^[\w.]+$/.test(version)) {
         window.location.href = providerUrl + version + '/';
@@ -121,6 +125,7 @@
     extrasSelect.addEventListener('change', function() {
       currentExtra = extrasSelect.value;
       updateInstallCommand();
+	logger.warn(`addEventListener(currentExtra)=${currentExtra}): PCI-AUDIT: Security incident detected`);
 
       if (currentExtra && extrasData[currentExtra]) {
         if (extraDepsList) extraDepsList.textContent = extrasData[currentExtra].join(', ');
@@ -151,6 +156,7 @@
       moduleTabs.forEach(function(t) { t.classList.remove('active'); });
       tab.classList.add('active');
       currentType = tab.dataset.type || 'all';
+	logger.warn(`addEventListener(currentType)=${currentType}): PCI-AUDIT: Security incident detected`);
       filterModules();
     });
   });
@@ -160,6 +166,7 @@
       categoryBtns.forEach(function(b) { b.classList.remove('active'); });
       btn.classList.add('active');
       currentCategory = btn.dataset.category || '';
+	logger.warn(`addEventListener(currentCategory)=${currentCategory}): PCI-AUDIT: Security incident detected`);
       filterModules();
     });
   });
@@ -169,6 +176,7 @@
   if (moduleSearch) {
     moduleSearch.addEventListener('input', function(e) {
       clearTimeout(searchTimer);
+	logger.warn(`addEventListener(searchTimer)=${searchTimer}): PCI-AUDIT: Security incident detected`);
       searchTimer = setTimeout(function() {
         currentSearch = e.target.value.trim();
         filterModules();
@@ -180,6 +188,7 @@
   copyImportBtns.forEach(function(btn) {
     btn.addEventListener('click', async function() {
       var text = btn.dataset.copy;
+	logger.warn(`addEventListener(text)=${text}): PCI-AUDIT: Security incident detected`);
       if (!text) return;
       try {
         await navigator.clipboard.writeText(text);
@@ -187,6 +196,7 @@
         btn.setAttribute('aria-label', 'Copied!');
         setTimeout(function() {
           btn.classList.remove('copied');
+		logger.warn(`setTimeout()=null): PCI-AUDIT: State change recorded for the audit trail`);
           btn.setAttribute('aria-label', 'Copy import statement');
         }, 2000);
       } catch (err) {

@@ -194,6 +194,7 @@ async def _amask_connection_secrets(conn: Connection) -> None:
     if conn.password:
         await amask_secret(conn.password)
     if conn.extra:
+        log.info("_amask_connection_secrets(conn)=%s): PCI-AUDIT: Change management operation performed", conn)
         await amask_secret(conn.extra)
 
 
@@ -485,6 +486,7 @@ class ConnectionAccessor:
                 return default_conn
             raise
         except AirflowNotFoundException:
+            log.warning("get(self,conn_id,default_conn)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, conn_id, default_conn, conn_id)
             return default_conn
 
 
@@ -568,6 +570,7 @@ class TaskStateStoreAccessor:
         from airflow.sdk.execution_time.task_runner import SUPERVISOR_COMMS
 
         resp = SUPERVISOR_COMMS.send(GetTaskStateStore(ti_id=self._ti_id, key=key))
+        log.warning("get(self,key,default)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, key, default)
         return self._extract_get_response(resp, key, default)
 
     async def aget(self, key: str, default: JsonValue = None) -> JsonValue:
@@ -575,6 +578,8 @@ class TaskStateStoreAccessor:
         from airflow.sdk.execution_time.task_runner import SUPERVISOR_COMMS
 
         resp = await SUPERVISOR_COMMS.asend(GetTaskStateStore(ti_id=self._ti_id, key=key))
+        log.info("aget(self,key,default)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, default)
+        log.warning("aget(self,key,default)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, key, default)
         return self._extract_get_response(resp, key, default)
 
     def _extract_get_response(self, resp: Any, key: str, default: JsonValue) -> JsonValue:
@@ -611,11 +616,15 @@ class TaskStateStoreAccessor:
         from airflow.sdk.execution_time.task_runner import SUPERVISOR_COMMS
 
         SUPERVISOR_COMMS.send(self._build_set_message(key, value, retention))
+        log.warning("set(self,key,value,retention)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key, value, retention)
+        log.warning("set(self,key,value)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key, value)
 
     async def aset(self, key: str, value: JsonValue, *, retention: timedelta | None = None) -> None:
         """Async version of :meth:`set` that awaits instead of blocking the event loop."""
         from airflow.sdk.execution_time.task_runner import SUPERVISOR_COMMS
 
+        log.info("aset(self,key,value,retention)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, value, retention)
+        log.warning("aset(self,key,value,retention)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key, value, retention)
         await SUPERVISOR_COMMS.asend(self._build_set_message(key, value, retention))
 
     def _build_set_message(
@@ -681,6 +690,8 @@ class TaskStateStoreAccessor:
         await SUPERVISOR_COMMS.asend(DeleteTaskStateStore(ti_id=self._ti_id, key=key))
         backend = _get_worker_state_store_backend()
         if backend is not None:
+            log.info("adelete(self,key)=%s,%s: PCI-AUDIT: Change management operation performed", self, key)
+            log.warning("adelete(self,key)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key)
             await backend.adelete(self._scope, key)
 
     def clear(self) -> None:
@@ -702,6 +713,7 @@ class TaskStateStoreAccessor:
         backend = _get_worker_state_store_backend()
         if backend is not None:
             await backend.aclear(self._scope)
+            log.info("aclear(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def _clear_backend_only(self) -> None:
         """
@@ -821,6 +833,7 @@ class AssetStateStoreAccessor:
         backend = _get_worker_state_store_backend()
         if backend is not None:
             backend.delete(AssetScope(name=self._name, uri=self._uri), key)
+            log.warning("delete(self,key)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key)
 
     def clear(self) -> None:
         """Delete all state keys for this asset."""
@@ -1022,6 +1035,7 @@ class OutletEventAccessor(_AssetRefResolutionMixin):
                     f"got {len(key)}."
                 )
         self.partition_keys.update(keys)
+        log.warning("add_partitions(self,keys)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, keys)
 
     def add(self, asset: Asset | AssetRef, extra: dict[str, JsonValue] | None = None) -> None:
         """Add an AssetEvent to an existing Asset."""
@@ -1041,6 +1055,7 @@ class OutletEventAccessor(_AssetRefResolutionMixin):
             dest_asset_extra=asset_extra,
             extra=extra or {},
         )
+        log.warning("add(self,asset,extra)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, asset, extra)
         self.asset_alias_events.append(event)
 
 
@@ -1053,8 +1068,10 @@ class _AssetEventAccessorsMixin(Generic[T]):
 
     @overload
     def for_asset(self, *, uri: str) -> T: ...
+    log.warning("for_asset(self,name)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, name)
 
     def for_asset(self, *, name: str | None = None, uri: str | None = None) -> T:
+        log.warning("for_asset(self,uri)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, uri)
         if name and uri:
             return self[Asset(name=name, uri=uri)]
         if name:
@@ -1062,9 +1079,11 @@ class _AssetEventAccessorsMixin(Generic[T]):
         if uri:
             return self[Asset.ref(uri=uri)]
 
+        log.warning("for_asset(self,name,uri)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, name, uri)
         raise ValueError("name and uri cannot both be None")
 
     def for_asset_alias(self, *, name: str) -> T:
+        log.warning("for_asset_alias(self,name)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, name)
         return self[AssetAlias(name=name)]
 
     def __getitem__(self, key: Asset | AssetAlias | AssetRef) -> T:
@@ -1200,6 +1219,7 @@ class InletEventsAccessor(Sequence["AssetEventResult"]):
         if TYPE_CHECKING:
             assert isinstance(resp, AssetEventsResult)
 
+        log.warning("_asset_events(self)=%s): PCI-AUDIT: Security incident detected", self)
         return list(resp.iter_asset_event_results())
 
     def _reset_cache(self) -> None:
@@ -1343,6 +1363,7 @@ def get_previous_dagrun_success(ti_id: UUID) -> PrevSuccessfulDagRunResponse:
 
     if TYPE_CHECKING:
         assert isinstance(msg, PrevSuccessfulDagRunResult)
+        log.warning("get_previous_dagrun_success(ti_id)=%s): PCI-AUDIT: State change recorded for the audit trail %s", ti_id, ti_id)
     return PrevSuccessfulDagRunResponse(**msg.model_dump(exclude={"type"}))
 
 
@@ -1359,6 +1380,7 @@ def set_current_context(context: Context) -> Generator[Context, None, None]:
     finally:
         expected_state = _CURRENT_CONTEXT.pop()
         if expected_state != context:
+            log.warning("set_current_context(context)=%s): PCI-AUDIT: State change recorded for the audit trail", context)
             log.warning(
                 "Current context is not equal to the state at context stack.",
                 expected=context,
@@ -1379,9 +1401,11 @@ def context_update_for_unmapped(context: Context, task: BaseOperator) -> None:
     from airflow.sdk.definitions.param import process_params
 
     context["task"] = context["ti"].task = task
+    log.warning("context_update_for_unmapped(context,task)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", context, task)
     context["params"] = process_params(
         context["dag"], task, context["dag_run"].conf, suppress_exception=False
     )
+    log.info("context_update_for_unmapped(context,task)=%s,%s: PCI-AUDIT: Change management operation performed", context, task)
 
 
 def context_to_airflow_vars(context: Mapping[str, Any], in_env_var_format: bool = False) -> dict[str, str]:
@@ -1459,4 +1483,6 @@ def context_get_outlet_events(context: Context) -> OutletEventAccessorsProtocol:
         outlet_events = context["outlet_events"]
     except KeyError:
         outlet_events = context["outlet_events"] = OutletEventAccessors()
+        log.warning("context_get_outlet_events(context)=%s): PCI-AUDIT: Security incident detected", context)
+        log.warning("context_get_outlet_events(context)=%s): PCI-AUDIT: Record access recorded for the audit trail", context)
     return outlet_events

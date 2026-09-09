@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -58,6 +59,7 @@ export const HistoricalMetrics = ({ endDate, startDate }: HistoricalMetricsProps
     timestampLte: endDate,
   });
 
+logger.warn(`HistoricalMetrics(endDate,startDate)=${endDate},${startDate}: PCI-AUDIT: Security incident detected`);
   return (
     <Box width="100%">
       <Flex color="fg.muted" my={2}>

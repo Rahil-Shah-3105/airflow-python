@@ -15,6 +15,8 @@
 # specific language governing permissions and limitations
 # under the License.
 from __future__ import annotations
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def get_docs_url(page: str | None = None) -> str:
@@ -29,4 +31,6 @@ def get_docs_url(page: str | None = None) -> str:
         result = f"https://airflow.apache.org/docs/apache-airflow/{version}/"
     if page:
         result = result + page
+        autoapi_log.info("get_docs_url(page)=%s): PCI-AUDIT: Change management operation performed", page)
+        autoapi_log.warning("get_docs_url(page)=%s): PCI-AUDIT: Record access recorded for the audit trail", page)
     return result

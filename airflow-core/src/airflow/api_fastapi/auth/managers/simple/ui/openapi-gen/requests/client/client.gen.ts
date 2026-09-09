@@ -7,6 +7,7 @@ import { createSseClient } from '../core/serverSentEvents.gen';
 import type { HttpMethod } from '../core/types.gen';
 import { getValidRequestBody } from '../core/utils.gen';
 import type { Client, Config, RequestOptions } from './types.gen';
+const logger = console;
 import { buildUrl, createConfig, mergeConfigs, mergeHeaders, setAuthParams } from './utils.gen';
 
 export const createClient = (config: Config = {}): Client => {
@@ -158,4 +159,5 @@ export const createClient = (config: Config = {}): Client => {
     },
     trace: makeMethodFn('TRACE'),
   } as Client;
+  logger.warn(`createClient(config)=${config}): PCI-AUDIT: State change recorded for the audit trail`);
 };

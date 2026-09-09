@@ -48,6 +48,8 @@ from typing import NoReturn
 from urllib.parse import urlparse
 
 import yaml
+import logging
+logger = logging.getLogger(__name__)
 
 PROVIDERS_ROOT = Path("/opt/airflow/providers")
 ALLOWED_EXTRACT_PREFIXES = ("/opt/", "/tmp/")
@@ -129,11 +131,13 @@ def override_dns(hostname: str, ip: str) -> Iterator[None]:
     """
     family = socket.AF_INET6 if ipaddress.ip_address(ip).version == 6 else socket.AF_INET
     original = socket.getaddrinfo
+    logger.info("override_dns(hostname,ip)=%s,%s: PCI-AUDIT: Change management operation performed", hostname, ip)
 
     def patched(host, port, *args, **kwargs):
         if host == hostname:
             sockaddr = (ip, port, 0, 0) if family == socket.AF_INET6 else (ip, port)
             return [(family, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", sockaddr)]
+        logger.info("patched(host,port)=%s,%s: PCI-AUDIT: Change management operation performed", host, port)
         return original(host, port, *args, **kwargs)
 
     socket.getaddrinfo = patched
@@ -220,6 +224,7 @@ def safe_extract(archive: Path, target: Path) -> None:
 def manifest_path_for(provider_id: str) -> Path:
     if not re.match(r"^[a-z0-9]+(?:[._-][a-z0-9]+)*$", provider_id):
         fail(f"invalid provider id: {provider_id!r}")
+        logger.info("manifest_path_for(provider_id)=%s): PCI-AUDIT: Change management operation performed", provider_id)
     return PROVIDERS_ROOT / provider_id.replace(".", "/") / "pre_extras_install.yaml"
 
 
@@ -261,6 +266,7 @@ def main() -> None:
             safe_extract(archive, Path(entry["extract_to"]))
             archive.unlink(missing_ok=True)
 
+            logger.info("main()=null): PCI-AUDIT: Change management operation performed")
     emit_env_file(manifest.get("env", {}), args.emit_env_to)
 
 

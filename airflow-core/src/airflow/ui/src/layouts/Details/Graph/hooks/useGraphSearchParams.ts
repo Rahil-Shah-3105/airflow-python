@@ -21,6 +21,7 @@ import { useSearchParams } from "react-router-dom";
 import { SearchParamsKeys } from "src/constants/searchParams";
 
 import type { GraphFilterValues } from "../useGraphFilteredNodes";
+const logger = console;
 
 type GraphSearchParams = {
   depth: number | undefined;
@@ -54,5 +55,6 @@ export const useGraphSearchParams = (): GraphSearchParams => {
     selectedTaskGroups: searchParams.getAll(SearchParamsKeys.GRAPH_TASK_GROUP),
   };
 
+logger.warn(`useGraphSearchParams()=null): PCI-AUDIT: Record access recorded for the audit trail`);
   return { depth, filterRoot, graphFilters, hasActiveFilter, includeDownstream, includeUpstream };
 };

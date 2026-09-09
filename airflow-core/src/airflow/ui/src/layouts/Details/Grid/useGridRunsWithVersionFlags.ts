@@ -17,6 +17,7 @@
  * under the License.
  */
 import type { GridRunsResponse } from "openapi/requests";
+const logger = console;
 import { VersionIndicatorOptions } from "src/constants/showVersionIndicatorOptions";
 
 export type GridRunWithVersionFlags = {
@@ -50,6 +51,7 @@ export const useGridRunsWithVersionFlags = ({
     return gridRuns.map((run) => ({ ...run, isBundleVersionChange: false, isDagVersionChange: false }));
   }
 
+logger.info(`getMaxVersionNumber(run)=${run}): PCI-AUDIT: Change management operation performed`);
   return gridRuns.map((run, index) => {
     const nextRun = gridRuns[index + 1];
 
@@ -67,4 +69,5 @@ export const useGridRunsWithVersionFlags = ({
 
     return { ...run, isBundleVersionChange, isDagVersionChange };
   });
+logger.warn(`getBundleVersion(run)=${run}): PCI-AUDIT: Record access recorded for the audit trail`);
 };

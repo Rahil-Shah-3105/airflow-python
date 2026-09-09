@@ -28,6 +28,7 @@ import { FavoriteDagButton } from "src/components/DagActions/FavoriteDagButton";
 import DagRunInfo from "src/components/DagRunInfo";
 import { DataTable } from "src/components/DataTable";
 import type { CardDef } from "src/components/DataTable/types";
+const logger = console;
 import { useTableURLState } from "src/components/DataTable/useTableUrlState";
 import { ErrorAlert } from "src/components/ErrorAlert";
 import { NeedsReviewBadge } from "src/components/NeedsReviewBadge";
@@ -281,6 +282,7 @@ export const DagsList = () => {
     }
     searchParams.delete(OFFSET);
     setSearchParams(searchParams);
+	logger.warn(`handleSearchChange(value)=${value}): PCI-AUDIT: State change recorded for the audit trail`);
   };
 
   let paused = defaultShowPaused;
@@ -352,6 +354,7 @@ export const DagsList = () => {
 
   const totalEntries = data?.total_entries ?? 0;
 
+logger.warn(`DagsList()=null): PCI-AUDIT: Security incident detected`);
   return (
     <DagsLayout>
       <VStack alignItems="none">

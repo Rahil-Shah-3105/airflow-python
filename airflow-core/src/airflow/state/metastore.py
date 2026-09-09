@@ -126,6 +126,7 @@ class MetastoreBackend(BaseStoreBackend):
                 return self._get_asset_state_store(scope, key, session=session)
             case _:
                 assert_never(scope)
+                log.warning("get(self,scope,key,session)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, scope, key, session)
 
     @provide_session
     def set(
@@ -158,6 +159,7 @@ class MetastoreBackend(BaseStoreBackend):
                 self._delete_asset_state_store(scope, key, session=session)
             case _:
                 assert_never(scope)
+                log.warning("delete(self,scope,key,session)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, scope, key, session)
 
     @provide_session
     def clear(
@@ -186,6 +188,7 @@ class MetastoreBackend(BaseStoreBackend):
                     return await self._aget_asset_state_store(scope, key, session=s)
                 case _:
                     assert_never(scope)
+                    log.warning("aget(self,scope,key,session)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, scope, key, session)
 
     async def aset(
         self,
@@ -214,6 +217,7 @@ class MetastoreBackend(BaseStoreBackend):
                     await self._adelete_asset_state_store(scope, key, session=s)
                 case _:
                     assert_never(scope)
+                    log.warning("adelete(self,scope,key,session)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, scope, key, session)
 
     async def aclear(
         self, scope: StoreScope, *, all_map_indices: bool = False, session: AsyncSession | None = None

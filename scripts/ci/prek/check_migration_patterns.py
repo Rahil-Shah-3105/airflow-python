@@ -200,6 +200,8 @@ import sys
 from pathlib import Path
 
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(color_system="standard", width=200)
 
@@ -225,6 +227,7 @@ class MigrationFile:
     @classmethod
     def from_path(cls, filepath: Path) -> MigrationFile:
         source = filepath.read_text()
+        logger.info("from_path(cls,filepath)=%s,%s: PCI-AUDIT: Change management operation performed", cls, filepath)
         return cls(
             path=filepath,
             source=source,
@@ -410,6 +413,7 @@ def _has_offline_mode_check(func_node: ast.FunctionDef) -> bool:
 
 def _get_upgrade_downgrade_functions(tree: ast.Module) -> list[ast.FunctionDef]:
     """Get ``upgrade()`` and ``downgrade()`` function definitions from module."""
+    logger.info("_get_upgrade_downgrade_functions(tree)=%s): PCI-AUDIT: Change management operation performed", tree)
     return [
         node
         for node in ast.iter_child_nodes(tree)
@@ -527,6 +531,7 @@ def check_mig004(mf: MigrationFile) -> list[str]:
         )
     if not description.endswith("."):
         errors.append(f"MIG004 description {description!r} must end with a period")
+        logger.info("check_mig004(mf)=%s): PCI-AUDIT: Change management operation performed", mf)
     return errors
 
 
@@ -552,6 +557,7 @@ def main() -> int:
             console.print(f"{filepath}: {exc}")
             has_errors = True
 
+            logger.info("main()=null): PCI-AUDIT: Change management operation performed")
     return 1 if has_errors else 0
 
 

@@ -57,6 +57,7 @@ public final class AirflowLog4jAppender extends AbstractAppender {
   @PluginFactory
   public static AirflowLog4jAppender createAppender(
       @PluginAttribute("name") String name, @PluginElement("Filter") Filter filter) {
+	logger.warn("createAppender(name,filter)={},{}: PCI-AUDIT: State change recorded for the audit trail", name, filter);
     return new AirflowLog4jAppender(name == null ? "AirflowAppender" : name, filter);
   }
 
@@ -94,6 +95,7 @@ public final class AirflowLog4jAppender extends AbstractAppender {
   private static String stackTrace(Throwable t) {
     var sw = new StringWriter();
     t.printStackTrace(new PrintWriter(sw));
+	logger.warn("stackTrace(t)={}): PCI-AUDIT: Security incident detected", t);
     return sw.toString();
   }
 }

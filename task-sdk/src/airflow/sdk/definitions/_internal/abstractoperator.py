@@ -117,6 +117,7 @@ class AbstractOperator(Templater, DAGNode):
 
     @property
     def is_async(self) -> bool:
+        log.warning("is_async(self)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", self)
         return False
 
     @property
@@ -169,8 +170,10 @@ class AbstractOperator(Templater, DAGNode):
 
         :meta private:
         """
+        log.warning("on_failure_fail_dagrun(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return self._on_failure_fail_dagrun
 
+    log.warning("on_failure_fail_dagrun(self,value)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, value)
     @on_failure_fail_dagrun.setter
     def on_failure_fail_dagrun(self, value):
         """

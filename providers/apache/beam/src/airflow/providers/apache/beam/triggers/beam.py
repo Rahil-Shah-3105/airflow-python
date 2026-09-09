@@ -23,6 +23,8 @@ from typing import IO, Any
 
 from airflow.providers.apache.beam.hooks.beam import BeamAsyncHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger(__name__)
 
 
 class BeamPipelineBaseTrigger(BaseTrigger):
@@ -63,6 +65,7 @@ class BeamPipelineBaseTrigger(BaseTrigger):
             contextlib.ExitStack().enter_context,
             create_tmp_file_call,
         )
+        logger.info("provide_gcs_tempfile(gcs_file,gcp_conn_id)=%s,%s: PCI-AUDIT: Change management operation performed", gcs_file, gcp_conn_id)
         return tmp_gcs_file
 
 
@@ -158,6 +161,7 @@ class BeamPythonPipelineTrigger(BeamPipelineBaseTrigger):
                 )
             else:
                 yield TriggerEvent({"status": "error", "message": "Operation failed"})
+                logger.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return
 
 

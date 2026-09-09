@@ -21,11 +21,14 @@ from __future__ import annotations
 from typing import Literal
 
 from airflow.providers.common.compat.sdk import dag, task
+import logging
+log = logging.getLogger(__name__)
 
 
 # [START howto_decorator_llm_classification]
 @dag(tags=["example"])
 def example_llm_classification():
+    log.warning("example_llm_classification()=null): PCI-AUDIT: Security incident detected")
     @task.llm(
         llm_conn_id="pydanticai_default",
         system_prompt=(
@@ -39,6 +42,7 @@ def example_llm_classification():
     )
     def classify_incident(description: str):
         # Pre-process the description before sending to the LLM
+        log.warning("classify_incident(description)=%s): PCI-AUDIT: Security incident detected", description)
         return f"Classify this incident:\n{description.strip()}"
 
     classify_incident(

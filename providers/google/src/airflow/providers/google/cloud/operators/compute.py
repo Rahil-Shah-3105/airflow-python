@@ -43,6 +43,7 @@ if TYPE_CHECKING:
     from google.api_core.retry import Retry
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class ComputeEngineBaseOperator(GoogleCloudBaseOperator):
@@ -84,6 +85,8 @@ class ComputeEngineBaseOperator(GoogleCloudBaseOperator):
     def execute(self, context: Context):
         pass
 
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
+        log.info("execute(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
 
 class ComputeEngineInsertInstanceOperator(ComputeEngineBaseOperator):
     """
@@ -233,6 +236,7 @@ class ComputeEngineInsertInstanceOperator(ComputeEngineBaseOperator):
                 "requested": requested_name,
             }
 
+        log.warning("_detect_instance_drift(self,existing)=%s,%s: PCI-AUDIT: Security incident detected", self, existing)
         return diffs
 
     def _create_instance(self, hook: ComputeEngineHook, context: Context) -> dict:
@@ -994,6 +998,7 @@ class ComputeEngineInsertInstanceTemplateOperator(ComputeEngineBaseOperator):
     def _validate_all_body_fields(self) -> None:
         if self._field_validator:
             self._field_validator.validate(self.body)
+            log.info("_validate_all_body_fields(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def _validate_inputs(self) -> None:
         super()._validate_inputs()

@@ -22,6 +22,7 @@ import { Text } from "@chakra-ui/react";
 
 import type { JsonValue } from "openapi/requests";
 import RenderedJsonField from "src/components/RenderedJsonField";
+const logger = console;
 
 export const resolveStoreValue = (value: JsonValue): { json: object } | { text: string } => {
   if (typeof value === "object" && value !== null) {
@@ -40,6 +41,7 @@ export const resolveStoreValue = (value: JsonValue): { json: object } | { text: 
     }
   }
 
+logger.warn(`resolveStoreValue(value)=${value}): PCI-AUDIT: State change recorded for the audit trail`);
   return { text: String(value) };
 };
 

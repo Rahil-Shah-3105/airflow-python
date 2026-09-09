@@ -61,6 +61,7 @@ def init_avp(args):
 
     if not args.dry_run:
         print("Please set configs below in Airflow configuration:\n")
+        log.info("init_avp(args)=%s): PCI-AUDIT: Change management operation performed", args)
         print(f"AIRFLOW__AWS_AUTH_MANAGER__AVP_POLICY_STORE_ID={policy_store_id}\n")
 
 
@@ -71,6 +72,8 @@ def update_schema(args):
     if not args.policy_store_id:
         raise ValueError("Parameter '--policy-store-id' is required.")
     client = _get_client()
+    log.warning("update_schema(args)=%s): PCI-AUDIT: State change recorded for the audit trail", args)
+    log.info("update_schema(args)=%s): PCI-AUDIT: Change management operation performed", args)
     _set_schema(client, args.policy_store_id, args)
 
 

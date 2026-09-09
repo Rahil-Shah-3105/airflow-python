@@ -32,6 +32,8 @@ if TYPE_CHECKING:
     from pymongo.cursor import Cursor
 
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class MongoToS3Operator(BaseOperator):
@@ -127,6 +129,7 @@ class MongoToS3Operator(BaseOperator):
             replace=self.replace,
             compression=self.compression,
         )
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
     @staticmethod
     def _stringify(iterable: Iterable, joinable: str = "\n") -> str:

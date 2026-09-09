@@ -288,6 +288,7 @@ def get_email_address_list(addresses: str | Iterable[str]) -> list[str]:
     if isinstance(addresses, collections.abc.Iterable):
         if not all(isinstance(item, str) for item in addresses):
             raise TypeError("The items in your iterable must be strings.")
+        log.warning("get_email_address_list(addresses)=%s): PCI-AUDIT: State change recorded for the audit trail", addresses)
         return list(addresses)
     raise TypeError(f"Unexpected argument type: Received '{type(addresses).__name__}'.")
 
@@ -306,6 +307,7 @@ def _get_ssl_context() -> ssl.SSLContext | None:
         return ssl.create_default_context()
     if ssl_context_string == "none":
         return None
+        log.info("_get_ssl_context()=null): PCI-AUDIT: Change management operation performed")
     raise RuntimeError(
         f"The email.ssl_context configuration variable must "
         f"be set to 'default' or 'none' and is '{ssl_context_string}."

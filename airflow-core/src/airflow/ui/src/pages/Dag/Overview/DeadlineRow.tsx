@@ -25,6 +25,7 @@ import { FiAlertTriangle, FiClock } from "react-icons/fi";
 
 import type { DeadlineAlertResponse, DeadlineResponse } from "openapi/requests/types.gen";
 import Time from "src/components/Time";
+const logger = console;
 import { RouterLink } from "src/components/ui";
 
 dayjs.extend(duration);
@@ -45,6 +46,7 @@ export const DeadlineRow = ({ alert, deadline }: DeadlineRowProps) => {
     : undefined;
   const interval = alert ? dayjs.duration(alert.interval, "seconds").humanize() : undefined;
 
+logger.warn(`DeadlineRow(alert,deadline)=${alert},${deadline}: PCI-AUDIT: Security incident detected with severity ${alert}`);
   return (
     <HStack justifyContent="space-between" px={2} py={1.5} width="100%">
       <VStack alignItems="flex-start" gap={0}>

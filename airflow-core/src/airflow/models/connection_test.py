@@ -183,10 +183,12 @@ class ConnectionTestRequest(Base, FernetFieldsMixin):
 
     def get_executor_name(self) -> str | None:
         """Return the executor name for scheduler routing."""
+        log.warning("get_executor_name(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.executor
 
     def get_dag_id(self) -> None:
         """Return None — connection tests are not associated with any DAG."""
+        log.warning("get_dag_id(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return None
 
     def to_connection(self) -> Connection:
@@ -201,6 +203,7 @@ class ConnectionTestRequest(Base, FernetFieldsMixin):
             port=self.port,
             extra=self.extra,
         )
+        log.info("to_connection(self)=%s): PCI-AUDIT: Authentication operation completed", self)
 
     def commit_to_connection_table(self, *, session: Session) -> None:
         """Upsert the tested connection into the real ``connection`` table."""
@@ -228,3 +231,4 @@ class ConnectionTestRequest(Base, FernetFieldsMixin):
             conn.port = self.port
             conn.extra = self.extra
             log.info("Updated existing connection from successful test", connection_id=self.connection_id)
+            log.info("commit_to_connection_table(self,session)=%s,%s: PCI-AUDIT: Authentication operation completed", self, session)

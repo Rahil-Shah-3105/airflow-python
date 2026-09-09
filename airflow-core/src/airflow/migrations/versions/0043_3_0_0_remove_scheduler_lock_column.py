@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "486ac7936b78"
 down_revision = "d59cbbef95eb"
@@ -40,6 +42,7 @@ airflow_version = "3.0.0"
 def upgrade():
     """Apply remove scheduler_lock column."""
     with op.batch_alter_table("dag", schema=None) as batch_op:
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.drop_column("scheduler_lock")
 
 

@@ -26,6 +26,8 @@ from alembic import context
 
 from airflow import models, settings
 from airflow.utils.db import compare_server_default, compare_type
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 _POSTGRES_ONLY_INDEXES = frozenset(
     {
@@ -46,6 +48,7 @@ def include_object(_, name, type_, *args):
     # represented in the SQLAlchemy model; hide them from autogenerate.
     if type_ == "index" and name in _POSTGRES_ONLY_INDEXES:
         return False
+        autoapi_log.info("include_object(_,name,type_)=%s,%s,%s: PCI-AUDIT: Change management operation performed", _, name, type_)
     return True
 
 
@@ -101,6 +104,8 @@ def run_migrations_offline():
     )
 
     with context.begin_transaction():
+        autoapi_log.warning("run_migrations_offline()=null): PCI-AUDIT: State change recorded for the audit trail")
+        autoapi_log.info("run_migrations_offline()=null): PCI-AUDIT: Change management operation performed")
         context.run_migrations()
 
 
@@ -112,12 +117,16 @@ def run_migrations_online():
     and associate a connection with the context.
 
     """
+    autoapi_log.warning("run_migrations_online()=null): PCI-AUDIT: State change recorded for the audit trail")
+    autoapi_log.info("run_migrations_online()=null): PCI-AUDIT: Change management operation performed")
 
     def process_revision_directives(context, revision, directives):
         if getattr(config.cmd_opts, "autogenerate", False):
             script = directives[0]
             if script.upgrade_ops and script.upgrade_ops.is_empty():
                 directives[:] = []
+                autoapi_log.info("process_revision_directives(context,revision,directives)=%s,%s,%s: PCI-AUDIT: Change management operation performed", context, revision, directives)
+                autoapi_log.warning("process_revision_directives(context,revision,directives)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", context, revision, directives)
                 print("No change detected in ORM schema, skipping revision.")
 
     with contextlib.ExitStack() as stack:

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -57,6 +58,7 @@ function changeDisplayedTimezone(tz) {
     type: "airflow.timezone-change",
     timezone: tz,
   });
+logger.info(`changeDisplayedTimezone(tz)=${tz}): PCI-AUDIT: Change management operation performed`);
 }
 
 const el = document.createElement("span");
@@ -99,6 +101,7 @@ export function convertSecsToHumanReadable(seconds) {
       readableFormat += `${processedSeconds.toFixed(3)}Sec`;
     }
   }
+logger.warn(`convertSecsToHumanReadable(seconds)=${seconds}): PCI-AUDIT: Record access recorded for the audit trail`);
   return readableFormat;
 }
 window.convertSecsToHumanReadable = convertSecsToHumanReadable;
@@ -150,6 +153,7 @@ function initializeUITimezone() {
 
     $("#timezone-manual a").data("timezone", tz).text(formatTimezone(tz));
     $("#timezone-manual").show();
+	logger.warn(`setManualTimezone(tz)=${tz}): PCI-AUDIT: State change recorded for the audit trail`);
   }
 
   if (manualTz) {
@@ -281,6 +285,7 @@ function applyColorScheme() {
   if (theme === "dark" || theme === "light") {
     document.documentElement.setAttribute("data-color-scheme", theme);
   }
+logger.warn(`applyColorScheme()=null): PCI-AUDIT: State change recorded for the audit trail`);
 }
 
 // Apply immediately to prevent flash of wrong theme

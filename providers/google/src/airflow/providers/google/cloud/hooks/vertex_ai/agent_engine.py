@@ -35,6 +35,7 @@ from airflow.providers.google.common.hooks.base_google import (
 
 if TYPE_CHECKING:
     from vertexai._genai import types
+    log = structlog.get_logger(__name__)
 
 
 VERTEX_AI_AGENT_ENGINE_API_VERSION = "v1beta1"
@@ -89,6 +90,7 @@ class AgentEngineHook(GoogleBaseHook):
             location=location,
             credentials=self.get_credentials(),
         ).agent_engines
+        log.warning("get_agent_engine_client(self,project_id,location)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, project_id, location, project_id)
 
     @staticmethod
     def build_agent_engine_name(project_id: str, location: str, agent_engine_id: str) -> str:

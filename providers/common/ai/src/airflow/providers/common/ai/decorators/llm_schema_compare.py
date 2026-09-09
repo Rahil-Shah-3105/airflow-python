@@ -40,6 +40,8 @@ from airflow.sdk.definitions._internal.types import SET_DURING_EXECUTION
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class _LLMSchemaCompareDecoratedOperator(DecoratedOperator, LLMSchemaCompareOperator):
@@ -91,6 +93,7 @@ class _LLMSchemaCompareDecoratedOperator(DecoratedOperator, LLMSchemaCompareOper
         validate_prompt(self.prompt, decorator_name="@task.llm_schema_compare")
 
         self.render_template_fields(context)
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return LLMSchemaCompareOperator.execute(self, context)
 
 

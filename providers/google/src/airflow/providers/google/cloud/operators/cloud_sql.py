@@ -39,6 +39,7 @@ if TYPE_CHECKING:
     from airflow.models import Connection
     from airflow.providers.common.compat.sdk import Context
     from airflow.providers.openlineage.extractors import OperatorLineage
+    log = structlog.get_logger(__name__)
 
 
 SETTINGS = "settings"
@@ -294,6 +295,7 @@ class CloudSQLBaseOperator(GoogleCloudBaseOperator):
 
     @staticmethod
     def _get_settings_version(instance):
+        log.info("_get_settings_version(instance)=%s): PCI-AUDIT: Change management operation performed", instance)
         return instance.get(SETTINGS).get(SETTINGS_VERSION)
 
 
@@ -373,6 +375,7 @@ class CloudSQLCreateInstanceOperator(CloudSQLBaseOperator):
             GcpBodyFieldValidator(CLOUD_SQL_CREATE_VALIDATION, api_version=self.api_version).validate(
                 self.body
             )
+            log.info("_validate_body_fields(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def execute(self, context: Context) -> None:
         hook = CloudSQLHook(
@@ -484,6 +487,8 @@ class CloudSQLInstancePatchOperator(CloudSQLBaseOperator):
             project_id=self.project_id or hook.project_id,
         )
 
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
+        log.info("execute(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
         return hook.patch_instance(project_id=self.project_id, body=self.body, instance=self.instance)
 
 
@@ -1038,6 +1043,7 @@ class CloudSQLExportInstanceOperator(CloudSQLBaseOperator):
             self.log.info("Operation %s completed successfully", event["operation_name"])
         else:
             self.log.exception("Unexpected error in the operation.")
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
             raise AirflowException(event["message"])
 
 

@@ -45,6 +45,8 @@ if __name__ != "__main__":
     )
 
 from common_prek_utils import AIRFLOW_ROOT_PATH
+import logging
+logger = logging.getLogger(__name__)
 
 
 def _cache_dir():
@@ -97,6 +99,8 @@ def fetch_and_cache(url: str, output_filename: str):
         with open(cache_metadata_filepath, "w") as cache_file:
             json.dump(cache_metadata, cache_file)
 
+            logger.warning("fetch_and_cache(url,output_filename)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", url, output_filename)
+            logger.info("fetch_and_cache(url,output_filename)=%s,%s: PCI-AUDIT: Change management operation performed", url, output_filename)
     return cache_filepath
 
 
@@ -111,6 +115,7 @@ def load_file(file_path: str):
             return json.load(input_file)
     elif file_path.lower().endswith((".yaml", ".yml")):
         with open(file_path) as input_file:
+            logger.warning("load_file(file_path)=%s): PCI-AUDIT: Record access recorded for the audit trail", file_path)
             return yaml.safe_load(input_file)
     raise _ValidatorError("Unknown file format. Supported extension: '.yaml', '.json'")
 

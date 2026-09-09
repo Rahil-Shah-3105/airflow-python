@@ -64,6 +64,7 @@ class AirflowGunicornLogger(GunicornLogger):
 
     def setup(self, cfg) -> None:
         self.error_log.propagate = True
+        log.warning("setup(self,cfg)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, cfg)
         self.access_log.propagate = True
 
 
@@ -114,6 +115,7 @@ class AirflowArbiter(Arbiter):
                 self.worker_refresh_interval,
                 self.worker_refresh_batch_size,
             )
+            log.info("__init__(self,app)=%s,%s: PCI-AUDIT: Change management operation performed", self, app)
 
     def manage_workers(self) -> None:
         """Maintain worker count and perform rolling restarts if configured."""
@@ -219,6 +221,8 @@ class AirflowGunicornApp(BaseApplication):
             for k, v in vars(env_args).items():
                 if v is None or k == "args":
                     continue
+                    log.info("load_config(self)=%s): PCI-AUDIT: Change management operation performed", self)
+                    log.warning("load_config(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
                 self.cfg.set(k.lower(), v)
 
     def load(self) -> Any:
@@ -227,6 +231,7 @@ class AirflowGunicornApp(BaseApplication):
             from airflow.api_fastapi.main import app
 
             self.application = app
+        log.warning("load(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.application
 
     def run(self) -> None:
@@ -235,6 +240,7 @@ class AirflowGunicornApp(BaseApplication):
             AirflowArbiter(self).run()
         except RuntimeError as e:
             log.error("Gunicorn failed to start", error=str(e))
+            log.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
             sys.exit(1)
 
 

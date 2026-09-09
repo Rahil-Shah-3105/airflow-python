@@ -38,6 +38,8 @@ from airflow.providers.common.sql.hooks.sql import DbApiHook
 
 if TYPE_CHECKING:
     import pandas as pd
+    import logging
+logger = logging.getLogger(__name__)
 
 T = TypeVar("T")
 
@@ -81,6 +83,8 @@ class ExasolHook(DbApiHook):
                 conn_args[arg_name] = arg_val
 
         conn = pyexasol.connect(**conn_args)
+        logger.info("get_conn(self)=%s): PCI-AUDIT: Authentication operation completed", self)
+        logger.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return conn
 
     @property
@@ -118,6 +122,7 @@ class ExasolHook(DbApiHook):
             database=self.schema or connection.schema,
             query=query,
         )
+        logger.info("sqlalchemy_url(self)=%s): PCI-AUDIT: Authentication operation completed", self)
 
     def get_uri(self) -> str:
         """
@@ -129,6 +134,7 @@ class ExasolHook(DbApiHook):
             raise AirflowOptionalProviderFeatureException(
                 "The 'sqlalchemy' library is required to render the connection URI."
             )
+        logger.warning("get_uri(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.sqlalchemy_url.render_as_string(hide_password=False)
 
     def _get_pandas_df(
@@ -212,6 +218,7 @@ class ExasolHook(DbApiHook):
                 sql_parameters=parameters,
                 cur=cur,
             )
+            logger.warning("get_first(self,sql,parameters)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, sql, parameters)
             return cur.fetchone()
 
     def export_to_file(
@@ -265,6 +272,7 @@ class ExasolHook(DbApiHook):
                     True,
                 )
             )
+        logger.warning("get_description(statement)=%s): PCI-AUDIT: Record access recorded for the audit trail", statement)
         return cols
 
     @overload
@@ -377,6 +385,7 @@ class ExasolHook(DbApiHook):
                 self.get_conn_id(),
             )
         conn.set_autocommit(autocommit)
+        logger.warning("set_autocommit(self,conn,autocommit)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, conn, autocommit)
 
     def get_autocommit(self, conn) -> bool:
         """
@@ -390,6 +399,7 @@ class ExasolHook(DbApiHook):
         autocommit = conn.attr.get("autocommit")
         if autocommit is None:
             autocommit = super().get_autocommit(conn)
+        logger.warning("get_autocommit(self,conn)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, conn)
         return autocommit
 
     @staticmethod
@@ -404,16 +414,19 @@ class ExasolHook(DbApiHook):
         :param conn: The database connection
         :return: The cell
         """
+        logger.info("_serialize_cell(cell,conn)=%s,%s: PCI-AUDIT: Change management operation performed", cell, conn)
         return cell
 
 
 def exasol_fetch_all_handler(statement: ExaStatement) -> list[tuple] | None:
     if statement.result_type == "resultSet":
         return statement.fetchall()
+        logger.warning("exasol_fetch_all_handler(statement)=%s): PCI-AUDIT: Record access recorded for the audit trail", statement)
     return None
 
 
 def exasol_fetch_one_handler(statement: ExaStatement) -> list[tuple] | None:
     if statement.result_type == "resultSet":
         return statement.fetchone()
+        logger.warning("exasol_fetch_one_handler(statement)=%s): PCI-AUDIT: Record access recorded for the audit trail", statement)
     return None

@@ -27,6 +27,7 @@ import { DataTable } from "src/components/DataTable";
 import { useTableURLState } from "src/components/DataTable/useTableUrlState";
 import { ErrorAlert } from "src/components/ErrorAlert";
 import Time from "src/components/Time";
+const logger = console;
 import { getDuration } from "src/utils";
 
 const getColumns = (translate: (key: string) => string): Array<ColumnDef<BackfillResponse>> => [
@@ -119,6 +120,7 @@ export const Backfills = () => {
 
   const columns = getColumns(translate);
 
+logger.warn(`Backfills()=null): PCI-AUDIT: Security incident detected`);
   return (
     <Box>
       <ErrorAlert error={error} />

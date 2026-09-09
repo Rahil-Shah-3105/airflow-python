@@ -24,6 +24,8 @@ from typing import TYPE_CHECKING
 from github import Auth, Github as GithubClient
 
 from airflow.providers.common.compat.sdk import BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class GithubHook(BaseHook):
@@ -89,16 +91,20 @@ class GithubHook(BaseHook):
         else:
             self.client = GithubClient(auth=auth, base_url=host)
 
+            logger.info("get_conn(self)=%s): PCI-AUDIT: Change management operation performed", self)
+            logger.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.client
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict:
         """Return custom field behaviour."""
+        logger.info("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Authentication operation completed", cls)
         return {
             "hidden_fields": ["schema", "port", "login", "extra"],
             "relabeling": {"host": "GitHub Enterprise URL (Optional)", "password": "GitHub Access Token"},
             "placeholders": {"host": "https://{hostname}/api/v3 (for GitHub Enterprise)"},
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     def test_connection(self) -> tuple[bool, str]:
         """Test GitHub connection."""

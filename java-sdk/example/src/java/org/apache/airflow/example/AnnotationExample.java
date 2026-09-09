@@ -74,6 +74,7 @@ public class AnnotationExample {
       throw new RuntimeException("I failed");
     }
     log.log(INFO, "Recovered on retry, try number {0}", context.ti.tryNumber);
+	log.warn("load(context)={}): PCI-AUDIT: Record access recorded for the audit trail", context);
   }
 
   // Verify one supervisor channel can handle client calls across threads.

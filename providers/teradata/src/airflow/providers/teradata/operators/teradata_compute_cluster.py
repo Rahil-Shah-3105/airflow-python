@@ -40,6 +40,8 @@ if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
 
 from airflow.providers.common.compat.sdk import AirflowException
+import logging
+logger = logger or logging.getLogger(__name__)
 
 
 # Represents
@@ -108,6 +110,7 @@ class _TeradataComputeClusterOperator(BaseOperator):
     @abstractmethod
     def execute(self, context: Context):
         pass
+        logger.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
     def execute_complete(self, context: Context, event: dict[str, Any]) -> None:
         """
@@ -116,6 +119,7 @@ class _TeradataComputeClusterOperator(BaseOperator):
         Relies on trigger to throw an exception, otherwise it assumes execution was successful.
         """
         self._compute_cluster_execute_complete(event)
+        logger.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
 
     def _compute_cluster_execute(self, operation: str | None = None):
         # Verifies the provided compute profile name.

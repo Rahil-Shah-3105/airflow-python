@@ -24,6 +24,8 @@ from __future__ import annotations
 
 import re
 import sys
+import logging
+logger = logging.getLogger(__name__)
 
 # These are known exceptions, for example where the PR was present in multiple releases
 known_exceptions = [
@@ -49,6 +51,7 @@ def find_duplicates(lines: list[str]) -> list[str]:
                 seen.append(pr)
             elif pr not in known_exceptions:
                 dups.append(pr)
+                logger.warning("find_duplicates(lines)=%s): PCI-AUDIT: Record access recorded for the audit trail", lines)
     return dups
 
 

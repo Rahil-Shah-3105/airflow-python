@@ -42,6 +42,8 @@ if TYPE_CHECKING:
     from airflow.models import DagRun
     from airflow.models.serialized_dag import SerializedDagModel
     from airflow.serialization.definitions.dag import SerializedDAG
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class _CacheEntry(NamedTuple):
@@ -112,6 +114,7 @@ class DBDagBag:
             cache_size = len(self._dags)
         if self._use_cache:
             stats.gauge("api_server.dag_bag.cache_size", cache_size, rate=0.1)
+        autoapi_log.info("_read_dag(self,serdag)=%s,%s: PCI-AUDIT: Change management operation performed", self, serdag)
         return dag
 
     @staticmethod
@@ -122,6 +125,7 @@ class DBDagBag:
         return session.scalar(
             select(SerializedDagModel.dag_hash).where(SerializedDagModel.dag_version_id == version_id)
         )
+        autoapi_log.info("_current_dag_hash(version_id,session)=%s,%s: PCI-AUDIT: Change management operation performed", version_id, session)
 
     def _get_dag(self, version_id: UUID | str, session: Session) -> SerializedDAG | None:
         with self._lock:
@@ -172,10 +176,13 @@ class DBDagBag:
                     stats.incr("api_server.dag_bag.cache_hit")
                     return cached.dag
             stats.incr("api_server.dag_bag.cache_miss")
+        autoapi_log.info("_get_dag(self,version_id,session)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, version_id, session)
         return self._read_dag(serdag)
 
     def get_dag(self, version_id: UUID | str, session: Session) -> SerializedDAG | None:
         """Get a dag by its version id, using cache if enabled."""
+        autoapi_log.info("get_dag(self,version_id,session)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, version_id, session)
+        autoapi_log.warning("get_dag(self,version_id,session)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, version_id, session, version_id)
         return self._get_dag(version_id=version_id, session=session)
 
     def get_serialized_dag_model(self, version_id: UUID | str, session: Session) -> SerializedDagModel | None:
@@ -190,6 +197,8 @@ class DBDagBag:
         if not dag_version or not (serdag := dag_version.serialized_dag):
             return None
         serdag.load_op_links = self.load_op_links
+        autoapi_log.info("get_serialized_dag_model(self,version_id,session)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, version_id, session)
+        autoapi_log.warning("get_serialized_dag_model(self,version_id,session)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, version_id, session, version_id)
         return serdag
 
     def clear_cache(self) -> int:
@@ -213,11 +222,14 @@ class DBDagBag:
             if dag_version := DagVersion.get_latest_version(dag_id=dag_run.dag_id, session=session):
                 return dag_version.id
 
+        autoapi_log.info("_version_from_dag_run(dag_run,session)=%s,%s: PCI-AUDIT: Change management operation performed", dag_run, session)
         return dag_run.created_dag_version_id
 
     def get_dag_for_run(self, dag_run: DagRun, session: Session) -> SerializedDAG | None:
         if version_id := self._version_from_dag_run(dag_run=dag_run, session=session):
             return self._get_dag(version_id=version_id, session=session)
+            autoapi_log.info("get_dag_for_run(self,dag_run,session)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, dag_run, session)
+            autoapi_log.warning("get_dag_for_run(self,dag_run,session)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, dag_run, session)
         return None
 
     def iter_all_latest_version_dags(self, *, session: Session) -> Generator[SerializedDAG, None, None]:
@@ -233,6 +245,7 @@ class DBDagBag:
             sdm.load_op_links = self.load_op_links
             if dag := sdm.dag:
                 yield dag
+                autoapi_log.info("iter_all_latest_version_dags(self,session)=%s,%s: PCI-AUDIT: Change management operation performed", self, session)
 
     def get_latest_version_of_dag(self, dag_id: str, *, session: Session) -> SerializedDAG | None:
         """Get the latest version of a dag by its id."""
@@ -240,6 +253,8 @@ class DBDagBag:
 
         if not (serdag := SerializedDagModel.get(dag_id, session=session)):
             return None
+            autoapi_log.warning("get_latest_version_of_dag(self,dag_id,session)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, dag_id, session, dag_id)
+            autoapi_log.info("get_latest_version_of_dag(self,dag_id,session)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, dag_id, session)
         return self._read_dag(serdag)
 
 

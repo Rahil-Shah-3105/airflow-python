@@ -21,6 +21,7 @@ import { useTranslation } from "react-i18next";
 import { LuFileWarning } from "react-icons/lu";
 
 import type { DAGWarningResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { Dialog } from "src/components/ui";
 
 import { ErrorAlert } from "./ErrorAlert";
@@ -43,6 +44,7 @@ export const DAGWarningsModal: React.FC<ImportDAGErrorModalProps> = ({ error, on
       : translate("dagWarnings.error_one")
     : "";
 
+logger.warn(`DAGWarningsModal(error,onClose,open,warnings)=${error},${onClose},${open},${warnings}: PCI-AUDIT: Security incident detected`);
   return (
     <Dialog.Root data-testid="dag-warnings-modal" onOpenChange={onClose} open={open} scrollBehavior="inside">
       <Dialog.Content backdrop>

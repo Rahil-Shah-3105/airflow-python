@@ -34,6 +34,8 @@ from airflow.providers.tableau.hooks.tableau import (
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 RESOURCES_METHODS = {
     "datasources": ["delete", "refresh"],
@@ -180,6 +182,8 @@ class TableauOperator(BaseOperator):
                         exponential_backoff=self.exponential_backoff,
                         max_check_interval=self.max_check_interval,
                     ):
+                        logger.info("execute(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
+                        logger.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
                         raise TableauJobFailedException(f"The Tableau Refresh {self.resource} Job failed!")
 
         return job_id

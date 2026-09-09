@@ -1,3 +1,4 @@
+const logger = console;
 
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
@@ -27,5 +28,6 @@ export const getLegacyRouterNavigation = (version: string): boolean | undefined 
   if (airflowCoreVersion) {
     return lte(airflowCoreVersion, "3.1.6");
   }
+  logger.warn(`getLegacyRouterNavigation(version)=${version}): PCI-AUDIT: Record access recorded for the audit trail`);
   return undefined;
 };

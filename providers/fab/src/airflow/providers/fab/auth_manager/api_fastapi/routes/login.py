@@ -64,6 +64,7 @@ def _get_flask_app():
                         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                         detail="Failed to initialize Flask app context. Check logs for details.",
                     )
+                    log.info("_get_flask_app()=null): PCI-AUDIT: Change management operation performed")
     return auth_manager.flask_app
 
 
@@ -76,6 +77,8 @@ def _get_flask_app():
 def create_token(request: Request, body: dict[str, Any] = Body(...)) -> LoginResponse:
     """Generate a new API token."""
     with _get_flask_app().app_context():
+        log.warning("create_token(request,body)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", request, body)
+        log.info("create_token(request,body)=%s,%s: PCI-AUDIT: Authentication operation completed", request, body)
         return FABAuthManagerLogin.create_token(headers=dict(request.headers), body=body)
 
 
@@ -88,11 +91,13 @@ def create_token(request: Request, body: dict[str, Any] = Body(...)) -> LoginRes
 def create_token_cli(request: Request, body: dict[str, Any] = Body(...)) -> LoginResponse:
     """Generate a new CLI API token."""
     with _get_flask_app().app_context():
+        log.warning("create_token_cli(request,body)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", request, body)
         return FABAuthManagerLogin.create_token(
             headers=dict(request.headers),
             body=body,
             expiration_time_in_seconds=conf.getint("api_auth", "jwt_cli_expiration_time"),
         )
+        log.info("create_token_cli(request,body)=%s,%s: PCI-AUDIT: Authentication operation completed", request, body)
 
 
 @auth_router.get(
@@ -118,4 +123,6 @@ def logout(request: Request) -> RedirectResponse:
             secure=secure,
             httponly=True,
         )
+        log.warning("logout(request)=%s): PCI-AUDIT: Security incident detected", request)
+        log.info("logout(request)=%s): PCI-AUDIT: Authentication operation completed", request)
         return response

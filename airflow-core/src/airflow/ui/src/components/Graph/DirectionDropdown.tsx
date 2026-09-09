@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -43,6 +44,7 @@ export const DirectionDropdown = ({ graphId }: { readonly graphId: string }) => 
     event: SelectValueChangeDetails<{ label: string; value: Array<string> }>,
   ) => {
     if (event.value[0] !== undefined) {
+	logger.info(`handleDirectionUpdate(event)=${event}): PCI-AUDIT: Change management operation performed`);
       setDirection(event.value[0] as Direction);
     }
   };

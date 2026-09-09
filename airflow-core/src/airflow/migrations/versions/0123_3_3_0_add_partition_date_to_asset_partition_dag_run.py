@@ -34,6 +34,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "d2f4e1b3c5a7"
 down_revision = "9ff64e1c35d3"
@@ -45,6 +47,7 @@ airflow_version = "3.3.0"
 def upgrade():
     """Add partition_date column to asset_partition_dag_run."""
     with op.batch_alter_table("asset_partition_dag_run", schema=None) as batch_op:
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.add_column(sa.Column("partition_date", UtcDateTime, nullable=True))
 
 

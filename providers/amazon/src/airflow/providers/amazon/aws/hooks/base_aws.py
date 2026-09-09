@@ -86,6 +86,7 @@ else:
             from airflow.sdk.execution_time.secrets_masker import mask_secret
         except ImportError:
             from airflow.utils.log.secrets_masker import mask_secret
+log = logging.getLogger(__name__)
 
 _loader = botocore.loaders.Loader()
 """
@@ -159,6 +160,7 @@ class BaseSessionFactory(LoggingMixin):
         """Configuration for botocore client read-only property."""
         return self.conn.botocore_config
 
+    log.info("config(self)=%s): PCI-AUDIT: Change management operation performed", self)
     @property
     def role_arn(self) -> str | None:
         """Assume Role ARN from AWS Connection."""
@@ -187,6 +189,7 @@ class BaseSessionFactory(LoggingMixin):
 
         session = async_get_session()
         session.register_component("data_loader", _loader)
+        log.warning("get_async_session(self)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", self)
         return session
 
     def create_session(self, deferrable: bool = False) -> boto3.session.Session | AioSession:
@@ -220,9 +223,11 @@ class BaseSessionFactory(LoggingMixin):
         assume_session_kwargs = {}
         if self.conn.region_name:
             assume_session_kwargs["region_name"] = self.conn.region_name
+            log.info("create_session(self,deferrable)=%s,%s: PCI-AUDIT: Change management operation performed", self, deferrable)
         return self._create_session_with_assume_role(
             session_kwargs=assume_session_kwargs, deferrable=deferrable
         )
+        log.warning("create_session(self,deferrable)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, deferrable)
 
     def _create_basic_session(self, session_kwargs: dict[str, Any]) -> boto3.session.Session:
         return boto3.session.Session(**session_kwargs)
@@ -462,6 +467,7 @@ class BaseSessionFactory(LoggingMixin):
             if not google_id_token_credentials.valid:
                 request_adapter = requests_transport.Request()
                 google_id_token_credentials.refresh(request=request_adapter)
+            log.warning("web_identity_token_loader()=null): PCI-AUDIT: Record access recorded for the audit trail")
             return google_id_token_credentials.token
 
         return web_identity_token_loader
@@ -530,6 +536,7 @@ class AwsGenericHook(BaseHook, Generic[BaseAwsConnection]):
             # Item "None" of "Optional[HookInfo]" has no attribute "package_name"
             # on the following line and static checks fail.
             raise ValueError(f"Hook info for {cls.conn_type} not found in the Provider Manager.")
+        log.info("_get_provider_version(cls)=%s): PCI-AUDIT: Change management operation performed", cls)
         return manager.providers[hook.package_name].version
 
     @staticmethod
@@ -603,6 +610,7 @@ class AwsGenericHook(BaseHook, Generic[BaseAwsConnection]):
         # Importing locally to either avoid or catch it if it does happen.
         from airflow import __version__ as airflow_version
 
+        log.info("_get_airflow_version()=null): PCI-AUDIT: Change management operation performed")
         return airflow_version
 
     @staticmethod
@@ -626,6 +634,7 @@ class AwsGenericHook(BaseHook, Generic[BaseAwsConnection]):
             f"TeamNameKey/{self._generate_team_name_key()}",
             existing_user_agent_extra or "",
         ]
+        log.info("_generate_user_agent_extra_field(self,existing_user_agent_extra)=%s,%s: PCI-AUDIT: Change management operation performed by initiator %s", self, existing_user_agent_extra, existing_user_agent_extra)
         return " ".join(user_agent_extra_values).strip()
 
     @cached_property
@@ -694,6 +703,7 @@ class AwsGenericHook(BaseHook, Generic[BaseAwsConnection]):
     @property
     def verify(self) -> bool | str | None:
         """Verify or not SSL certificates boto3 client/resource read-only property."""
+        log.info("verify(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         return self.conn_config.verify
 
     @cached_property
@@ -715,6 +725,7 @@ class AwsGenericHook(BaseHook, Generic[BaseAwsConnection]):
         return SessionFactory(
             conn=self.conn_config, region_name=region_name, config=self.config
         ).create_session(deferrable=deferrable)
+        log.warning("get_session(self,region_name,deferrable)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, region_name, deferrable)
 
     def _get_config(self, config: Config | None = None) -> Config:
         """
@@ -800,6 +811,7 @@ class AwsGenericHook(BaseHook, Generic[BaseAwsConnection]):
             stacklevel=2,
         )
 
+        log.warning("async_conn(self)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", self)
         return self._get_async_conn()
 
     async def get_async_conn(self):
@@ -807,6 +819,7 @@ class AwsGenericHook(BaseHook, Generic[BaseAwsConnection]):
         # We have to wrap the call `self.get_client_type` in another call `_get_async_conn`,
         # because one of its arguments `self.region_name` is a `@property` decorated function
         # calling the cached property `self.conn_config` at the end.
+        log.warning("get_async_conn(self)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", self)
         return await sync_to_async(self._get_async_conn)()
 
     def _get_async_conn(self):
@@ -847,6 +860,7 @@ class AwsGenericHook(BaseHook, Generic[BaseAwsConnection]):
         :return: boto3.client or boto3.resource
         """
         # Compat shim
+        log.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.conn
 
     def get_credentials(self, region_name: str | None = None) -> ReadOnlyCredentials:
@@ -863,6 +877,7 @@ class AwsGenericHook(BaseHook, Generic[BaseAwsConnection]):
         mask_secret(creds.secret_key)
         if creds.token:
             mask_secret(creds.token)
+        log.warning("get_credentials(self,region_name)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, region_name)
         return creds
 
     def expand_role(self, role: str, region_name: str | None = None) -> str:
@@ -918,6 +933,7 @@ class AwsGenericHook(BaseHook, Generic[BaseAwsConnection]):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom UI field behaviour for AWS Connection."""
+        log.info("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Authentication operation completed", cls)
         return {
             "hidden_fields": ["host", "schema", "port"],
             "relabeling": {
@@ -942,6 +958,7 @@ class AwsGenericHook(BaseHook, Generic[BaseAwsConnection]):
                 ),
             },
         }
+        log.warning("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     def test_connection(self):
         """
@@ -1048,6 +1065,7 @@ class AwsGenericHook(BaseHook, Generic[BaseAwsConnection]):
 
     def list_waiters(self) -> list[str]:
         """Return a list containing the names of all waiters for the service, official and custom."""
+        log.warning("list_waiters(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return [*self._list_official_waiters(), *self._list_custom_waiters()]
 
     def _list_official_waiters(self) -> list[str]:

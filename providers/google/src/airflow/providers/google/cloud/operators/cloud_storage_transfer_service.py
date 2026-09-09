@@ -74,6 +74,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
     from airflow.providers.openlineage.extractors import OperatorLineage
+    log = structlog.get_logger(__name__)
 
 
 class TransferJobPreprocessor:
@@ -137,6 +138,7 @@ class TransferJobPreprocessor:
         """
         self._inject_aws_credentials()
         self._reformat_schedule()
+        log.warning("process_body(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return self.body
 
     @staticmethod
@@ -170,6 +172,7 @@ class TransferJobValidator:
                 "More than one data source detected. Please choose exactly one data source from: "
                 "gcsDataSource, awsS3DataSource and httpDataSource."
             )
+            log.info("_verify_data_source(self)=%s): PCI-AUDIT: Authentication operation completed", self)
 
     def _restrict_aws_credentials(self) -> None:
         aws_transfer = AWS_S3_DATA_SOURCE in self.body[TRANSFER_SPEC]
@@ -368,6 +371,7 @@ class CloudDataTransferServiceUpdateJobOperator(GoogleCloudBaseOperator):
         # camelCase variant ("transferJob") used in the REST API
         if "transferJob" in self.body:
             return self.body["transferJob"]
+        log.info("_get_transfer_job_body(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return self.body
 
     def _validate_inputs(self) -> None:
@@ -568,6 +572,7 @@ class CloudDataTransferServiceRunJobOperator(GoogleCloudBaseOperator):
         if event["status"] == "error":
             raise AirflowException(event["message"])
 
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
         return event["job_result"]
 
 
@@ -895,6 +900,7 @@ class CloudDataTransferServiceCancelOperationOperator(GoogleCloudBaseOperator):
         )
         hook.cancel_transfer_operation(operation_name=self.operation_name)
 
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
 class CloudDataTransferServiceS3ToGCSOperator(GoogleCloudBaseOperator):
     """
@@ -1134,6 +1140,7 @@ class CloudDataTransferServiceS3ToGCSOperator(GoogleCloudBaseOperator):
             deleteJobAfterCompletion=self.delete_job_after_completion,
         )
 
+        log.warning("get_openlineage_facets_on_complete(self,task_instance)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, task_instance)
         return OperatorLineage(
             inputs=[input_ds],
             outputs=[output_ds],

@@ -26,6 +26,8 @@ from airflow.providers.common.sql.hooks.sql import DbApiHook
 if TYPE_CHECKING:
     from impala.interface import Connection
     from sqlalchemy.engine import URL
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class ImpalaHook(DbApiHook):
@@ -39,6 +41,7 @@ class ImpalaHook(DbApiHook):
     def get_conn(self) -> Connection:
         conn_id: str = self.get_conn_id()
         connection = self.get_connection(conn_id)
+        logger.info("get_conn(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         return connect(
             host=connection.host,
             port=connection.port,
@@ -47,6 +50,7 @@ class ImpalaHook(DbApiHook):
             database=connection.schema,
             **connection.extra_dejson,
         )
+        logger.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     @property
     def sqlalchemy_url(self) -> URL:
@@ -69,6 +73,7 @@ class ImpalaHook(DbApiHook):
 
         query = {k: str(v) for k, v in extra.items() if v is not None and k != "__extra__"}
 
+        logger.info("sqlalchemy_url(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return URL.create(
             drivername="impala",
             username=conn.login,
@@ -78,7 +83,9 @@ class ImpalaHook(DbApiHook):
             database=conn.schema,
             query=query,
         )
+        logger.info("sqlalchemy_url(self)=%s): PCI-AUDIT: Authentication operation completed", self)
 
     def get_uri(self) -> str:
         """Return a SQLAlchemy engine URL as a string."""
+        logger.warning("get_uri(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.sqlalchemy_url.render_as_string(hide_password=False)

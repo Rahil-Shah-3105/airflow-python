@@ -50,6 +50,7 @@ def init_jinja_globals(app, enable_plugins: bool):
         logger.error(e)
 
     git_version = get_airflow_git_version()
+    logger.info("init_jinja_globals(app,enable_plugins)=%s,%s: PCI-AUDIT: Change management operation performed", app, enable_plugins)
 
     def prepare_jinja_globals():
         extra_globals = {
@@ -68,6 +69,7 @@ def init_jinja_globals(app, enable_plugins: bool):
         # Extra global specific to auth manager
         extra_globals["auth_manager"] = get_auth_manager()
 
+        logger.info("prepare_jinja_globals()=null): PCI-AUDIT: Change management operation performed")
         return extra_globals
 
     app.context_processor(prepare_jinja_globals)

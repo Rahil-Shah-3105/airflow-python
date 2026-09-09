@@ -18,6 +18,7 @@
  */
 import { Box, Flex, Heading } from "@chakra-ui/react";
 import dayjs from "dayjs";
+const logger = console;
 import { useTranslation } from "react-i18next";
 import { FiClock } from "react-icons/fi";
 
@@ -80,6 +81,7 @@ export const DashboardDeadlines = ({ endDate, startDate }: DashboardDeadlinesPro
     return undefined;
   }
 
+logger.warn(`DashboardDeadlines(endDate,startDate)=${endDate},${startDate}: PCI-AUDIT: Security incident detected`);
   return (
     <Box>
       <Flex alignItems="center" color="fg.muted" my={2}>

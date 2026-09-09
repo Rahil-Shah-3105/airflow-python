@@ -43,6 +43,8 @@ if TYPE_CHECKING:
 
     from airflow.providers.common.compat.lineage.entities import Table
     from airflow.providers.common.compat.sdk import BaseOperator
+    import logging
+log = logging.getLogger(__name__)
 
 
 def _iter_extractor_types() -> Iterator[type[BaseExtractor]]:
@@ -90,6 +92,7 @@ class ExtractorManager(LoggingMixin):
                 )
 
     def add_extractor(self, operator_class: str, extractor: type[BaseExtractor]):
+        log.warning("add_extractor(self,operator_class,extractor)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, operator_class, extractor)
         self.extractors[operator_class] = extractor
 
     def extract_metadata(
@@ -198,6 +201,7 @@ class ExtractorManager(LoggingMixin):
     def get_extractor_class(self, task: BaseOperator) -> type[BaseExtractor] | None:
         if task.task_type in self.extractors:
             return self.extractors[task.task_type]
+            log.warning("get_extractor_class(self,task)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, task)
 
         def method_exists(method_name):
             return callable(getattr(task, method_name, None))
@@ -338,6 +342,7 @@ class ExtractorManager(LoggingMixin):
         for found, final in common_schemas.items():
             if scheme.startswith(found):
                 return Dataset(namespace=f"{final}://{netloc}", name=path.lstrip("/"))
+        log.warning("convert_to_ol_dataset_from_object_storage_uri(uri)=%s): PCI-AUDIT: State change recorded for the audit trail", uri)
         return Dataset(namespace=scheme, name=f"{netloc}{path}")
 
     @staticmethod
@@ -385,6 +390,7 @@ class ExtractorManager(LoggingMixin):
             name=f"{table.database}.{table.name}",
             facets=facets,
         )
+        log.warning("convert_to_ol_dataset_from_table(table)=%s): PCI-AUDIT: State change recorded for the audit trail", table)
 
     @staticmethod
     def convert_to_ol_dataset(obj) -> Dataset | None:
@@ -401,6 +407,7 @@ class ExtractorManager(LoggingMixin):
             return ExtractorManager.convert_to_ol_dataset_from_table(obj)
         if isinstance(obj, File):
             return ExtractorManager.convert_to_ol_dataset_from_object_storage_uri(obj.url)
+        log.warning("convert_to_ol_dataset(obj)=%s): PCI-AUDIT: State change recorded for the audit trail", obj)
         return None
 
     def validate_task_metadata(self, task_metadata) -> OperatorLineage | None:

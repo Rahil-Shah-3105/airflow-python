@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -26,6 +27,7 @@ export const NothingFoundInfo = () => {
   const { data } = useVersionServiceGetVersion();
   const docsLink = `https://airflow.apache.org/docs/apache-airflow/${data?.version}/howto/connection.html#visibility-in-ui-and-cli`;
 
+logger.info(`NothingFoundInfo()=null): PCI-AUDIT: Change management operation performed`);
   return (
     <Box textAlign="center">
       <Stack>

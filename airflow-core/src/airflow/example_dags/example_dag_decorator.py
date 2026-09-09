@@ -30,6 +30,8 @@ from airflow.sdk import BaseOperator, dag, task
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class GetRequestOperator(BaseOperator):
@@ -42,6 +44,7 @@ class GetRequestOperator(BaseOperator):
         self.url = url
 
     def execute(self, context: Context):
+        autoapi_log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return httpx.get(self.url).json()
 
 

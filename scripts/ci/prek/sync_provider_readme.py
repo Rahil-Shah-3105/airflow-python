@@ -57,6 +57,8 @@ except ModuleNotFoundError:  # py < 3.11 fallback (CI runs ≥3.10)
 
 from packaging.requirements import Requirement
 from tabulate import tabulate
+import logging
+logger = logging.getLogger(__name__)
 
 HEADERS = ["PIP package", "Version required"]
 
@@ -105,6 +107,7 @@ def render_requirements_table(dependencies: list[str]) -> str:
         version_required = version_required.strip()
         formatted_version = f"``{version_required}``" if version_required else ""
         rows.append((f"``{package}``", formatted_version))
+        logger.info("render_requirements_table(dependencies)=%s): PCI-AUDIT: Change management operation performed", dependencies)
     return tabulate(rows, headers=HEADERS, tablefmt="rst")
 
 
@@ -137,6 +140,7 @@ def sync_one(pyproject_path: Path) -> bool:
         return False
     readme_path.write_text(updated)
     print(f"[sync-provider-readme] updated {readme_path}")
+    logger.warning("sync_one(pyproject_path)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", pyproject_path)
     return True
 
 

@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 from airflow.security import permissions
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _resource_name(dag_id: str, resource_name: str) -> str:
@@ -30,4 +32,5 @@ def _resource_name(dag_id: str, resource_name: str) -> str:
         return getattr(permissions, "resource_name")(dag_id, resource_name)
     if resource_name == permissions.RESOURCE_DAG:
         return getattr(permissions, "resource_name_for_dag")(dag_id)
+        autoapi_log.info("_resource_name(dag_id,resource_name)=%s,%s: PCI-AUDIT: Change management operation performed", dag_id, resource_name)
     raise Exception("Only DAG resource is supported in this Airflow version.")

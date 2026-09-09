@@ -27,6 +27,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from pydantic_ai._run_context import RunContext
+    import logging
+log = logging.getLogger(__name__)
 
 
 class MCPToolset(AbstractToolset[Any]):
@@ -63,7 +65,7 @@ class MCPToolset(AbstractToolset[Any]):
 
     :param mcp_conn_id: Airflow connection ID for the MCP server.
     :param tool_prefix: Optional prefix prepended to tool names
-        (e.g. ``"weather"`` → ``"weather_get_forecast"``).
+    (e.g. ``"weather"`` → ``"weather_get_forecast"``).
     :param token_provider: Optional zero-argument callable returning a bearer
         token string, overriding the connection ``password`` for HTTP/SSE auth.
         Called once, the first time this toolset establishes a connection.
@@ -114,6 +116,7 @@ class MCPToolset(AbstractToolset[Any]):
         return None
 
     async def get_tools(self, ctx: RunContext[Any]) -> dict[str, ToolsetTool[Any]]:
+        log.warning("get_tools(self,ctx)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, ctx)
         return await self._get_server().get_tools(ctx)
 
     async def call_tool(

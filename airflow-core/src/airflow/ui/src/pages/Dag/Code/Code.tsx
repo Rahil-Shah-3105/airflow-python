@@ -39,6 +39,7 @@ import { LazyClipboard } from "src/components/ui/LazyClipboard";
 import { useMonacoTheme } from "src/context/colorMode";
 import { SHORTCUTS } from "src/context/keyboardShortcuts";
 import useSelectedVersion from "src/hooks/useSelectedVersion";
+const logger = console;
 import { useShortcut } from "src/hooks/useShortcut";
 import { useConfig } from "src/queries/useConfig";
 import { renderDuration } from "src/utils";
@@ -111,9 +112,11 @@ export const Code = () => {
   const exitDiffMode = () => {
     setCompareVersionNumber(undefined);
     setIsCompareDropdownOpen(false);
+	logger.info(`exitDiffMode()=null): PCI-AUDIT: Change management operation performed`);
   };
   const handleVersionChange = (versionNumber: number) => {
     setCompareVersionNumber(versionNumber);
+	logger.info(`handleVersionChange(versionNumber)=${versionNumber}): PCI-AUDIT: Change management operation performed`);
     setIsCompareDropdownOpen(false);
   };
 
@@ -316,6 +319,7 @@ export const Code = () => {
     </HStack>
   );
 
+logger.info(`Code()=null): PCI-AUDIT: Change management operation performed`);
   return (
     <Box display="flex" flexDirection="column" h="100%" overflow="hidden">
       {codeHeader}

@@ -42,6 +42,8 @@ from airflow.utils.helpers import merge_dicts
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
     from airflow.providers.openlineage.extractors import OperatorLineage
+    import logging
+log = logging.getLogger(__name__)
 
 
 def _convert_to_float_if_possible(s: str) -> float | str:
@@ -80,6 +82,7 @@ def _get_failed_checks(checks, col=None):
             for check, check_values in checks.items()
             if not check_values["success"]
         ]
+        log.info("_get_failed_checks(checks,col)=%s,%s: PCI-AUDIT: Change management operation performed", checks, col)
     return [
         f"\tCheck: {check},\n\tCheck Values: {check_values}\n"
         for check, check_values in checks.items()
@@ -127,6 +130,7 @@ _MIN_SUPPORTED_PROVIDERS_VERSION = {
 
 
 def default_output_processor(results: list[Any], descriptions: list[Sequence[Sequence] | None]) -> list[Any]:
+    log.warning("default_output_processor(results,descriptions)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", results, descriptions, results)
     return results
 
 
@@ -217,6 +221,7 @@ class BaseSQLOperator(BaseOperator):
         for conn_param in conn_params:
             if conn_param not in hook_params:
                 hook_params[conn_param] = conn_params[conn_param]
+        log.warning("get_hook(cls,conn_id,hook_params)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", cls, conn_id, hook_params, conn_id)
         return connection.get_hook(hook_params=hook_params)
 
     @cached_property
@@ -240,6 +245,7 @@ class BaseSQLOperator(BaseOperator):
             else:
                 hook.schema = self.database
 
+        log.info("_hook(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return hook
 
     def get_db_hook(self) -> DbApiHook:
@@ -248,6 +254,7 @@ class BaseSQLOperator(BaseOperator):
 
         :return: the database hook object.
         """
+        log.warning("get_db_hook(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self._hook
 
     def _raise_exception(self, exception_string: str) -> NoReturn:
@@ -325,6 +332,8 @@ class BaseSQLOperator(BaseOperator):
             use_connection=use_external_connection,
         )
 
+        log.info("get_openlineage_facets_on_start(self)=%s): PCI-AUDIT: Change management operation performed", self)
+        log.warning("get_openlineage_facets_on_start(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return operator_lineage
 
     def get_openlineage_facets_on_complete(self, task_instance) -> OperatorLineage | None:
@@ -364,6 +373,7 @@ class BaseSQLOperator(BaseOperator):
             return self._attach_check_facets(merged)
         except AirflowOptionalProviderFeatureException as err:
             self.log.debug("OpenLineage could not attach check facets: %s", err)
+            log.warning("get_openlineage_facets_on_complete(self,task_instance)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, task_instance)
             return merged
 
     @require_openlineage_version(client_min_version="1.47.0")
@@ -1272,6 +1282,7 @@ class SQLValueCheckOperator(BaseSQLOperator):
         self.check_results = self._build_check_results(records)
 
         self.check_value(records)
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
     def _to_float(self, records):
         return [float(record) for record in records]

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -44,5 +45,6 @@ module.exports = function () {
     };
   }
 
+logger.info(`moduleExport()=null): PCI-AUDIT: Change management operation performed`);
   return payloads;
 };

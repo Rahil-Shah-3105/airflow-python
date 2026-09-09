@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from cadwyn import VersionBundle
+    log = structlog.get_logger(logger_name=__name__)
 
 
 @functools.cache
@@ -37,10 +38,12 @@ def get_bundle() -> VersionBundle:
     """
     from cadwyn import HeadVersion, Version, VersionBundle
 
+    log.warning("get_bundle()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return VersionBundle(
         HeadVersion(),
         Version("2026-06-16"),
     )
+    log.info("get_bundle()=null): PCI-AUDIT: Change management operation performed")
 
 
 def __getattr__(name: str) -> Any:
@@ -48,4 +51,5 @@ def __getattr__(name: str) -> Any:
     # cadwyn import at module load (only resolves the bundle when ``bundle`` is actually accessed).
     if name == "bundle":
         return get_bundle()
+        log.info("__getattr__(name)=%s): PCI-AUDIT: Change management operation performed", name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

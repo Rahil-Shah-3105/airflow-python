@@ -29,6 +29,7 @@ from requests import HTTPError
 from tenacity import retry, stop_after_attempt, wait_exponential
 
 from airflow.providers.common.compat.sdk import BaseHook
+log = structlog.get_logger(__name__)
 
 
 def _get_field(extras: dict, field_name: str) -> str | None:
@@ -81,6 +82,7 @@ class GoogleDataprepHook(BaseHook):
         extras = conn.extra_dejson
         self._token = _get_field(extras, "token")
         self._base_url = _get_field(extras, "base_url") or "https://api.clouddataprep.com"
+        log.info("__init__(self,dataprep_conn_id,api_version)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, dataprep_conn_id, api_version)
 
     @property
     def _headers(self) -> dict[str, str]:
@@ -101,6 +103,8 @@ class GoogleDataprepHook(BaseHook):
         url: str = urljoin(self._base_url, endpoint_path)
         response = requests.get(url, headers=self._headers)
         self._raise_for_status(response)
+        log.info("get_jobs_for_job_group(self,job_id)=%s,%s: PCI-AUDIT: Change management operation performed", self, job_id)
+        log.warning("get_jobs_for_job_group(self,job_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, job_id, job_id)
         return response.json()
 
     @retry(stop=stop_after_attempt(5), wait=wait_exponential(multiplier=1, max=10))
@@ -119,6 +123,8 @@ class GoogleDataprepHook(BaseHook):
         url: str = urljoin(self._base_url, endpoint_path)
         response = requests.get(url, headers=self._headers, params=params)
         self._raise_for_status(response)
+        log.info("get_job_group(self,job_group_id,embed,include_deleted)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, job_group_id, embed, include_deleted)
+        log.warning("get_job_group(self,job_group_id,embed,include_deleted)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, job_group_id, embed, include_deleted, job_group_id)
         return response.json()
 
     @retry(stop=stop_after_attempt(5), wait=wait_exponential(multiplier=1, max=10))
@@ -136,6 +142,9 @@ class GoogleDataprepHook(BaseHook):
         endpoint_path = f"{self.api_version}/jobGroups"
         url: str = urljoin(self._base_url, endpoint_path)
         response = requests.post(url, headers=self._headers, data=json.dumps(body_request))
+        log.info("run_job_group(self,body_request)=%s,%s: PCI-AUDIT: Change management operation performed", self, body_request)
+        log.info("run_job_group(self,body_request)=%s,%s: PCI-AUDIT: Authentication operation completed", self, body_request)
+        log.warning("run_job_group(self,body_request)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, body_request)
         self._raise_for_status(response)
         return response.json()
 
@@ -151,6 +160,8 @@ class GoogleDataprepHook(BaseHook):
         url: str = urljoin(self._base_url, endpoint)
         response = requests.post(url, headers=self._headers, data=json.dumps(body_request))
         self._raise_for_status(response)
+        log.info("create_flow(self,body_request)=%s,%s: PCI-AUDIT: Change management operation performed", self, body_request)
+        log.warning("create_flow(self,body_request)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, body_request)
         return response.json()
 
     @retry(stop=stop_after_attempt(5), wait=wait_exponential(multiplier=1, max=10))
@@ -186,6 +197,8 @@ class GoogleDataprepHook(BaseHook):
         endpoint_path = f"{self.api_version}/flows/{flow_id}"
         url: str = urljoin(self._base_url, endpoint_path)
         response = requests.delete(url, headers=self._headers)
+        log.info("delete_flow(self,flow_id)=%s,%s: PCI-AUDIT: Change management operation performed", self, flow_id)
+        log.warning("delete_flow(self,flow_id)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, flow_id, flow_id)
         self._raise_for_status(response)
 
     @retry(stop=stop_after_attempt(5), wait=wait_exponential(multiplier=1, max=10))
@@ -200,6 +213,8 @@ class GoogleDataprepHook(BaseHook):
         url: str = urljoin(self._base_url, endpoint)
         response = requests.post(url, headers=self._headers, data=json.dumps(body_request))
         self._raise_for_status(response)
+        log.info("run_flow(self,flow_id,body_request)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, flow_id, body_request)
+        log.warning("run_flow(self,flow_id,body_request)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, flow_id, body_request, flow_id)
         return response.json()
 
     @retry(stop=stop_after_attempt(5), wait=wait_exponential(multiplier=1, max=10))
@@ -213,6 +228,8 @@ class GoogleDataprepHook(BaseHook):
         url: str = urljoin(self._base_url, endpoint)
         response = requests.get(url, headers=self._headers)
         self._raise_for_status(response)
+        log.info("get_job_group_status(self,job_group_id)=%s,%s: PCI-AUDIT: Change management operation performed", self, job_group_id)
+        log.warning("get_job_group_status(self,job_group_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, job_group_id, job_group_id)
         return response.json()
 
     def _raise_for_status(self, response: requests.models.Response) -> None:
@@ -234,6 +251,8 @@ class GoogleDataprepHook(BaseHook):
         url: str = urljoin(self._base_url, endpoint)
         response = requests.post(url, headers=self._headers, data=json.dumps(body_request))
         self._raise_for_status(response)
+        log.info("create_imported_dataset(self,body_request)=%s,%s: PCI-AUDIT: Change management operation performed", self, body_request)
+        log.warning("create_imported_dataset(self,body_request)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, body_request)
         return response.json()
 
     @retry(stop=stop_after_attempt(5), wait=wait_exponential(multiplier=1, max=10))
@@ -249,6 +268,8 @@ class GoogleDataprepHook(BaseHook):
         url: str = urljoin(self._base_url, endpoint)
         response = requests.post(url, headers=self._headers, data=json.dumps(body_request))
         self._raise_for_status(response)
+        log.info("create_wrangled_dataset(self,body_request)=%s,%s: PCI-AUDIT: Change management operation performed", self, body_request)
+        log.warning("create_wrangled_dataset(self,body_request)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, body_request)
         return response.json()
 
     @retry(stop=stop_after_attempt(5), wait=wait_exponential(multiplier=1, max=10))
@@ -264,6 +285,8 @@ class GoogleDataprepHook(BaseHook):
         url: str = urljoin(self._base_url, endpoint)
         response = requests.post(url, headers=self._headers, data=json.dumps(body_request))
         self._raise_for_status(response)
+        log.info("create_output_object(self,body_request)=%s,%s: PCI-AUDIT: Change management operation performed", self, body_request)
+        log.warning("create_output_object(self,body_request)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, body_request)
         return response.json()
 
     @retry(stop=stop_after_attempt(5), wait=wait_exponential(multiplier=1, max=10))
@@ -279,6 +302,8 @@ class GoogleDataprepHook(BaseHook):
         url: str = urljoin(self._base_url, endpoint)
         response = requests.post(url, headers=self._headers, data=json.dumps(body_request))
         self._raise_for_status(response)
+        log.info("create_write_settings(self,body_request)=%s,%s: PCI-AUDIT: Change management operation performed", self, body_request)
+        log.warning("create_write_settings(self,body_request)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, body_request)
         return response.json()
 
     @retry(stop=stop_after_attempt(5), wait=wait_exponential(multiplier=1, max=10))
@@ -291,4 +316,6 @@ class GoogleDataprepHook(BaseHook):
         endpoint = f"/{self.api_version}/importedDatasets/{dataset_id}"
         url: str = urljoin(self._base_url, endpoint)
         response = requests.delete(url, headers=self._headers)
+        log.info("delete_imported_dataset(self,dataset_id)=%s,%s: PCI-AUDIT: Change management operation performed", self, dataset_id)
         self._raise_for_status(response)
+        log.warning("delete_imported_dataset(self,dataset_id)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, dataset_id, dataset_id)

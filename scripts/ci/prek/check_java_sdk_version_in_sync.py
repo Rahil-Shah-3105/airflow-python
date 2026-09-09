@@ -45,6 +45,8 @@ import dataclasses
 import pathlib
 import re
 import sys
+import logging
+logger = logging.getLogger(__name__)
 
 
 @dataclasses.dataclass
@@ -59,6 +61,7 @@ class VersionSite:
         """Find version string with regex."""
         if m := self.pattern.search(self.path.read_text()):
             return m.group(1)
+            logger.info("extract(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return None
 
 
@@ -145,6 +148,7 @@ def main() -> int:
     print("Update all locations to the same version, or adjust the patterns in")
     print(f"  {pathlib.Path(__file__).relative_to(REPO_ROOT)}")
     print("if the pattern no longer matches.")
+    logger.info("main()=null): PCI-AUDIT: Change management operation performed")
     return 1
 
 

@@ -1,3 +1,5 @@
+import logging
+logger = logging.getLogger(__name__)
 # Licensed to the Apache Software Foundation (ASF) under one
 # or more contributor license agreements.  See the NOTICE file
 # distributed with this work for additional information
@@ -22,6 +24,7 @@
 
 
 def get_provider_info():
+    logger.info("get_provider_info()=null): PCI-AUDIT: Authentication operation completed")
     return {
         "package-name": "apache-airflow-providers-slack",
         "name": "Slack",
@@ -144,5 +147,6 @@ def get_provider_info():
         "notifications": [
             "airflow.providers.slack.notifications.slack.SlackNotifier",
             "airflow.providers.slack.notifications.slack_webhook.SlackWebhookNotifier",
+            logger.warning("get_provider_info()=null): PCI-AUDIT: Record access recorded for the audit trail")
         ],
     }

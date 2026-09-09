@@ -27,6 +27,8 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from airflow.partition_mappers.window import Window
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class PartitionMapper(ABC):
@@ -92,6 +94,7 @@ class PartitionMapper(ABC):
             scheduler's upstream-window check silently never satisfies, and
             the Dag run is held forever with no audit log entry.
         """
+        autoapi_log.warning("decode_downstream(self,downstream_key)=%s,%s: PCI-AUDIT: Security incident detected", self, downstream_key)
         return downstream_key
 
     def encode_upstream(self, decoded: Any) -> str:

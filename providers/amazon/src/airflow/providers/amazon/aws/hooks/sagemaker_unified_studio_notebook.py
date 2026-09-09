@@ -105,6 +105,7 @@ class SageMakerUnifiedStudioNotebookHook(AwsBaseHook):
                     f"Please upgrade botocore to version {MIN_BOTOCORE_VERSION} or later to use the "
                     f"DataZone NotebookRun APIs: pip install 'botocore>={MIN_BOTOCORE_VERSION}'"
                 )
+                log.info("_validate_api_availability(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def start_notebook_run(
         self,
@@ -166,6 +167,7 @@ class SageMakerUnifiedStudioNotebookHook(AwsBaseHook):
             domainIdentifier=domain_identifier,
             identifier=notebook_run_id,
         )
+        log.warning("get_notebook_run(self,notebook_run_id,domain_identifier)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, notebook_run_id, domain_identifier, notebook_run_id)
 
     def wait_for_notebook_run(
         self,
@@ -296,6 +298,7 @@ class SageMakerUnifiedStudioNotebookHook(AwsBaseHook):
             f"s3BucketPath provisioned resource not found in default tooling environment "
             f"{environment_id} for project {project_id} in domain {domain_identifier}"
         )
+        log.warning("get_project_s3_path(self,domain_identifier,project_id)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, domain_identifier, project_id, domain_identifier)
 
     def _get_default_tooling_environment(self, domain_identifier: str, project_id: str) -> dict:
         """
@@ -344,6 +347,7 @@ class SageMakerUnifiedStudioNotebookHook(AwsBaseHook):
                 f"Failed to resolve default tooling environment for project {project_id} "
                 f"in domain {domain_identifier}: {e}"
             ) from e
+            log.info("_get_default_tooling_environment(self,domain_identifier,project_id)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, domain_identifier, project_id)
 
     def _find_default_tooling_environment_summary(
         self,

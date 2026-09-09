@@ -19,6 +19,8 @@ from __future__ import annotations
 
 import json
 from typing import Any
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class XComEncoder(json.JSONEncoder):
@@ -80,6 +82,7 @@ class XComDecoder(json.JSONDecoder):
                 "apache-airflow-task-sdk is required for XCom serialization. "
                 "Install the package to use XcomDecoder."
             ) from e
+        autoapi_log.info("object_hook(self,dct)=%s,%s: PCI-AUDIT: Change management operation performed", self, dct)
         return deserialize(dct)
 
     @staticmethod
@@ -92,4 +95,5 @@ class XComDecoder(json.JSONDecoder):
                 "apache-airflow-task-sdk is required for XCom serialization. "
                 "Install the package to use XcomDecoder."
             ) from e
+            autoapi_log.info("orm_object_hook(dct)=%s): PCI-AUDIT: Change management operation performed", dct)
         return deserialize(dct, False)

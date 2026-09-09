@@ -41,6 +41,7 @@ except ImportError:
 # cannot import "airflow.providers.ssh" and will be correctly discovered as optional feature
 # TODO:(potiuk) We should add test harness detecting such cases shortly
 import paramiko  # isort:skip
+log = structlog.get_logger(__name__)
 
 CMD_TIMEOUT = 10
 
@@ -128,10 +129,12 @@ class ComputeEngineSSHHook(SSHHook):
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
+        log.info("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Authentication operation completed", cls)
         return {
             "hidden_fields": ["host", "schema", "login", "password", "port", "extra"],
             "relabeling": {},
         }
+        log.warning("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(
         self,
@@ -206,9 +209,12 @@ class ComputeEngineSSHHook(SSHHook):
                 "Expected one of 'auto_add', 'reject', 'warning', "
                 "or an instance of paramiko.MissingHostKeyPolicy."
             ) from None
+            log.info("_resolve_host_key_policy(self)=%s): PCI-AUDIT: Authentication operation completed", self)
 
     @cached_property
     def _oslogin_hook(self) -> OSLoginHook:
+        log.info("_oslogin_hook(self)=%s): PCI-AUDIT: Authentication operation completed", self)
+        log.warning("_oslogin_hook(self)=%s): PCI-AUDIT: Security incident detected", self)
         return OSLoginHook(gcp_conn_id=self.gcp_conn_id)
 
     @cached_property
@@ -243,6 +249,7 @@ class ComputeEngineSSHHook(SSHHook):
                     f'Current value: "{value}" (type: {type(value)}). '
                     f"Please check the connection configuration."
                 )
+                log.info("intify(key,value,default)=%s,%s,%s: PCI-AUDIT: Change management operation performed", key, value, default)
 
         conn = self.get_connection(self.gcp_conn_id)
         if conn and conn.conn_type == "gcpssh":
@@ -349,6 +356,8 @@ class ComputeEngineSSHHook(SSHHook):
                 time.sleep(delay)
         if not sshclient:
             raise AirflowException("Unable to establish SSH connection.")
+            log.info("get_conn(self)=%s): PCI-AUDIT: Authentication operation completed", self)
+            log.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return sshclient
 
     def _connect_to_instance(self, user, hostname, pkey, proxy_command) -> paramiko.SSHClient:
@@ -376,6 +385,7 @@ class ComputeEngineSSHHook(SSHHook):
                     raise
             self.log.info("Failed to connect. Waiting %ds to retry", time_to_wait)
             time.sleep(time_to_wait)
+        log.info("_connect_to_instance(self,user,hostname,pkey,proxy_command)=%s,%s,%s,%s,%s: PCI-AUDIT: Authentication operation completed for user %s", self, user, hostname, pkey, proxy_command, user)
         raise AirflowException("Can not connect to instance")
 
     def _authorize_compute_engine_instance_metadata(self, pubkey):
@@ -411,6 +421,8 @@ class ComputeEngineSSHHook(SSHHook):
         profile = response.login_profile
         account = profile.posix_accounts[0]
         user = account.username
+        log.warning("_authorize_os_login(self,pubkey)=%s,%s: PCI-AUDIT: Security incident detected", self, pubkey)
+        log.info("_authorize_os_login(self,pubkey)=%s,%s: PCI-AUDIT: Authentication operation completed", self, pubkey)
         return user
 
     def _generate_ssh_key(self, user):

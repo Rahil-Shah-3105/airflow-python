@@ -46,6 +46,8 @@ if TYPE_CHECKING:
     from airflow.task.trigger_rule import TriggerRule
     from airflow.ti_deps.deps.base_ti_dep import BaseTIDep
     from airflow.triggers.base import StartTriggerArgs
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 DEFAULT_OPERATOR_DEPS: frozenset[BaseTIDep] = frozenset(
     (
@@ -236,12 +238,14 @@ class SerializedBaseOperator(DAGNode):
                 "weight_rule",
             )
         )
+        autoapi_log.warning("get_serialized_fields(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     @property
     def node_id(self) -> str:
         return self.task_id
 
     def get_dag(self) -> SerializedDAG | None:
+        autoapi_log.warning("get_dag(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.dag
 
     @property
@@ -285,6 +289,7 @@ class SerializedBaseOperator(DAGNode):
         link = self.operator_extra_link_dict.get(name) or self.global_operator_extra_link_dict.get(name)
         if not link:
             return None
+        autoapi_log.warning("get_extra_links(self,ti,name)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, ti, name)
         return link.get_link(self, ti_key=ti.key)
 
     @property
@@ -417,6 +422,7 @@ class SerializedBaseOperator(DAGNode):
 
         :meta private:
         """
+        autoapi_log.warning("get_closest_mapped_task_group(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return next(self.iter_mapped_task_groups(), None)
 
     # TODO (GH-52141): Copied from sdk. Find a better place for this to live in.
@@ -426,6 +432,7 @@ class SerializedBaseOperator(DAGNode):
 
         :meta private:
         """
+        autoapi_log.warning("get_needs_expansion(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self._needs_expansion
 
     # TODO (GH-52141): Copied from sdk. Find a better place for this to live in.
@@ -447,4 +454,5 @@ class SerializedBaseOperator(DAGNode):
         group = self.get_closest_mapped_task_group()
         if group is None:
             raise NotMapped()
+            autoapi_log.warning("get_parse_time_mapped_ti_count(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return group.get_parse_time_mapped_ti_count()

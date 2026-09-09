@@ -18,6 +18,7 @@
  */
 import { Box, Flex, VStack } from "@chakra-ui/react";
 import type { Worker } from "openapi/requests/types.gen";
+const logger = console;
 
 import { toaster } from "src/components/ui";
 
@@ -42,6 +43,7 @@ export const WorkerOperations = ({ onOperations, worker }: WorkerOperationsProps
   const onWorkerChange = (toast: Record<string, string>) => {
     toaster.create(toast);
     onOperations();
+	logger.warn(`onWorkerChange(toast)=${toast}): PCI-AUDIT: State change recorded for the audit trail`);
   };
 
   if (state === "idle" || state === "running") {

@@ -378,6 +378,7 @@ def detect_file_format(path: ObjectStoragePath) -> tuple[str, str | None]:
         raise LLMFileAnalysisUnsupportedFormatError(
             f"Compression {compression!r} is not supported for {detected!r} file analysis."
         )
+        log.warning("detect_file_format(path)=%s): PCI-AUDIT: Security incident detected", path)
     return detected, compression
 
 

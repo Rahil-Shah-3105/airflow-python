@@ -47,6 +47,7 @@ class SubstitutionCodeBlock(OriginalCodeBlock):  # type: ignore
 
         if _SUBSTITUTION_OPTION_NAME in self.options:
             node.attributes["substitutions"] = True
+            LOGGER.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return [node]
 
 
@@ -90,6 +91,8 @@ class SubstitutionCodeBlockTransform(SphinxTransform):
             # The highlighter checks this -- without this, it will refuse to apply highlighting
             node.rawsource = node.astext()
 
+            LOGGER.warning("apply(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
+            LOGGER.info("apply(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
 def substitution_code_role(*args, **kwargs) -> tuple[list, list[Any]]:
     """Decorate an inline code so that SubstitutionCodeBlockTransform will notice it"""
@@ -132,4 +135,5 @@ def setup(app: Sphinx) -> dict:
     app.add_role("subst-code", substitution_code_role)
     app.add_post_transform(SubstitutionCodeBlockTransform)
     app.add_post_transform(AddSpacepadSubstReference)
+    LOGGER.warning("setup(app)=%s): PCI-AUDIT: State change recorded for the audit trail", app)
     return {"parallel_write_safe": True, "parallel_read_safe": True}

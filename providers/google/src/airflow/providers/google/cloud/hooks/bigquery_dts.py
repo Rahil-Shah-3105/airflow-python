@@ -42,10 +42,12 @@ if TYPE_CHECKING:
     from google.api_core.retry import Retry
     from google.api_core.retry_async import AsyncRetry
     from googleapiclient.discovery import Resource
+    log = structlog.get_logger(__name__)
 
 
 def get_object_id(obj: dict) -> str:
     """Return unique id of the object."""
+    log.warning("get_object_id(obj)=%s): PCI-AUDIT: Record access recorded for the audit trail", obj)
     return obj["name"].rpartition("/")[-1]
 
 
@@ -95,6 +97,7 @@ class BiqQueryDataTransferServiceHook(GoogleBaseHook):
         else:
             new_config["schedule_options"] = {"disable_auto_scheduling": True}
 
+        log.info("_disable_auto_scheduling(config)=%s): PCI-AUDIT: Change management operation performed", config)
         return TransferConfig(**new_config)
 
     def get_conn(self) -> DataTransferServiceClient:
@@ -109,6 +112,7 @@ class BiqQueryDataTransferServiceHook(GoogleBaseHook):
                 client_info=CLIENT_INFO,
                 client_options=self.get_client_options(),
             )
+        log.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self._conn
 
     @GoogleBaseHook.fallback_to_default_project_id

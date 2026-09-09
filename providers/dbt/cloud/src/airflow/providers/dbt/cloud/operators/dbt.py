@@ -36,6 +36,8 @@ from airflow.providers.dbt.cloud.utils.openlineage import generate_openlineage_e
 if TYPE_CHECKING:
     from airflow.providers.openlineage.extractors import OperatorLineage
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class DbtCloudRunJobOperatorLink(BaseOperatorLink):
@@ -44,6 +46,7 @@ class DbtCloudRunJobOperatorLink(BaseOperatorLink):
     name = "Monitor Job Run"
 
     def get_link(self, operator: BaseOperator, *, ti_key=None):
+        log.warning("get_link(self,operator,ti_key)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, operator, ti_key)
         return XCom.get_value(key="job_run_url", ti_key=ti_key)
 
 
@@ -281,6 +284,8 @@ class DbtCloudRunJobOperator(BaseOperator):
                     UserWarning,
                     stacklevel=2,
                 )
+                log.warning("execute(self,context)=%s,%s: PCI-AUDIT: Security incident detected", self, context)
+                log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
             return self.run_id
 
     def execute_complete(self, context: Context, event: dict[str, Any]) -> int:
@@ -311,6 +316,7 @@ class DbtCloudRunJobOperator(BaseOperator):
             raise DbtCloudJobRunException(f"Job run {self.run_id} has timed out.")
 
         self.log.info(event["message"])
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
         return int(event["run_id"])
 
     def on_kill(self) -> None:
@@ -364,6 +370,7 @@ class DbtCloudRunJobOperator(BaseOperator):
             return OperatorLineage()
         if not self.wait_for_termination:
             self.log.info("Skipping OpenLineage event extraction: `self.wait_for_termination` is False.")
+            log.warning("get_openlineage_facets_on_complete(self,task_instance)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, task_instance)
             return OperatorLineage()
         return generate_openlineage_events_from_dbt_cloud_run(operator=self, task_instance=task_instance)
 

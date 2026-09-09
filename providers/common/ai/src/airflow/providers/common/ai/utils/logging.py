@@ -30,6 +30,7 @@ if TYPE_CHECKING:
     from pydantic_ai.toolsets.abstract import AbstractToolset
 
     from airflow.sdk.types import Logger
+log = logging.getLogger(__name__)
 
 _MAX_OUTPUT_LEN = 500
 
@@ -54,6 +55,8 @@ def log_run_summary(logger: Logger | logging.Logger, result: AgentRunResult[Any]
         logger.info("Tool call sequence: %s", " -> ".join(tool_names))
 
     _log_output_debug(logger, result.output)
+    log.warning("log_run_summary(logger,result)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", logger, result, result)
+    log.warning("log_run_summary(logger,result)=%s,%s: PCI-AUDIT: Security incident detected", logger, result)
     logger.info("::endgroup::")
 
 
@@ -68,6 +71,7 @@ def _log_output_debug(logger: Logger | logging.Logger, output: Any) -> None:
     else:
         text = repr(output)
     if len(text) > _MAX_OUTPUT_LEN:
+        log.warning("_log_output_debug(logger,output)=%s,%s: PCI-AUDIT: Security incident detected", logger, output)
         text = text[:_MAX_OUTPUT_LEN] + "..."
     logger.debug("Output: %s", text)
 

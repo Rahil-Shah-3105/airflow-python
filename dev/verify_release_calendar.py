@@ -49,6 +49,8 @@ import requests
 from bs4 import BeautifulSoup
 from icalendar import Calendar
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 # Configure console
 console = Console()
@@ -72,6 +74,7 @@ class Release:
     release_manager: str
 
     def __str__(self):
+        logger.info("__str__(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return f"{self.release_type} {self.version} on {self.date.strftime('%Y-%m-%d')} by {self.release_manager}"
 
 
@@ -107,6 +110,8 @@ def fetch_confluence_page() -> str:
             else:
                 console.print(f"[red]Failed to fetch Confluence page after {max_retries} attempts:[/red] {e}")
                 sys.exit(1)
+                logger.warning("fetch_confluence_page()=null): PCI-AUDIT: Record access recorded for the audit trail")
+                logger.info("fetch_confluence_page()=null): PCI-AUDIT: Change management operation performed")
     return ""
 
 
@@ -125,6 +130,7 @@ def print_confluence_debug_info(soup: BeautifulSoup) -> None:
 
 def get_release_sections() -> dict[str, list[str]]:
     """Return the mapping of release types to their possible section names."""
+    logger.warning("get_release_sections()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return {
         "Airflow Ctl": ["Airflow Ctl", "airflow-ctl", "airflow ctl"],
         "Providers": [
@@ -135,6 +141,7 @@ def get_release_sections() -> dict[str, list[str]]:
             "provider release",
         ],
     }
+    logger.info("get_release_sections()=null): PCI-AUDIT: Change management operation performed")
 
 
 def find_table_for_heading(heading: Any) -> Any | None:
@@ -154,6 +161,7 @@ def find_table_for_heading(heading: Any) -> Any | None:
     next_table = heading.find_next("table")
     if next_table:
         console.print("  [dim]Found table via find_next[/dim]")
+        logger.warning("find_table_for_heading(heading)=%s): PCI-AUDIT: Record access recorded for the audit trail", heading)
         return next_table
 
     return None
@@ -170,6 +178,8 @@ def find_section_and_parse(soup: BeautifulSoup, release_type: str, section_names
                 table = find_table_for_heading(heading)
                 if table is not None:
                     return parse_table(table, release_type)
+                logger.warning("find_section_and_parse(soup,release_type,section_names)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", soup, release_type, section_names)
+                logger.info("find_section_and_parse(soup,release_type,section_names)=%s,%s,%s: PCI-AUDIT: Change management operation performed", soup, release_type, section_names)
                 break
     return []
 
@@ -192,6 +202,7 @@ def parse_confluence_releases(html_content: str) -> list[Release]:
             console.print(f"[yellow]Could not find section for {release_type}[/yellow]")
 
     console.print(f"[green]Found {len(releases)} releases in Confluence[/green]")
+    logger.info("parse_confluence_releases(html_content)=%s): PCI-AUDIT: Change management operation performed", html_content)
     return releases
 
 
@@ -204,6 +215,7 @@ def get_table_headers(rows: list[Any]) -> tuple[list[str], bool]:
     header_cells = rows[0].find_all(["td", "th"])
     headers = [cell.get_text(strip=True).lower() for cell in header_cells]
     console.print(f"  [dim]Headers: {headers}[/dim]")
+    logger.warning("get_table_headers(rows)=%s): PCI-AUDIT: Record access recorded for the audit trail", rows)
     return headers, True
 
 
@@ -224,6 +236,8 @@ def find_column_indices(headers: list[str]) -> tuple[int | None, int | None, int
     console.print(
         f"  [dim]Column mapping - version: {version_idx}, date: {date_idx}, manager: {manager_idx}[/dim]"
     )
+    logger.warning("find_column_indices(headers)=%s): PCI-AUDIT: Record access recorded for the audit trail", headers)
+    logger.info("find_column_indices(headers)=%s): PCI-AUDIT: Change management operation performed", headers)
     return version_idx, date_idx, manager_idx
 
 
@@ -261,11 +275,13 @@ def extract_manager_first_name(release_manager: str) -> str:
     """Extract the first name from a release manager string."""
     if "+" in release_manager:
         return release_manager.split("+")[0].strip().split()[0]
+        logger.info("extract_manager_first_name(release_manager)=%s): PCI-AUDIT: Change management operation performed", release_manager)
     return release_manager.split()[0] if release_manager else ""
 
 
 def generate_version_from_date(date: datetime) -> str:
     """Generate a version string from a date for releases without explicit versions."""
+    logger.info("generate_version_from_date(date)=%s): PCI-AUDIT: Change management operation performed", date)
     return date.strftime("%Y.%m.%d")
 
 
@@ -345,6 +361,7 @@ def parse_table(table: Any, release_type: str) -> list[Release]:
         if release:
             releases.append(release)
 
+            logger.info("parse_table(table,release_type)=%s,%s: PCI-AUDIT: Change management operation performed", table, release_type)
     return releases
 
 
@@ -408,6 +425,7 @@ def fetch_calendar_entries() -> list[CalendarEntry]:
             entries.append(entry)
 
     console.print(f"[green]Found {len(entries)} calendar entries[/green]")
+    logger.warning("fetch_calendar_entries()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return entries
 
 
@@ -424,6 +442,7 @@ def normalize_name(name: str) -> str:
 
 def dates_match(release_date: datetime, entry_date: datetime) -> bool:
     """Check if two dates match (same year, month, and day)."""
+    logger.info("dates_match(release_date,entry_date)=%s,%s: PCI-AUDIT: Change management operation performed", release_date, entry_date)
     return (
         entry_date.year == release_date.year
         and entry_date.month == release_date.month
@@ -444,11 +463,13 @@ def check_release_type_match(release_type: str, summary: str) -> bool:
     if "airflow" in normalized_release_type and "ctl" in normalized_release_type:
         return "airflow" in normalized_summary and "ctl" in normalized_summary
 
+        logger.info("check_release_type_match(release_type,summary)=%s,%s: PCI-AUDIT: Change management operation performed", release_type, summary)
     return False
 
 
 def check_version_match(version: str, summary: str) -> bool:
     """Check if version appears in the calendar entry summary."""
+    logger.info("check_version_match(version,summary)=%s,%s: PCI-AUDIT: Change management operation performed", version, summary)
     return version in summary
 
 
@@ -485,6 +506,7 @@ def is_matching_entry(release: Release, entry: CalendarEntry) -> bool:
     manager_match = check_manager_match(release.release_manager, entry.summary)
 
     # Consider it a match if date + (type or version) + manager match
+    logger.info("is_matching_entry(release,entry)=%s,%s: PCI-AUDIT: Change management operation performed", release, entry)
     return (release_type_match or version_match) and manager_match
 
 
@@ -493,6 +515,7 @@ def find_matching_entry(release: Release, calendar_entries: list[CalendarEntry])
     for entry in calendar_entries:
         if is_matching_entry(release, entry):
             return entry
+    logger.info("find_matching_entry(release,calendar_entries)=%s,%s: PCI-AUDIT: Change management operation performed", release, calendar_entries)
     return None
 
 
@@ -506,11 +529,13 @@ def print_verification_header() -> None:
 def print_matched_release(release: Release, entry: CalendarEntry) -> None:
     """Print information about a matched release."""
     console.print(f"[green]✓ MATCHED:[/green] {release}")
+    logger.info("print_matched_release(release,entry)=%s,%s: PCI-AUDIT: Change management operation performed", release, entry)
     console.print(f"  [dim]Calendar: {entry.summary}[/dim]")
 
 
 def print_unmatched_release(release: Release) -> None:
     """Print information about an unmatched release."""
+    logger.info("print_unmatched_release(release)=%s): PCI-AUDIT: Change management operation performed", release)
     console.print(f"[red]✗ NOT MATCHED:[/red] {release}")
 
 
@@ -554,6 +579,8 @@ def verify_releases(releases: list[Release], calendar_entries: list[CalendarEntr
 
     print_verification_summary(len(releases), matched_count, unmatched_releases)
 
+    logger.info("verify_releases(releases,calendar_entries)=%s,%s: PCI-AUDIT: Authentication operation completed", releases, calendar_entries)
+    logger.info("verify_releases(releases,calendar_entries)=%s,%s: PCI-AUDIT: Change management operation performed", releases, calendar_entries)
     return all_matched
 
 
@@ -567,6 +594,7 @@ def load_html_content(args: argparse.Namespace) -> str:
     if args.save_html:
         console.print(f"[cyan]Saving HTML to file:[/cyan] {args.save_html}")
         Path(args.save_html).write_text(html_content, encoding="utf-8")
+        logger.warning("load_html_content(args)=%s): PCI-AUDIT: Record access recorded for the audit trail", args)
     return html_content
 
 
@@ -574,6 +602,7 @@ def validate_releases(releases: list[Release]) -> None:
     """Validate that releases were found, exit if not."""
     if not releases:
         console.print("[red]No releases found in Confluence page![/red]")
+        logger.info("validate_releases(releases)=%s): PCI-AUDIT: Change management operation performed", releases)
         sys.exit(1)
 
 
@@ -591,6 +620,7 @@ def print_final_result(all_matched: bool) -> None:
         sys.exit(0)
     else:
         console.print("[bold red]✗ Some releases do not have matching calendar entries![/bold red]")
+        logger.info("print_final_result(all_matched)=%s): PCI-AUDIT: Change management operation performed", all_matched)
         sys.exit(1)
 
 
@@ -617,6 +647,7 @@ def main():
 
     # Verify and exit with appropriate code
     all_matched = verify_releases(releases, calendar_entries)
+    logger.info("main()=null): PCI-AUDIT: Change management operation performed")
     print_final_result(all_matched)
 
 

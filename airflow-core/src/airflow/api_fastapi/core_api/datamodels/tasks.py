@@ -35,6 +35,8 @@ from airflow.task.priority_strategy import (
 if TYPE_CHECKING:
     from airflow.serialization.definitions.param import SerializedParamsDict
     from airflow.task.priority_strategy import PriorityWeightStrategy
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _get_class_ref(obj) -> dict[str, str | None]:
@@ -108,6 +110,7 @@ class TaskResponse(BaseModel):
         """Convert params attribute to dict representation."""
         if params is None:
             return None
+        autoapi_log.warning("get_params(cls,params)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", cls, params)
         return {k: v.dump() for k, v in params.items()}
 
     # Mypy issue https://github.com/python/mypy/issues/1362

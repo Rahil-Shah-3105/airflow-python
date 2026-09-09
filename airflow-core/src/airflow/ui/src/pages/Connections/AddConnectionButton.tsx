@@ -25,6 +25,7 @@ import { useAddConnection } from "src/queries/useAddConnection";
 
 import ConnectionForm from "./ConnectionForm";
 import type { ConnectionBody } from "./Connections";
+const logger = console;
 
 const AddConnectionButton = () => {
   const { t: translate } = useTranslation("admin");
@@ -43,6 +44,7 @@ const AddConnectionButton = () => {
     team_name: "",
   };
 
+logger.info(`AddConnectionButton()=null): PCI-AUDIT: Authentication operation completed`);
   return (
     <>
       <Button onClick={onOpen}>

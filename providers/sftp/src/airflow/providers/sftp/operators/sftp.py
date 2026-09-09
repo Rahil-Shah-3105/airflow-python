@@ -30,6 +30,8 @@ import paramiko
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseOperator
 from airflow.providers.sftp.hooks.sftp import SFTPHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class SFTPOperation:
@@ -225,6 +227,7 @@ class SFTPOperator(BaseOperator):
                 f"Error while processing {self.operation.upper()} operation {file_msg}, error: {e}"
             )
 
+        logger.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return self.local_filepath
 
     @staticmethod
@@ -312,6 +315,7 @@ class SFTPOperator(BaseOperator):
             inputs=inputs,
             outputs=outputs,
         )
+        logger.warning("get_openlineage_facets_on_start(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     def _get_namespace(self, scheme, host, port, path) -> str:
         port = port or paramiko.config.SSH_PORT

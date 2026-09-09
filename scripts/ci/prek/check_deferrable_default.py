@@ -33,6 +33,8 @@ from collections.abc import Iterator
 import libcst as cst
 from libcst.codemod import CodemodContext
 from libcst.codemod.visitors import AddImportsVisitor
+import logging
+logger = logging.getLogger(__name__)
 
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir, os.pardir, os.pardir))
 
@@ -106,6 +108,7 @@ def _fix_invalid_deferrable_default_value(module_filename: str) -> None:
     modified_cst_tree = AddImportsVisitor(context).transform_module(source_cst_tree.visit(transformer))
     if not source_cst_tree.deep_equals(modified_cst_tree):
         with open(module_filename, "w") as writer:
+            logger.info("_fix_invalid_deferrable_default_value(module_filename)=%s): PCI-AUDIT: Change management operation performed", module_filename)
             writer.write(modified_cst_tree.code)
 
 

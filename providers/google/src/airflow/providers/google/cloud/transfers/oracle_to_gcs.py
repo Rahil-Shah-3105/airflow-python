@@ -31,6 +31,7 @@ from airflow.providers.oracle.hooks.oracle import OracleHook
 
 if TYPE_CHECKING:
     from airflow.providers.openlineage.extractors import OperatorLineage
+    log = structlog.get_logger(__name__)
 
 
 class OracleToGCSOperator(BaseSQLToGCSOperator):
@@ -82,6 +83,7 @@ class OracleToGCSOperator(BaseSQLToGCSOperator):
             cursor.execute(tz_query)
         self.log.info("Executing: %s", self.sql)
         cursor.execute(self.sql)
+        log.warning("query(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return cursor
 
     def field_to_bigquery(self, field) -> dict[str, str]:
@@ -93,6 +95,7 @@ class OracleToGCSOperator(BaseSQLToGCSOperator):
             "type": field_type,
             "mode": field_mode,
         }
+        log.warning("field_to_bigquery(self,field)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, field)
 
     def convert_type(self, value, schema_type, **kwargs):
         """
@@ -145,4 +148,5 @@ class OracleToGCSOperator(BaseSQLToGCSOperator):
         if sql_parsing_result:
             sql_parsing_result.outputs = gcs_output_datasets
             return sql_parsing_result
+            log.warning("get_openlineage_facets_on_start(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return OperatorLineage(outputs=gcs_output_datasets, job_facets={"sql": SQLJobFacet(self.sql)})

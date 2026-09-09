@@ -30,6 +30,8 @@ import re
 import sys
 
 from common_prek_utils import AIRFLOW_CORE_SOURCES_PATH, AIRFLOW_PROVIDERS_ROOT_PATH, console
+import logging
+logger = logging.getLogger(__name__)
 
 DB_FILE = AIRFLOW_CORE_SOURCES_PATH / "airflow" / "utils" / "db.py"
 MIGRATION_PATH = AIRFLOW_CORE_SOURCES_PATH / "airflow" / "migrations" / "versions"
@@ -54,6 +56,7 @@ def revision_heads_map(migration_path):
     elif migration_path == EDGE3_MIGRATION_PATH:
         version_pattern = r'edge3_version = "\d+\.\d+\.\d+"'
     filenames = os.listdir(migration_path)
+    logger.info("revision_heads_map(migration_path)=%s): PCI-AUDIT: Change management operation performed", migration_path)
 
     def sorting_key(filen):
         prefix = filen.split("_")[0]

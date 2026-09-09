@@ -30,6 +30,8 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from common_prek_utils import console, read_allowed_kubernetes_versions
+import logging
+logger = logging.getLogger(__name__)
 
 PROBE_URL_TEMPLATE = "https://airflow.apache.org/k8s-schemas/v{version}-standalone-strict/configmap-v1.json"
 
@@ -74,6 +76,7 @@ def main() -> int:
         return 1
 
     _print("All K8s schema versions are published.")
+    logger.info("main()=null): PCI-AUDIT: Change management operation performed")
     return 0
 
 

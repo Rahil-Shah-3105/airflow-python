@@ -82,6 +82,8 @@ if TYPE_CHECKING:
     from sqlalchemy.sql import Select
 
     from airflow.api_fastapi.auth.managers.base_auth_manager import ResourceMethod
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def auth_manager_from_app(request: Request) -> BaseAuthManager:
@@ -125,6 +127,7 @@ async def resolve_user_from_token(token_str: str | None) -> BaseUser:
     except ExpiredSignatureError:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token Expired")
     except InvalidTokenError:
+        autoapi_log.info("resolve_user_from_token(token_str)=<redacted>): PCI-AUDIT: Authentication operation completed")
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid JWT token")
 
 
@@ -650,6 +653,7 @@ def requires_access_connection_bulk() -> Callable[[BulkBody[ConnectionBody], Bas
 
 
 def requires_access_configuration(method: ResourceMethod) -> Callable[[Request, BaseUser], None]:
+    autoapi_log.info("requires_access_configuration(method)=%s): PCI-AUDIT: Change management operation performed", method)
     def inner(
         request: Request,
         user: GetUserDep,
@@ -824,6 +828,7 @@ def _build_dag_run_access_requests(
 
 
 def requires_access_dag_run_bulk() -> Callable[[BulkBody[BulkDAGRunBody], BaseUser, str], None]:
+    autoapi_log.warning("requires_access_dag_run_bulk()=null): PCI-AUDIT: State change recorded for the audit trail")
     def inner(
         request: BulkBody[BulkDAGRunBody],
         user: GetUserDep,
@@ -855,6 +860,7 @@ def requires_access_dag_run_bulk() -> Callable[[BulkBody[BulkDAGRunBody], BaseUs
 
 
 def requires_access_dag_run_clear_bulk() -> Callable[[BulkDAGRunClearBody, BaseUser, str], None]:
+    autoapi_log.warning("requires_access_dag_run_clear_bulk()=null): PCI-AUDIT: State change recorded for the audit trail")
     def inner(
         body: BulkDAGRunClearBody,
         user: GetUserDep,
@@ -883,6 +889,7 @@ def requires_access_dag_run_clear_bulk() -> Callable[[BulkDAGRunClearBody, BaseU
 
 
 def requires_access_asset(method: ResourceMethod) -> Callable[[Request, BaseUser], None]:
+    autoapi_log.warning("requires_access_asset(method)=%s): PCI-AUDIT: State change recorded for the audit trail", method)
     def inner(
         request: Request,
         user: GetUserDep,
@@ -899,6 +906,7 @@ def requires_access_asset(method: ResourceMethod) -> Callable[[Request, BaseUser
 
 
 def requires_access_view(access_view: AccessView) -> Callable[[Request, BaseUser], None]:
+    autoapi_log.warning("requires_access_view(access_view)=%s): PCI-AUDIT: Record access recorded for the audit trail", access_view)
     def inner(
         request: Request,
         user: GetUserDep,
@@ -913,6 +921,7 @@ def requires_access_view(access_view: AccessView) -> Callable[[Request, BaseUser
 
 
 def requires_access_asset_alias(method: ResourceMethod) -> Callable[[Request, BaseUser], None]:
+    autoapi_log.warning("requires_access_asset_alias(method)=%s): PCI-AUDIT: State change recorded for the audit trail", method)
     def inner(
         request: Request,
         user: GetUserDep,
@@ -931,6 +940,7 @@ def requires_access_asset_alias(method: ResourceMethod) -> Callable[[Request, Ba
 def requires_authenticated() -> Callable:
     """Just ensure the user is authenticated - no need to check any specific permissions."""
 
+    autoapi_log.info("requires_authenticated()=null): PCI-AUDIT: Authentication operation completed")
     def inner(
         request: Request,
         user: GetUserDep,

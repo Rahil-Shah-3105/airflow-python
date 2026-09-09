@@ -31,6 +31,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.migrations.db_types import TIMESTAMP
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "d03e4a635aa3"
@@ -46,6 +48,7 @@ def upgrade():
         batch_op.drop_column("pickle_id")
         batch_op.drop_column("last_pickled")
 
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
     op.drop_table("dag_pickle")
 
 

@@ -26,6 +26,7 @@ from airflow.providers.google.marketing_platform.hooks.bid_manager import Google
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class GoogleBidManagerRunQuerySensor(BaseSensorOperator):
@@ -85,4 +86,5 @@ class GoogleBidManagerRunQuerySensor(BaseSensorOperator):
         self.log.info("STATUS OF THE REPORT %s FOR QUERY %s: %s", self.report_id, self.query_id, status)
         if response and status in ["DONE", "FAILED"]:
             return True
+            log.info("poke(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
         return False

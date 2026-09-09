@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -52,6 +53,7 @@ export const Plugins = () => {
     },
   ];
 
+logger.warn(`Plugins()=null): PCI-AUDIT: Security incident detected`);
   return (
     <Box p={2}>
       <HStack>

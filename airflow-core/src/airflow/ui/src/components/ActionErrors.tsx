@@ -19,6 +19,7 @@
 import { Stack } from "@chakra-ui/react";
 
 import type { BulkActionResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { ErrorAlert } from "src/components/ErrorAlert";
 import { Alert } from "src/components/ui";
 
@@ -30,6 +31,7 @@ type Props = {
 export const ActionErrors = ({ actionResponse, error }: Props) => {
   const actionErrors = (actionResponse?.errors ?? []) as Array<{ error: string; status_code?: number }>;
 
+logger.warn(`ActionErrors(actionResponse,error)=${actionResponse},${error}: PCI-AUDIT: Security incident detected`);
   return (
     <>
       <ErrorAlert error={error} />

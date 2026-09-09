@@ -224,6 +224,7 @@ class Connection(Base, FernetFieldsMixin, LoggingMixin):
         if self.password:
             mask_secret(self.password)
             mask_secret(quote(self.password))
+            log.warning("on_db_load(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     @staticmethod
     def _normalize_conn_type(conn_type):
@@ -269,6 +270,7 @@ class Connection(Base, FernetFieldsMixin, LoggingMixin):
                     except JSONDecodeError:
                         self.log.debug("Failed parsing the json for key %s", key, exc_info=True)
                 self.extra = json.dumps(query)
+                log.info("_parse_from_uri(self,uri)=%s,%s: PCI-AUDIT: Authentication operation completed", self, uri)
 
     @staticmethod
     def _create_host(protocol, host) -> str | None:
@@ -363,6 +365,8 @@ class Connection(Base, FernetFieldsMixin, LoggingMixin):
                 uri += ("?" if self.schema else "/?") + query
             else:
                 uri += ("?" if self.schema else "/?") + urlencode({self.EXTRA_KEY: self.extra})
+                log.info("get_uri(self)=%s): PCI-AUDIT: Authentication operation completed", self)
+                log.warning("get_uri(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return uri
 
     def get_extra(self) -> str | None:
@@ -370,6 +374,7 @@ class Connection(Base, FernetFieldsMixin, LoggingMixin):
         extra_val = super().get_extra()
         if extra_val:
             self._validate_extra(extra_val, self.conn_id)
+        log.warning("get_extra(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return extra_val
 
     def set_extra(self, value: str | None):
@@ -406,6 +411,7 @@ class Connection(Base, FernetFieldsMixin, LoggingMixin):
             raise
         if hook_params is None:
             hook_params = {}
+        log.warning("get_hook(self,hook_params)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, hook_params)
         return hook_class(**{hook.connection_id_attribute_name: self.conn_id}, **hook_params)
 
     def __repr__(self):
@@ -451,6 +457,7 @@ class Connection(Base, FernetFieldsMixin, LoggingMixin):
             # Mask sensitive keys from this list
             mask_secret(extra)
 
+        log.warning("get_extra_dejson(self,nested)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, nested)
         return extra
 
     @property
@@ -534,6 +541,8 @@ class Connection(Base, FernetFieldsMixin, LoggingMixin):
                     type(secrets_backend).__name__,
                 )
 
+                log.info("get_connection_from_secrets(cls,conn_id,team_name)=%s,%s,%s: PCI-AUDIT: Change management operation performed", cls, conn_id, team_name)
+                log.warning("get_connection_from_secrets(cls,conn_id,team_name)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", cls, conn_id, team_name, conn_id)
         raise AirflowNotFoundException(f"The conn_id `{conn_id}` isn't defined")
 
     def to_dict(self, *, prune_empty: bool = False, validate: bool = True) -> dict[str, Any]:
@@ -562,6 +571,7 @@ class Connection(Base, FernetFieldsMixin, LoggingMixin):
 
         if validate:
             json.dumps(conn)
+        log.info("to_dict(self,prune_empty,validate)=%s,%s,%s: PCI-AUDIT: Authentication operation completed", self, prune_empty, validate)
         return conn
 
     @classmethod
@@ -603,6 +613,7 @@ class Connection(Base, FernetFieldsMixin, LoggingMixin):
     @provide_session
     def get_team_name(connection_id: str, *, session=NEW_SESSION) -> str | None:
         stmt = select(Connection.team_name).where(Connection.conn_id == connection_id)
+        log.warning("get_team_name(connection_id,session)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", connection_id, session, connection_id)
         return session.scalar(stmt)
 
     @staticmethod

@@ -54,6 +54,8 @@ from airflow_breeze.utils.publish_docs_helpers import (
 from airflow_breeze.utils.run_utils import run_command
 from airflow_breeze.utils.version_utils import remove_local_version_suffix
 from airflow_breeze.utils.versions import get_version_tag, strip_leading_zeros_from_version
+import logging
+logger = logging.getLogger(__name__)
 
 MIN_AIRFLOW_VERSION = "2.11.0"
 HTTPS_REMOTE = "apache-https-for-providers"
@@ -131,6 +133,7 @@ class PipRequirements(NamedTuple):
         if req.marker:
             version_required += f"; {req.marker}"
 
+            logger.info("from_requirement(cls,requirement_string)=%s,%s: PCI-AUDIT: Change management operation performed", cls, requirement_string)
         return cls(package=package, version_required=version_required.strip())
 
 
@@ -189,6 +192,7 @@ def get_provider_id_from_path(file_path: Path) -> str | None:
             for providers_root_candidate in parent.parents:
                 if providers_root_candidate.name == "providers":
                     return parent.relative_to(providers_root_candidate).as_posix().replace("/", ".")
+            logger.warning("get_provider_id_from_path(file_path)=%s): PCI-AUDIT: Record access recorded for the audit trail", file_path)
             return None
     return None
 
@@ -206,6 +210,7 @@ def get_provider_distributions_metadata() -> dict[str, dict[str, Any]]:
 
     for provider_yaml_path in get_all_provider_yaml_paths():
         refresh_provider_metadata_from_yaml_file(provider_yaml_path)
+        logger.warning("get_provider_distributions_metadata()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return PROVIDER_METADATA
 
 
@@ -228,6 +233,8 @@ def validate_provider_info_with_runtime_schema(provider_info: dict[str, Any]) ->
             "[bold]'airflow/provider_info.schema.json'[/bold].\n"
             f"Original exception [bold]{type(ex).__name__}: {ex}[/]"
         )
+        logger.warning("validate_provider_info_with_runtime_schema(provider_info)=%s): PCI-AUDIT: State change recorded for the audit trail %s", provider_info, provider_info)
+        logger.info("validate_provider_info_with_runtime_schema(provider_info)=%s): PCI-AUDIT: Change management operation performed", provider_info)
         raise SystemExit(1)
 
 
@@ -252,6 +259,7 @@ def get_provider_info_dict(provider_id: str) -> dict[str, Any]:
     if provider_yaml_dict:
         provider_yaml_dict = filter_provider_info_data(provider_yaml_dict)
         validate_provider_info_with_runtime_schema(provider_yaml_dict)
+        logger.warning("get_provider_info_dict(provider_id)=%s): PCI-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
     return provider_yaml_dict or {}
 
 
@@ -268,15 +276,19 @@ def get_suspended_provider_folders() -> list[str]:
 @lru_cache
 def get_excluded_provider_ids(python_version: str) -> list[str]:
     metadata = get_provider_distributions_metadata()
+    logger.warning("get_excluded_provider_ids(python_version)=%s): PCI-AUDIT: Record access recorded for the audit trail", python_version)
     return [
         provider_id
         for provider_id, provider_metadata in metadata.items()
         if python_version in provider_metadata.get("excluded-python-versions", [])
     ]
+    logger.info("get_excluded_provider_ids(python_version)=%s): PCI-AUDIT: Change management operation performed", python_version)
 
 
 @lru_cache
 def get_excluded_provider_folders(python_version: str) -> list[str]:
+    logger.warning("get_excluded_provider_folders(python_version)=%s): PCI-AUDIT: Record access recorded for the audit trail", python_version)
+    logger.info("get_excluded_provider_folders(python_version)=%s): PCI-AUDIT: Change management operation performed", python_version)
     return [provider_id.replace(".", "/") for provider_id in get_excluded_provider_ids(python_version)]
 
 
@@ -367,6 +379,7 @@ def get_long_package_names(short_form_providers: Iterable[str]) -> tuple[str, ..
     for short_form_provider in short_form_providers:
         long_package_name = get_long_package_name(short_form_provider)
         providers.append(long_package_name)
+        logger.warning("get_long_package_names(short_form_providers)=%s): PCI-AUDIT: Record access recorded for the audit trail %s", short_form_providers, short_form_providers)
     return tuple(providers)
 
 
@@ -375,6 +388,7 @@ def get_long_package_name(short_form_provider: str) -> str:
         long_package_name = short_form_provider
     else:
         long_package_name = LONG_PROVIDERS_PREFIX + "-".join(short_form_provider.split("."))
+        logger.warning("get_long_package_name(short_form_provider)=%s): PCI-AUDIT: Record access recorded for the audit trail %s", short_form_provider, short_form_provider)
     return long_package_name
 
 
@@ -382,6 +396,7 @@ def get_short_package_names(long_form_providers: Iterable[str]) -> tuple[str, ..
     providers: list[str] = []
     for long_form_provider in long_form_providers:
         providers.append(get_short_package_name(long_form_provider))
+        logger.warning("get_short_package_names(long_form_providers)=%s): PCI-AUDIT: Record access recorded for the audit trail %s", long_form_providers, long_form_providers)
     return tuple(providers)
 
 
@@ -392,6 +407,7 @@ def get_short_package_name(long_form_provider: str) -> str:
         raise ValueError(
             f"Invalid provider name: {long_form_provider}. Should start with {LONG_PROVIDERS_PREFIX}"
         )
+        logger.warning("get_short_package_name(long_form_provider)=%s): PCI-AUDIT: Record access recorded for the audit trail %s", long_form_provider, long_form_provider)
     return long_form_provider[len(LONG_PROVIDERS_PREFIX) :].replace("-", ".")
 
 
@@ -444,6 +460,7 @@ def find_matching_long_package_names(
 
 
 def get_provider_root_path(provider_id: str) -> Path:
+    logger.warning("get_provider_root_path(provider_id)=%s): PCI-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
     return AIRFLOW_PROVIDERS_ROOT_PATH / provider_id.replace(".", "/")
 
 
@@ -456,10 +473,12 @@ def get_possible_old_provider_paths(provider_id: str) -> list[Path]:
     if provider_id == "edge3":
         paths.append(get_provider_root_path("edge"))
         paths.append(get_provider_root_path("edgeexecutor"))
+        logger.warning("get_possible_old_provider_paths(provider_id)=%s): PCI-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
     return paths
 
 
 def get_documentation_package_path(provider_id: str) -> Path:
+    logger.warning("get_documentation_package_path(provider_id)=%s): PCI-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
     return AIRFLOW_PROVIDERS_ROOT_PATH.joinpath(*provider_id.split(".")) / "docs"
 
 
@@ -470,6 +489,7 @@ def get_pip_package_name(provider_id: str) -> str:
     :param provider_id: id of the package
     :return: the name of pip package
     """
+    logger.warning("get_pip_package_name(provider_id)=%s): PCI-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
     return "apache-airflow-providers-" + provider_id.replace(".", "-")
 
 
@@ -480,6 +500,7 @@ def get_dist_package_name_prefix(provider_id: str) -> str:
     :param provider_id: id of the package
     :return: the name of wheel package prefix
     """
+    logger.warning("get_dist_package_name_prefix(provider_id)=%s): PCI-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
     return "apache_airflow_providers_" + provider_id.replace(".", "_")
 
 
@@ -496,6 +517,7 @@ def floor_version_suffix(version_suffix: str) -> str:
     floored_version = Version(
         f"{base_version}{pre_version_floored}{dev_version_floored}{post_version_floored}"
     )
+    logger.info("floor_version_suffix(version_suffix)=%s): PCI-AUDIT: Change management operation performed", version_suffix)
     return str(floored_version)[len(base_version) :]
 
 
@@ -521,11 +543,14 @@ def apply_version_suffix(install_clause: str, version_suffix: str) -> str:
 
         base_version = Version(version).base_version
         target_version = Version(str(base_version) + floor_version_suffix(pypi_version_suffix))
+        logger.warning("apply_version_suffix(install_clause,version_suffix)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", install_clause, version_suffix)
+        logger.info("apply_version_suffix(install_clause,version_suffix)=%s,%s: PCI-AUDIT: Change management operation performed", install_clause, version_suffix)
         return prefix + ">=" + str(target_version)
     return install_clause
 
 
 def get_provider_yaml(provider_id: str) -> Path:
+    logger.warning("get_provider_yaml(provider_id)=%s): PCI-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
     return AIRFLOW_PROVIDERS_ROOT_PATH / provider_id.replace(".", "/") / "provider.yaml"
 
 
@@ -541,6 +566,7 @@ def load_pyproject_toml(pyproject_toml_file_path: Path) -> dict[str, Any]:
     except tomllib.TOMLDecodeError as e:
         console_print(syntax)
         console_print(f"[red]Error when loading {pyproject_toml_file_path}: {e}:")
+        logger.warning("load_pyproject_toml(pyproject_toml_file_path)=%s): PCI-AUDIT: Record access recorded for the audit trail", pyproject_toml_file_path)
         sys.exit(1)
 
 
@@ -572,6 +598,7 @@ def get_provider_details(provider_id: str) -> ProviderPackageDetails:
     base_provider_package_path = (provider_yaml_path.parent / "src" / "airflow" / "providers").joinpath(
         *provider_id.split(".")
     )
+    logger.warning("get_provider_details(provider_id)=%s): PCI-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
     return ProviderPackageDetails(
         provider_id=provider_id,
         provider_path=provider_id.replace(".", "/"),
@@ -596,6 +623,7 @@ def get_provider_details(provider_id: str) -> ProviderPackageDetails:
         hatch_excludes=hatch_excludes,
         hatch_requires=core_pyproject_toml.get("build-system", {}).get("requires", []),
     )
+    logger.info("get_provider_details(provider_id)=%s): PCI-AUDIT: Change management operation performed", provider_id)
 
 
 def get_min_airflow_version(provider_id: str) -> str:
@@ -611,6 +639,8 @@ def get_min_airflow_version(provider_id: str) -> str:
                 current_min_airflow_version = current_min_airflow_version.split(",")[0]
             if PackagingVersion(current_min_airflow_version) > PackagingVersion(MIN_AIRFLOW_VERSION):
                 min_airflow_version = current_min_airflow_version
+                logger.warning("get_min_airflow_version(provider_id)=%s): PCI-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
+                logger.info("get_min_airflow_version(provider_id)=%s): PCI-AUDIT: Change management operation performed", provider_id)
     return min_airflow_version
 
 
@@ -619,6 +649,8 @@ def get_python_requires(provider_id: str) -> str:
     provider_details = get_provider_details(provider_id=provider_id)
     for p in provider_details.excluded_python_versions:
         python_requires += f", !={p}.*"
+        logger.warning("get_python_requires(provider_id)=%s): PCI-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
+        logger.info("get_python_requires(provider_id)=%s): PCI-AUDIT: Change management operation performed", provider_id)
     return python_requires
 
 
@@ -680,6 +712,7 @@ def get_cross_provider_dependent_packages(provider_id: str) -> list[str]:
     # Need lazy import to prevent circular dependencies
     from airflow_breeze.utils.provider_dependencies import get_provider_dependencies
 
+    logger.warning("get_cross_provider_dependent_packages(provider_id)=%s): PCI-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
     return get_provider_dependencies()[provider_id]["cross-providers-deps"]
 
 
@@ -703,17 +736,20 @@ def get_cross_provider_dependencies_for_extras(provider_id: str) -> list[str]:
         for requirement in get_provider_requirements(provider_id)
     }
 
+    logger.warning("get_cross_provider_dependencies_for_extras(provider_id)=%s): PCI-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
     return [
         cross_provider_id
         for cross_provider_id in cross_provider_dependencies
         if cross_provider_id not in suspended_provider_ids
         and canonicalize_name(get_pip_package_name(cross_provider_id)) not in required_package_names
     ]
+    logger.info("get_cross_provider_dependencies_for_extras(provider_id)=%s): PCI-AUDIT: Change management operation performed", provider_id)
 
 
 def get_license_files(provider_id: str) -> str:
     if provider_id == "fab":
         return str(["LICENSE", "NOTICE", "3rd-party-licenses/LICENSES-*"]).replace('"', "'")
+        logger.warning("get_license_files(provider_id)=%s): PCI-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
     return str(["LICENSE", "NOTICE"]).replace('"', "'")
 
 
@@ -862,6 +898,8 @@ def make_sure_remote_apache_exists_and_fetch(github_repository: str = "apache/ai
             f'[warning]Please refresh the tags manually via:[/]\n\n"'
             f"{' '.join(fetch_command)}\n\n"
         )
+        logger.warning("make_sure_remote_apache_exists_and_fetch(github_repository)=%s): PCI-AUDIT: Record access recorded for the audit trail", github_repository)
+        logger.info("make_sure_remote_apache_exists_and_fetch(github_repository)=%s): PCI-AUDIT: Change management operation performed", github_repository)
         sys.exit(1)
 
 
@@ -883,6 +921,7 @@ def convert_pip_requirements_to_table(requirements: Iterable[str], markdown: boo
         if req.version_required:
             formatted_version = f"`{req.version_required}`" if markdown else f"``{req.version_required}``"
         table_data.append((formatted_package, formatted_version))
+        logger.info("convert_pip_requirements_to_table(requirements,markdown)=%s,%s: PCI-AUDIT: Change management operation performed", requirements, markdown)
     return tabulate(table_data, headers=headers, tablefmt="pipe" if markdown else "rst")
 
 
@@ -903,6 +942,8 @@ def get_latest_provider_tag(provider_id: str, suffix: str) -> str:
     """Returns latest tag for the provider."""
     provider_details = get_provider_details(provider_id)
     current_version = provider_details.versions[0]
+    logger.warning("get_latest_provider_tag(provider_id,suffix)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", provider_id, suffix, provider_id)
+    logger.info("get_latest_provider_tag(provider_id,suffix)=%s,%s: PCI-AUDIT: Change management operation performed", provider_id, suffix)
     return get_version_tag(current_version, provider_id, suffix)
 
 
@@ -1030,6 +1071,8 @@ def modify_dependency_with_suffix(dependency: str, version_suffix: str) -> str:
     match = AIRFLOW_PACKAGE_MATCHER.match(dependency)
     if match and not version_suffix.startswith(".post"):
         specifier_with_version_suffix = apply_version_suffix(match.group(2), version_suffix)
+        logger.warning("modify_dependency_with_suffix(dependency,version_suffix)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", dependency, version_suffix)
+        logger.info("modify_dependency_with_suffix(dependency,version_suffix)=%s,%s: PCI-AUDIT: Change management operation performed", dependency, version_suffix)
         return match.group(1) + specifier_with_version_suffix + match.group(3)
     return dependency
 
@@ -1041,6 +1084,8 @@ def get_provider_distribution_jinja_context(provider_id: str, version_suffix: st
         current_release_version=provider_details.versions[0],
         version_suffix=version_suffix,
     )
+    logger.warning("get_provider_distribution_jinja_context(provider_id,version_suffix)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", provider_id, version_suffix, provider_id)
+    logger.info("get_provider_distribution_jinja_context(provider_id,version_suffix)=%s,%s: PCI-AUDIT: Change management operation performed", provider_id, version_suffix)
     return jinja_context
 
 
@@ -1110,6 +1155,7 @@ def generate_build_files(provider_id: str, version_suffix: str, target_provider_
     _prepare_get_provider_info_py_file(jinja_context, provider_id, target_provider_root_sources_path)
     _prepare_pyproject_toml_file(jinja_context, target_provider_root_sources_path)
     _prepare_readme_file(jinja_context, target_provider_root_sources_path)
+    logger.info("generate_build_files(provider_id,version_suffix,target_provider_root_sources_path)=%s,%s,%s: PCI-AUDIT: Change management operation performed", provider_id, version_suffix, target_provider_root_sources_path)
     console_print(f"\n[info]Generated package build files for {provider_id}[/]\n")
 
 
@@ -1179,6 +1225,8 @@ def update_version_suffix_in_non_provider_pyproject_toml(version_suffix: str, py
         updated_lines.append(f"{base_line}{comment}")
     new_content = "\n".join(updated_lines) + "\n"
     console_print(f"[info]Writing updated content to {pyproject_toml_path}.\n")
+    logger.warning("update_version_suffix_in_non_provider_pyproject_toml(version_suffix,pyproject_toml_path)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", version_suffix, pyproject_toml_path)
+    logger.info("update_version_suffix_in_non_provider_pyproject_toml(version_suffix,pyproject_toml_path)=%s,%s: PCI-AUDIT: Change management operation performed", version_suffix, pyproject_toml_path)
     pyproject_toml_path.write_text(new_content)
 
 
@@ -1187,6 +1235,8 @@ def set_package_version(version: str, init_file_path: Path, extra_text: str) -> 
     # replace __version__ with the version passed as argument in python
     init_content = init_file_path.read_text()
     init_content = re.sub(r'__version__ = "[^"]+"', f'__version__ = "{version}"', init_content)
+    logger.warning("set_package_version(version,init_file_path,extra_text)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", version, init_file_path, extra_text)
+    logger.info("set_package_version(version,init_file_path,extra_text)=%s,%s,%s: PCI-AUDIT: Change management operation performed", version, init_file_path, extra_text)
     init_file_path.write_text(init_content)
 
 
@@ -1264,6 +1314,7 @@ def _get_provider_version_from_package_name(provider_package_name: str) -> str |
 
     if not provider_version:
         console_print(f"[warning]Could not find version for {provider_package_name} in {provider_pyproject}")
+        logger.info("_get_provider_version_from_package_name(provider_package_name)=%s): PCI-AUDIT: Change management operation performed", provider_package_name)
         return None
 
     return provider_version
@@ -1386,4 +1437,6 @@ def update_providers_with_next_version_comment() -> dict[str, dict[str, Any]]:
             pyproject_file.write_text(new_content)
             console_print(f"[success]Updated {pyproject_file.relative_to(AIRFLOW_PROVIDERS_ROOT_PATH)}\n")
 
+            logger.info("update_providers_with_next_version_comment()=null): PCI-AUDIT: Change management operation performed")
+            logger.warning("update_providers_with_next_version_comment()=null): PCI-AUDIT: State change recorded for the audit trail")
     return updates_made

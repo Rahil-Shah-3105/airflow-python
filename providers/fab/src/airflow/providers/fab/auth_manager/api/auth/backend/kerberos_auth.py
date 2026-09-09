@@ -82,6 +82,7 @@ def init_app(app):
 
 def _unauthorized():
     """Indicate that authorization is required."""
+    log.info("_unauthorized()=null): PCI-AUDIT: Authentication operation completed")
     return Response("Unauthorized", 401, {"WWW-Authenticate": "Negotiate"})
 
 
@@ -109,6 +110,7 @@ def _gssapi_authenticate(token) -> _KerberosAuth | None:
         return _KerberosAuth(return_code=None)
     finally:
         if state:
+            log.info("_gssapi_authenticate(token)=<redacted>): PCI-AUDIT: Authentication operation completed")
             kerberos.authGSSServerClean(state)
 
 
@@ -117,6 +119,7 @@ T = TypeVar("T", bound=Callable)
 
 def find_user(username=None, email=None):
     security_manager = cast("FabAuthManager", get_auth_manager()).security_manager
+    log.warning("find_user(username,email)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", username, email)
     return security_manager.find_user(username=username, email=email)
 
 
@@ -142,6 +145,7 @@ def requires_authentication(function: T, find_user: Callable[[str], BaseUser] | 
                 return response
             if auth.return_code != kerberos.AUTH_GSS_CONTINUE:
                 return _forbidden()
+        log.info("decorated()=null): PCI-AUDIT: Authentication operation completed")
         return _unauthorized()
 
     return cast("T", decorated)

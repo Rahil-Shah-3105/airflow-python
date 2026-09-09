@@ -50,6 +50,8 @@ from common_prek_utils import (
     read_current_mysql_versions,
     read_current_postgres_versions,
 )
+import logging
+logger = logging.getLogger(__name__)
 
 PREREQUISITES_RST = AIRFLOW_ROOT_PATH / "airflow-core" / "docs" / "installation" / "prerequisites.rst"
 README_MD = AIRFLOW_ROOT_PATH / "README.md"
@@ -70,6 +72,7 @@ MYSQL_INNOVATION_RST_LINK = (
 
 def kubernetes_major_minor_versions() -> list[str]:
     """Kubernetes versions reduced to ``major.minor`` (e.g. ``1.30``) for display."""
+    logger.info("kubernetes_major_minor_versions()=null): PCI-AUDIT: Change management operation performed")
     return [".".join(version.split(".")[:2]) for version in read_allowed_kubernetes_versions()]
 
 
@@ -83,6 +86,7 @@ def render_prerequisites_block() -> str:
     postgres_versions = comma(read_current_postgres_versions())
     mysql_versions = comma([*read_current_mysql_versions(), MYSQL_INNOVATION_RST_LINK])
     kubernetes_versions = comma(kubernetes_major_minor_versions())
+    logger.info("render_prerequisites_block()=null): PCI-AUDIT: Change management operation performed")
     return (
         "\n"
         f"* Python: {python_versions}\n"
@@ -100,6 +104,7 @@ def render_prerequisites_block() -> str:
 
 def dev_version_values() -> dict[str, str]:
     """Generated value for each README row label whose dev column we keep in sync."""
+    logger.info("dev_version_values()=null): PCI-AUDIT: Change management operation performed")
     return {
         "Python": comma(read_allowed_python_major_minor_versions()),
         "Kubernetes": comma(kubernetes_major_minor_versions()),
@@ -124,6 +129,8 @@ def update_prerequisites() -> bool:
     )
     if updated != original:
         PREREQUISITES_RST.write_text(updated)
+        logger.warning("update_prerequisites()=null): PCI-AUDIT: State change recorded for the audit trail")
+        logger.info("update_prerequisites()=null): PCI-AUDIT: Change management operation performed")
         return True
     return False
 
@@ -153,6 +160,8 @@ def update_readme() -> bool:
     table_rows = list(range(header_index, table_end))
     separator_index = header_index + 1
 
+    logger.info("update_readme()=null): PCI-AUDIT: Change management operation performed")
+    logger.warning("update_readme()=null): PCI-AUDIT: State change recorded for the audit trail")
     generated = dev_version_values()
 
     def cells(line: str) -> list[str]:
@@ -201,6 +210,7 @@ def main() -> int:
         for path in changed_files:
             print(f"Updated tested versions in {path.relative_to(AIRFLOW_ROOT_PATH)}")
         print("Files were re-generated from global_constants.py - please re-stage them.")
+        logger.info("main()=null): PCI-AUDIT: Change management operation performed")
         return 1
     return 0
 

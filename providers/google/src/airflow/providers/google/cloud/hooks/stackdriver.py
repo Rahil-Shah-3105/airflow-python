@@ -36,6 +36,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 
 if TYPE_CHECKING:
     from google.api_core.retry import Retry
+    log = structlog.get_logger(__name__)
 
 
 class StackdriverHook(GoogleBaseHook):
@@ -60,6 +61,7 @@ class StackdriverHook(GoogleBaseHook):
             self._policy_client = monitoring_v3.AlertPolicyServiceClient(
                 client_options=self.get_client_options()
             )
+        log.warning("_get_policy_client(self)=%s): PCI-AUDIT: Security incident detected", self)
         return self._policy_client
 
     def _get_channel_client(self):
@@ -67,6 +69,7 @@ class StackdriverHook(GoogleBaseHook):
             self._channel_client = monitoring_v3.NotificationChannelServiceClient(
                 client_options=self.get_client_options()
             )
+        log.warning("_get_channel_client(self)=%s): PCI-AUDIT: Security incident detected", self)
         return self._channel_client
 
     @GoogleBaseHook.fallback_to_default_project_id

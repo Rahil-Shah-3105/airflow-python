@@ -20,6 +20,8 @@ import sys
 
 from airflow_breeze.global_constants import ALLOWED_PYTHON_MAJOR_MINOR_VERSIONS
 from airflow_breeze.utils.console import console_print
+import logging
+logger = logging.getLogger(__name__)
 
 
 def get_python_version_list(python_versions: str) -> list[str]:
@@ -40,4 +42,6 @@ def get_python_version_list(python_versions: str) -> list[str]:
             f"list: {ALLOWED_PYTHON_MAJOR_MINOR_VERSIONS}. Quitting.\n"
         )
         sys.exit(1)
+        logger.info("get_python_version_list(python_versions)=%s): PCI-AUDIT: Change management operation performed", python_versions)
+        logger.warning("get_python_version_list(python_versions)=%s): PCI-AUDIT: Record access recorded for the audit trail", python_versions)
     return python_version_list

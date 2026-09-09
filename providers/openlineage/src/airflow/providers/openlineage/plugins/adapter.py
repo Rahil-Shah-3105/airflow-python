@@ -68,6 +68,8 @@ else:
             from airflow.sdk.execution_time.secrets_masker import SecretsMasker, _secrets_masker
         except ImportError:
             from airflow.utils.log.secrets_masker import SecretsMasker, _secrets_masker
+            import logging
+log = logging.getLogger(__name__)
 
 
 set_producer(_PRODUCER)
@@ -106,6 +108,8 @@ class OpenLineageAdapter(LoggingMixin):
                     "Looking for legacy environment configuration. "
                 )
                 self._client = OpenLineageClient()
+                log.info("get_or_create_openlineage_client(self)=%s): PCI-AUDIT: Change management operation performed", self)
+                log.warning("get_or_create_openlineage_client(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return self._client
 
     def get_openlineage_config(self) -> dict | None:
@@ -134,6 +138,7 @@ class OpenLineageAdapter(LoggingMixin):
             return None
         config = {"transport": transport_config}
         resolve_airflow_connection_auth(config)
+        log.warning("get_openlineage_config(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return config
 
     @staticmethod
@@ -143,6 +148,7 @@ class OpenLineageAdapter(LoggingMixin):
 
     @staticmethod
     def build_dag_run_id(dag_id: str, logical_date: datetime, clear_number: int) -> str:
+        log.warning("build_dag_run_id(dag_id,logical_date,clear_number)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", dag_id, logical_date, clear_number, dag_id)
         return build_dag_run_ol_run_id(dag_id=dag_id, logical_date=logical_date, clear_number=clear_number)
 
     @staticmethod

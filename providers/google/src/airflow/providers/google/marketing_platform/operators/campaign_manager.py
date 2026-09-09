@@ -34,6 +34,7 @@ from airflow.providers.google.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class GoogleCampaignManagerDeleteReportOperator(BaseOperator):
@@ -115,6 +116,8 @@ class GoogleCampaignManagerDeleteReportOperator(BaseOperator):
             hook.delete_report(profile_id=self.profile_id, report_id=self.report_id)
             self.log.info("Report deleted.")
 
+            log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
+            log.info("execute(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
 
 class GoogleCampaignManagerDownloadReportOperator(BaseOperator):
     """

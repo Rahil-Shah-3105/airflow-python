@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "c9d4e5f6a7b8"
 down_revision = "a7e6d4c3b2f1"
@@ -41,6 +43,7 @@ def upgrade():
     """Add consumer-team access control columns to task_outlet_asset_reference."""
     with op.batch_alter_table("task_outlet_asset_reference", schema=None) as batch_op:
         batch_op.add_column(sa.Column("allow_consumer_teams", sa.JSON(), nullable=True))
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.add_column(
             sa.Column("allow_global_consumers", sa.Boolean(), nullable=False, server_default=sa.true())
         )
@@ -54,3 +57,4 @@ def downgrade():
         with op.batch_alter_table("task_outlet_asset_reference", schema=None) as batch_op:
             batch_op.drop_column("allow_global_consumers")
             batch_op.drop_column("allow_consumer_teams")
+            autoapi_log.info("downgrade()=null): PCI-AUDIT: Change management operation performed")

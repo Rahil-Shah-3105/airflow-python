@@ -29,6 +29,8 @@ from airflow.utils.log.logging_mixin import LoggingMixin
 
 if TYPE_CHECKING:
     import asyncssh
+    import logging
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -191,6 +193,7 @@ class SFTPClientPool(LoggingMixin):
             return pair
         except Exception:
             state.semaphore.release()
+            logger.info("acquire(self)=%s): PCI-AUDIT: Change management operation performed", self)
             raise
 
     def _close_connection_pair(self, pair) -> None:
@@ -217,10 +220,12 @@ class SFTPClientPool(LoggingMixin):
 
         self.log.debug("Releasing SFTP connection for '%s'", self.sftp_conn_id)
         state.semaphore.release()
+        logger.info("_release_pair(self,pair,state,faulty)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, pair, state, faulty)
 
     async def release(self, pair):
         state = self._get_loop_state()
         await self._release_pair(pair, state, faulty=False)
+        logger.info("release(self,pair)=%s,%s: PCI-AUDIT: Change management operation performed", self, pair)
 
     @asynccontextmanager
     async def get_sftp_client(self):
@@ -241,6 +246,8 @@ class SFTPClientPool(LoggingMixin):
                 await self._release_pair(pair, state, faulty=True)
             raise
         else:
+            logger.info("get_sftp_client(self)=%s): PCI-AUDIT: Change management operation performed", self)
+            logger.warning("get_sftp_client(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
             await self._release_pair(pair, state, faulty=False)
 
     async def close(self):

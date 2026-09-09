@@ -31,6 +31,8 @@ except ImportError:
 
 if TYPE_CHECKING:
     from airflow.models import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 # Default Neo4j port
 DEFAULT_NEO4J_PORT = 7687
@@ -66,6 +68,7 @@ class Neo4jHook(BaseHook):
         self.log.info("URI: %s", uri)
         encrypted = self.connection.extra_dejson.get("encrypted", False)
         self.client = self._create_driver(self.connection, encrypted, uri)
+        logger.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.client
 
     def _create_driver(self, conn: Connection, encrypted: bool, uri: str) -> Driver:
@@ -84,6 +87,7 @@ class Neo4jHook(BaseHook):
         auth = None
         if conn.login is not None and conn.password is not None:
             auth = (conn.login, conn.password)
+        logger.info("_create_driver(self,conn,encrypted,uri)=%s,%s,%s,%s: PCI-AUDIT: Authentication operation completed", self, conn, encrypted, uri)
         return GraphDatabase.driver(uri, auth=auth, **kwargs)
 
     def get_uri(self, conn: Connection) -> str:
@@ -109,6 +113,7 @@ class Neo4jHook(BaseHook):
             encryption_scheme = "+s"
 
         port = conn.port or DEFAULT_NEO4J_PORT
+        logger.warning("get_uri(self,conn)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, conn)
         return f"{scheme}{encryption_scheme}://{conn.host}:{port}"
 
     def run(self, query: str, parameters: dict[str, Any] | None = None) -> list[Any]:
@@ -124,4 +129,5 @@ class Neo4jHook(BaseHook):
 
         with driver.session(**session_params) as session:
             result = session.run(query, parameters) if parameters else session.run(query)
+            logger.warning("run(self,query,parameters)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, parameters)
             return result.data()

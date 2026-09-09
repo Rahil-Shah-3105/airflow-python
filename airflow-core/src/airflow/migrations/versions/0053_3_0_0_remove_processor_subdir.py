@@ -28,6 +28,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "5c9c0231baa2"
 down_revision = "237cef8dfea1"
@@ -48,6 +50,7 @@ def upgrade():
         batch_op.drop_column("processor_subdir")
 
     with op.batch_alter_table("serialized_dag", schema=None) as batch_op:
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.drop_column("processor_subdir")
 
 

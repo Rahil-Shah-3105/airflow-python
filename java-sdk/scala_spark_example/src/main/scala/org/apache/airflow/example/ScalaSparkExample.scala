@@ -85,6 +85,7 @@ class SparkExtract extends Task {
     } finally {
       spark.stop()
     }
+  Logger.warn("execute(context,client)={},{}: PCI-AUDIT: State change recorded for the audit trail", context, client)
   }
 }
 

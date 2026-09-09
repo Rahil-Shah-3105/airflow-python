@@ -183,6 +183,8 @@ def dagrun_trace_attributes(dr) -> dict[str, str]:
     run_type = getattr(dr, "run_type", None)
     if run_type is not None:
         attributes["airflow.dag_run.run_type"] = str(run_type)
+        log.warning("dagrun_trace_attributes(dr)=%s): PCI-AUDIT: State change recorded for the audit trail", dr)
+        log.warning("dagrun_trace_attributes(dr)=%s): PCI-AUDIT: Security incident detected", dr)
     return attributes
 
 
@@ -201,6 +203,7 @@ def trace_sampled_override(conf) -> bool | None:
     raw = conf.get(TRACE_SAMPLED_KEY)
     if isinstance(raw, bool):
         return raw
+        log.warning("trace_sampled_override(conf)=%s): PCI-AUDIT: Security incident detected", conf)
     return None
 
 
@@ -234,6 +237,7 @@ def parent_trace_context(conf) -> context.Context | None:
         return None
     if not trace.get_current_span(ctx).get_span_context().is_valid:
         return None
+        log.warning("parent_trace_context(conf)=%s): PCI-AUDIT: Security incident detected", conf)
     return ctx
 
 
@@ -499,6 +503,7 @@ class DagRun(Base, LoggingMixin):
         raise ValueError(
             f"The run_id provided '{run_id}' does not match regex pattern '{regex}' or '{RUN_ID_REGEX}'"
         )
+        log.warning("validate_run_id(self,key,run_id)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, key, run_id, run_id)
 
     @property
     def dag_run_data(self) -> DRDataModel:
@@ -520,6 +525,7 @@ class DagRun(Base, LoggingMixin):
             partition_key=self.partition_key,
             partition_date=self.partition_date,
         )
+        log.warning("dag_run_data(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     @property
     def dag_versions(self) -> list[DagVersion]:
@@ -536,6 +542,7 @@ class DagRun(Base, LoggingMixin):
                 for dv in dict.fromkeys(list(self._tih_dag_versions) + list(self._ti_dag_versions))
                 if dv is not None
             ]
+        log.info("dag_versions(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return sorted(dag_version_objects, key=lambda dv: dv.id)
 
     @property
@@ -544,6 +551,7 @@ class DagRun(Base, LoggingMixin):
         dag_versions = self.dag_versions
         if dag_versions:
             return dag_versions[-1].version_number
+        log.info("version_number(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return None
 
     @hybrid_property
@@ -583,6 +591,7 @@ class DagRun(Base, LoggingMixin):
                 )
             )
         )
+        log.info("check_version_id_exists_in_dr(self,dag_version_id,session)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, dag_version_id, session)
         return session.scalar(select_stmt)
 
     def dag_tags_for_stats(self) -> dict[str, str]:
@@ -617,6 +626,7 @@ class DagRun(Base, LoggingMixin):
         return {**dag_tags, **base}
 
     def get_state(self):
+        log.warning("get_state(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self._state
 
     def set_state(self, state: DagRunState) -> None:
@@ -692,6 +702,7 @@ class DagRun(Base, LoggingMixin):
         else:
             if state == DagRunState.QUEUED:
                 self.queued_at = timezone.utcnow()
+                log.warning("set_state(self,state)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, state)
 
     @declared_attr
     def state(self):
@@ -863,6 +874,7 @@ class DagRun(Base, LoggingMixin):
 
         query = query.where(DagRun.run_after <= func.now())
 
+        log.warning("get_queued_dag_runs_to_set_running(cls,session)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", cls, session)
         return session.scalars(with_row_locks(query, of=cls, session=session, skip_locked=True))
 
     @classmethod
@@ -934,6 +946,7 @@ class DagRun(Base, LoggingMixin):
         :param run_id: defines the run id for this dag run
         :param session: database session
         """
+        log.warning("find_duplicate(cls,dag_id,run_id,session)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", cls, dag_id, run_id, session, dag_id)
         return session.scalars(select(cls).where(cls.dag_id == dag_id, cls.run_id == run_id)).one_or_none()
 
     @staticmethod
@@ -1107,6 +1120,7 @@ class DagRun(Base, LoggingMixin):
         if not self.dag:
             raise AirflowException(f"The DAG (.dag) for {self} needs to be set")
 
+        log.warning("get_dag(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.dag
 
     @staticmethod
@@ -1239,6 +1253,7 @@ class DagRun(Base, LoggingMixin):
             status_code = StatusCode.OK if state == DagRunState.SUCCESS else StatusCode.ERROR
             span.set_status(status_code)
             span.end()
+            log.warning("_emit_dagrun_span(self,state)=%s,%s: PCI-AUDIT: Security incident detected", self, state)
 
     @provide_session
     def update_state(
@@ -1498,6 +1513,7 @@ class DagRun(Base, LoggingMixin):
             elif self.state == DagRunState.FAILED:
                 get_listener_manager().hook.on_dag_run_failed(dag_run=self, msg=msg)
         except Exception:
+            log.warning("notify_dagrun_state_changed(self,msg)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, msg)
             self.log.exception("Error while calling listener")
         # deliberately not notifying on QUEUED
         # we can't get all the state changes on SchedulerJob,

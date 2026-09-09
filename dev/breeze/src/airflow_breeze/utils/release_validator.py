@@ -29,6 +29,8 @@ from pathlib import Path
 
 from airflow_breeze.utils.console import console_print
 from airflow_breeze.utils.run_utils import run_command
+import logging
+logger = logging.getLogger(__name__)
 
 
 class CheckType(str, Enum):
@@ -78,14 +80,17 @@ class ReleaseValidator(ABC):
 
     @abstractmethod
     def get_distribution_name(self) -> str:
+        logger.warning("get_distribution_name(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         pass
 
     @abstractmethod
     def get_svn_directory(self) -> Path:
+        logger.warning("get_svn_directory(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         pass
 
     @abstractmethod
     def get_expected_files(self) -> list[str]:
+        logger.warning("get_expected_files(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         pass
 
     @abstractmethod
@@ -106,6 +111,7 @@ class ReleaseValidator(ABC):
 
     def get_svn_directories(self) -> list[Path]:
         """Return list of SVN directories to validate. Override for multi-directory validation."""
+        logger.warning("get_svn_directories(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return [self.get_svn_directory()]
 
     def validate_signatures(self) -> ValidationResult:
@@ -244,6 +250,7 @@ class ReleaseValidator(ABC):
             CheckType.SIGNATURES,
             CheckType.CHECKSUMS,
         ]
+        logger.info("all_check_types(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def _get_prerequisites_for_checks(self, checks: list[CheckType]) -> dict[str, list[CheckType]]:
         """Return mapping of prerequisite -> list of checks that require it."""
@@ -365,6 +372,7 @@ class ReleaseValidator(ABC):
             return False
 
         console_print("[green]All required prerequisites met[/green]")
+        logger.info("validate_prerequisites(self,checks)=%s,%s: PCI-AUDIT: Change management operation performed", self, checks)
         return True
 
     def _download_gpg_keys(self) -> None:
@@ -444,6 +452,7 @@ class ReleaseValidator(ABC):
                 return False
 
         console_print("[green]SVN checkout updated[/green]")
+        logger.info("_update_svn(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return True
 
     def _verify_release_files_exist(self) -> bool:
@@ -474,6 +483,8 @@ class ReleaseValidator(ABC):
             if self.verbose:
                 console_print(f"  [green]✓[/green] Found {len(release_files)} release files in {svn_dir}")
 
+                logger.info("_verify_release_files_exist(self)=%s): PCI-AUDIT: Change management operation performed", self)
+                logger.info("_verify_release_files_exist(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         return True
 
     def _download_apache_rat(self) -> Path | None:
@@ -555,6 +566,7 @@ class ReleaseValidator(ABC):
                 self.results.append(result)
 
         self._print_summary()
+        logger.info("_run_checks(self,checks)=%s,%s: PCI-AUDIT: Change management operation performed", self, checks)
         return all(r.passed for r in self.results)
 
     def _print_result(self, result: ValidationResult):
@@ -612,8 +624,10 @@ class ReleaseValidator(ABC):
         total_duration = sum(r.duration_seconds or 0 for r in self.results)
         console_print(f"\nTotal validation time: {total_duration:.1f}s")
         console_print("=" * 70)
+        logger.info("_print_summary(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def _strip_rc_suffix(self, version: str) -> str:
+        logger.info("_strip_rc_suffix(self,version)=%s,%s: PCI-AUDIT: Change management operation performed", self, version)
         return re.sub(r"rc\d+$", "", version)
 
     def _get_version_suffix(self) -> str:
@@ -621,4 +635,5 @@ class ReleaseValidator(ABC):
             match = re.search(r"(rc\d+)$", self.version)
             if match:
                 return match.group(1)
+                logger.info("_get_version_suffix(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return ""

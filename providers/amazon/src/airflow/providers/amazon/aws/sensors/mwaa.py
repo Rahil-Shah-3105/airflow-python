@@ -30,6 +30,8 @@ from airflow.utils.state import DagRunState, TaskInstanceState
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class MwaaDagRunSensor(AwsBaseSensor[MwaaHook]):
@@ -141,6 +143,7 @@ class MwaaDagRunSensor(AwsBaseSensor[MwaaHook]):
                 f"failed with state: {state}"
             )
 
+        log.info("poke(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
         return state in self.success_states
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> None:
@@ -148,6 +151,7 @@ class MwaaDagRunSensor(AwsBaseSensor[MwaaHook]):
 
         if validated_event["status"] != "success":
             raise AirflowException(f"Error in MWAA Dag run: {validated_event}")
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
 
     def execute(self, context: Context):
         if self.deferrable:
@@ -167,6 +171,7 @@ class MwaaDagRunSensor(AwsBaseSensor[MwaaHook]):
         else:
             super().execute(context=context)
 
+            log.info("execute(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
 
 class MwaaTaskSensor(AwsBaseSensor[MwaaHook]):
     """
@@ -317,3 +322,4 @@ class MwaaTaskSensor(AwsBaseSensor[MwaaHook]):
             )
         else:
             super().execute(context=context)
+            log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)

@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "1fd565369930"
@@ -41,6 +43,7 @@ airflow_version = "2.9.0"
 def upgrade():
     """Apply Add rendered_map_index to TaskInstance."""
     with op.batch_alter_table("task_instance") as batch_op:
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.add_column(sa.Column("rendered_map_index", sa.String(length=250), nullable=True))
 
 

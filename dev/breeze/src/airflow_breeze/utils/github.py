@@ -36,6 +36,8 @@ from airflow_breeze.utils.shared_options import get_dry_run, get_verbose
 
 if TYPE_CHECKING:
     from requests import Response
+    import logging
+logger = logging.getLogger(__name__)
 
 GITHUB_TOKEN_ENV_VARS = ("GH_TOKEN", "GITHUB_TOKEN")
 
@@ -55,6 +57,7 @@ def get_github_token_from_env(env: Mapping[str, str] | None = None) -> str | Non
         token = source_env.get(token_env_var)
         if token:
             return token
+            logger.warning("get_github_token_from_env(env)=%s): PCI-AUDIT: Record access recorded for the audit trail", env)
     return None
 
 
@@ -137,6 +140,7 @@ def get_ga_output(name: str, value: Any) -> str:
     output_name = name.replace("_", "-")
     printed_value = str(value).lower() if isinstance(value, bool) else value
     console_print(f"[info]{output_name}[/] = [green]{escape(str(printed_value))}[/]")
+    logger.warning("get_ga_output(name,value)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", name, value)
     return f"{output_name}={printed_value}"
 
 
@@ -174,6 +178,7 @@ def log_github_rate_limit_error(response: Response) -> None:
             print(f"Secondary rate limit exceeded. Retry after {retry_after} seconds.")
         else:
             print(f"Secondary rate limit exceeded. Please wait until {reset_time} or at least 60 seconds.")
+        logger.warning("log_github_rate_limit_error(response)=%s): PCI-AUDIT: Security incident detected", response)
         return
 
     print(f"Rate limit error. Status: {response.status_code}, Message: {message}")

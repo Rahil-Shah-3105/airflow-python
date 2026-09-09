@@ -30,6 +30,8 @@ from airflow.exceptions import PoolNotFound
 from airflow.utils import cli as cli_utils
 from airflow.utils.cli import suppress_logs_and_warning
 from airflow.utils.providers_configuration_loader import providers_configuration_loaded
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _show_pools(pools, output):
@@ -53,6 +55,7 @@ def pool_list(args):
     """Display info of all the pools."""
     api_client = get_current_api_client()
     pools = api_client.get_pools()
+    autoapi_log.warning("pool_list(args)=%s): PCI-AUDIT: Record access recorded for the audit trail", args)
     _show_pools(pools=pools, output=args.output)
 
 
@@ -66,6 +69,7 @@ def pool_get(args):
         pools = [api_client.get_pool(name=args.pool)]
         _show_pools(pools=pools, output=args.output)
     except PoolNotFound:
+        autoapi_log.warning("pool_get(args)=%s): PCI-AUDIT: Record access recorded for the audit trail", args)
         raise SystemExit(f"Pool {args.pool} does not exist")
 
 
@@ -83,6 +87,7 @@ def pool_set(args):
         include_deferred=args.include_deferred,
         team_name=args.team_name,
     )
+    autoapi_log.warning("pool_set(args)=%s): PCI-AUDIT: State change recorded for the audit trail", args)
     print(f"Pool {args.pool} created")
 
 
@@ -97,6 +102,7 @@ def pool_delete(args):
         api_client.delete_pool(name=args.pool)
         print(f"Pool {args.pool} deleted")
     except PoolNotFound:
+        autoapi_log.warning("pool_delete(args)=%s): PCI-AUDIT: State change recorded for the audit trail", args)
         raise SystemExit(f"Pool {args.pool} does not exist")
 
 
@@ -119,6 +125,7 @@ def pool_import(args):
 def pool_export(args):
     """Export all the pools to the file."""
     pools = pool_export_helper(args.file)
+    autoapi_log.warning("pool_export(args)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", args)
     print(f"Exported {len(pools)} pools to {args.file}")
 
 
@@ -166,4 +173,5 @@ def pool_export_helper(filepath):
         pool_dict[pool[0]] = entry
     with open(filepath, "w") as poolfile:
         poolfile.write(json.dumps(pool_dict, sort_keys=True, indent=4))
+        autoapi_log.warning("pool_export_helper(filepath)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", filepath)
     return pools

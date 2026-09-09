@@ -30,6 +30,8 @@ from __future__ import annotations
 from textwrap import dedent
 
 from alembic import context, op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "ab6dc0c82d0e"
@@ -46,6 +48,7 @@ def upgrade():
 
     if dialect == "postgresql":
         if context.is_offline_mode():
+            autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
             print(
                 dedent("""
                 ------------

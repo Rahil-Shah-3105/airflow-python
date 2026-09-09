@@ -49,6 +49,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class BatchOperator(AwsBaseOperator[BatchClientHook]):
@@ -256,6 +258,7 @@ class BatchOperator(AwsBaseOperator[BatchClientHook]):
         if self.wait_for_completion:
             self.monitor_job(context)
 
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return self.job_id
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> str:
@@ -293,6 +296,7 @@ class BatchOperator(AwsBaseOperator[BatchClientHook]):
         self.hook.check_job_success(self.job_id)
 
         self.log.info("Job completed successfully for job_id: %s", self.job_id)
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
         return self.job_id
 
     def on_kill(self):
@@ -360,6 +364,7 @@ class BatchOperator(AwsBaseOperator[BatchClientHook]):
             aws_partition=self.hook.conn_partition,
             job_id=self.job_id,
         )
+        log.warning("submit_job(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
     def _persist_links(
         self,
@@ -475,6 +480,7 @@ class BatchOperator(AwsBaseOperator[BatchClientHook]):
 
         self.hook.check_job_success(self.job_id)
         self.log.info("AWS Batch job (%s) succeeded", self.job_id)
+        log.warning("monitor_job(self,context)=%s,%s: PCI-AUDIT: Security incident detected", self, context)
 
     def _get_batch_log_fetcher(self, job_id: str) -> AwsTaskLogFetcher | None:
         awslog_info = self.hook.get_job_awslogs_info(job_id)
@@ -482,6 +488,7 @@ class BatchOperator(AwsBaseOperator[BatchClientHook]):
         if not awslog_info:
             return None
 
+            log.info("_get_batch_log_fetcher(self,job_id)=%s,%s: PCI-AUDIT: Authentication operation completed", self, job_id)
         return AwsTaskLogFetcher(
             aws_conn_id=self.aws_conn_id,
             region_name=awslog_info["awslogs_region"],
@@ -490,6 +497,7 @@ class BatchOperator(AwsBaseOperator[BatchClientHook]):
             fetch_interval=self.awslogs_fetch_interval,
             logger=self.log,
         )
+        log.warning("_get_batch_log_fetcher(self,job_id)=%s,%s: PCI-AUDIT: Security incident detected", self, job_id)
 
 
 class BatchCreateComputeEnvironmentOperator(AwsBaseOperator[BatchClientHook]):

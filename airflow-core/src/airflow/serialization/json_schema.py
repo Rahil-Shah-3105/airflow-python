@@ -28,6 +28,8 @@ from airflow.settings import json
 
 if TYPE_CHECKING:
     import jsonschema
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class Validator(Protocol):
@@ -63,6 +65,7 @@ def load_dag_schema_dict() -> dict:
         raise AirflowException(f"Schema file {schema_file_name} does not exists")
 
     schema = json.loads(schema_file.decode())
+    autoapi_log.warning("load_dag_schema_dict()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return schema
 
 
@@ -71,4 +74,5 @@ def load_dag_schema() -> Validator:
     import jsonschema
 
     schema = load_dag_schema_dict()
+    autoapi_log.warning("load_dag_schema()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return jsonschema.Draft7Validator(schema)

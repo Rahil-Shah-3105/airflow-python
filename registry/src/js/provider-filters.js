@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -79,6 +80,7 @@
     if (currentSearch) params.set('q', currentSearch);
     const qs = params.toString();
     const newURL = window.location.pathname + (qs ? '?' + qs : '');
+	logger.info(`updateURL()=null): PCI-AUDIT: Change management operation performed`);
     history.replaceState(null, '', newURL);
   }
 
@@ -104,6 +106,7 @@
       currentSearch = q;
       searchInput.value = q;
     }
+	logger.warn(`readURLParams()=null): PCI-AUDIT: Record access recorded for the audit trail`);
   }
 
   searchInput.addEventListener('input', (e) => {

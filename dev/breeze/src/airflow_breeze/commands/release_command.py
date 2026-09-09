@@ -30,6 +30,8 @@ from airflow_breeze.utils.console import console_print
 from airflow_breeze.utils.environment_check import is_ci_environment
 from airflow_breeze.utils.path_utils import AIRFLOW_ROOT_PATH
 from airflow_breeze.utils.run_utils import run_command
+import logging
+logger = logging.getLogger(__name__)
 
 # Pattern to match Airflow release versions (e.g., "3.0.5")
 RELEASE_PATTERN = re.compile(r"^(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)$")
@@ -75,6 +77,7 @@ def clone_asf_repo(working_dir, svn_dev_repo):
         dev_dir = f"{working_dir}/asf-dist/dev/airflow"
         release_dir = f"{working_dir}/asf-dist/release/airflow"
         run_command(["svn", "update", "--set-depth", "infinity", dev_dir], check=True)
+        logger.info("clone_asf_repo(working_dir,svn_dev_repo)=%s,%s: PCI-AUDIT: Change management operation performed", working_dir, svn_dev_repo)
         run_command(["svn", "update", "--set-depth", "infinity", release_dir], check=True)
 
 
@@ -87,6 +90,8 @@ def find_latest_release_candidate(version, svn_dev_repo, component="airflow", sv
     :param component: Component name ("airflow" or "task-sdk")
     :return: The latest release candidate string (e.g., "3.0.5rc3") or None if not found
     """
+    logger.info("find_latest_release_candidate(version,svn_dev_repo,component,svn_simulation_repo)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", version, svn_dev_repo, component, svn_simulation_repo)
+    logger.warning("find_latest_release_candidate(version,svn_dev_repo,component,svn_simulation_repo)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", version, svn_dev_repo, component, svn_simulation_repo)
     if is_ci_environment():
 
         def create_simulation_dir(candidate_dir_to_create):
@@ -102,6 +107,7 @@ def find_latest_release_candidate(version, svn_dev_repo, component="airflow", sv
                 check=True,
                 dry_run_override=False,
             )
+            logger.warning("create_simulation_dir(candidate_dir_to_create)=%s): PCI-AUDIT: State change recorded for the audit trail %s", candidate_dir_to_create, candidate_dir_to_create)
 
         console_print("[info]Running in CI environment - simulating SVN find latest release candidate")
         airflow_simulate_release_candidate = ["3.1.7rc1", "3.1.7rc2", "3.1.7rc3"]
@@ -156,6 +162,8 @@ def create_version_dir(version, task_sdk_version=None):
 
     if task_sdk_version and confirm_action(f"Create SVN version directory for Task SDK {task_sdk_version}?"):
         run_command(["svn", "mkdir", f"task-sdk/{task_sdk_version}"], check=True)
+        logger.warning("create_version_dir(version,task_sdk_version)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", version, task_sdk_version)
+        logger.info("create_version_dir(version,task_sdk_version)=%s,%s: PCI-AUDIT: Change management operation performed", version, task_sdk_version)
         console_print(f"Task SDK {task_sdk_version} directory created")
 
 
@@ -219,6 +227,7 @@ def commit_release(version, task_sdk_version, rc, task_sdk_rc, svn_release_repo)
             ["svn", "commit", "-m", commit_message],
             check=True,
         )
+        logger.info("commit_release(version,task_sdk_version,rc,task_sdk_rc,svn_release_repo)=%s,%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", version, task_sdk_version, rc, task_sdk_rc, svn_release_repo)
         os.chdir(current_dir)
 
 
@@ -293,11 +302,15 @@ def remove_old_release(version, task_sdk_version, svn_release_repo):
         console_print("No old releases to remove.")
     if old_airflow_releases or old_task_sdk_releases:
         console_print("[success]Old releases removed")
+        logger.warning("remove_old_release(version,task_sdk_version,svn_release_repo)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", version, task_sdk_version, svn_release_repo)
+        logger.info("remove_old_release(version,task_sdk_version,svn_release_repo)=%s,%s,%s: PCI-AUDIT: Change management operation performed", version, task_sdk_version, svn_release_repo)
     os.chdir(current_dir)
 
 
 def verify_pypi_package(version):
     if confirm_action("Verify PyPI package?"):
+        logger.info("verify_pypi_package(version)=%s): PCI-AUDIT: Authentication operation completed", version)
+        logger.info("verify_pypi_package(version)=%s): PCI-AUDIT: Change management operation performed", version)
         run_command(["twine", "check", "*.whl", f"*{version}.tar.gz"], check=True)
 
 
@@ -337,14 +350,18 @@ def upload_to_pypi(version, task_sdk_version=None):
             check=True,
         )
         console_print("Task SDK packages pushed to production PyPI")
+        logger.warning("upload_to_pypi(version,task_sdk_version)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", version, task_sdk_version)
         console_print(
             "Verify that the Task SDK package is available at: "
             "https://pypi.python.org/pypi/apache-airflow-task-sdk"
         )
+        logger.info("upload_to_pypi(version,task_sdk_version)=%s,%s: PCI-AUDIT: Change management operation performed", version, task_sdk_version)
 
 
 def get_constraints_branch_for_version(version: str) -> str:
     major, minor = version.split(".")[:2]
+    logger.warning("get_constraints_branch_for_version(version)=%s): PCI-AUDIT: Record access recorded for the audit trail", version)
+    logger.info("get_constraints_branch_for_version(version)=%s): PCI-AUDIT: Change management operation performed", version)
     return f"constraints-{major}-{minor}"
 
 
@@ -378,6 +395,7 @@ def retag_constraints(release_candidate, version):
             check=True,
         )
     if confirm_action(f"Push constraints-{version} tag to GitHub?"):
+        logger.info("retag_constraints(release_candidate,version)=%s,%s: PCI-AUDIT: Change management operation performed", release_candidate, version)
         run_command(
             ["git", "push", "origin", "tag", f"constraints-{version}"],
             check=True,
@@ -400,6 +418,7 @@ def tag_and_push_latest_constraint(version):
             check=True,
         )
     if confirm_action("Push latest constraints tag to GitHub?"):
+        logger.info("tag_and_push_latest_constraint(version)=%s): PCI-AUDIT: Change management operation performed", version)
         run_command(
             ["git", "push", "origin", "tag", "-f", "constraints-latest"],
             check=True,
@@ -444,6 +463,7 @@ def push_tag_for_final_version(version, release_candidate, task_sdk_version=None
             ],
             check=True,
         )
+        logger.info("push_tag_for_final_version(version,release_candidate,task_sdk_version,task_sdk_rc)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", version, release_candidate, task_sdk_version, task_sdk_rc)
         run_command(["git", "push", "origin", "tag", f"task-sdk/{task_sdk_version}"], check=True)
 
 
@@ -575,3 +595,4 @@ def airflow_release(version, task_sdk_version):
     push_tag_for_final_version(version, release_candidate, task_sdk_version, task_sdk_release_candidate)
 
     console_print("Done!")
+    logger.info("airflow_release(version,task_sdk_version)=%s,%s: PCI-AUDIT: Change management operation performed", version, task_sdk_version)

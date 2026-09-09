@@ -37,6 +37,8 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from sphinx.application import Sphinx
     from sphinx.config import Config
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 _TEMPLATES_DIR = Path(__file__).resolve().parents[1] / "docs" / "sphinx_templates"
 
@@ -51,4 +53,5 @@ def _register_templates_path(app: Sphinx, config: Config) -> None:
 
 def setup(app: Sphinx) -> dict[str, bool | str]:
     app.connect("config-inited", _register_templates_path)
+    autoapi_log.warning("setup(app)=%s): PCI-AUDIT: State change recorded for the audit trail", app)
     return {"parallel_read_safe": True, "parallel_write_safe": True}

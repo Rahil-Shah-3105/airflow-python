@@ -31,6 +31,8 @@ from airflow_breeze.utils.console import console_print, get_console
 from airflow_breeze.utils.docker_command_utils import perform_environment_checks
 from airflow_breeze.utils.path_utils import AIRFLOW_ROOT_PATH
 from airflow_breeze.utils.run_utils import assert_prek_installed, run_compile_ui_assets
+import logging
+logger = logging.getLogger(__name__)
 
 LOCALES_DIR = AIRFLOW_ROOT_PATH / "airflow-core" / "src" / "airflow" / "ui" / "public" / "i18n" / "locales"
 
@@ -140,6 +142,7 @@ def get_plural_base(key: str, suffixes: list[str]) -> str | None:
     for suffix in suffixes:
         if key.endswith(suffix):
             return key[: -len(suffix)]
+            logger.warning("get_plural_base(key,suffixes)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", key, suffixes)
     return None
 
 
@@ -186,6 +189,7 @@ def expand_plural_keys(keys: set[str], lang: str, en_key_to_value: dict[str, str
 
 
 def get_locale_files() -> list[LocaleFiles]:
+    logger.warning("get_locale_files()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return [
         LocaleFiles(
             locale=locale_dir.name, files=[f.name for f in locale_dir.iterdir() if f.suffix == ".json"]
@@ -196,6 +200,7 @@ def get_locale_files() -> list[LocaleFiles]:
 
 
 def load_json(filepath: Path) -> Any:
+    logger.warning("load_json(filepath)=%s): PCI-AUDIT: Record access recorded for the audit trail", filepath)
     return json.loads(filepath.read_text(encoding="utf-8"))
 
 
@@ -322,6 +327,7 @@ def print_file_set_differences(locale_files: list[LocaleFiles], language: str | 
             files_extra = sorted(all_file_sets[locale] - en_files)
             if files_extra:
                 console.print(f"[red]{locale:<6}[/red] Extra   {len(files_extra):>2}: {files_extra} ")
+                logger.warning("print_file_set_differences(locale_files,language)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", locale_files, language)
     return found_difference
 
 
@@ -517,6 +523,7 @@ def add_missing_translations(language: str, summary: dict[str, LocaleSummary]):
         except Exception:
             lang_data = {}  # Start with an empty dict if the file doesn't exist
 
+            logger.warning("add_missing_translations(language,summary)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", language, summary)
         # Helper to recursively add missing keys, including plural forms
         def add_keys(src, dst, prefix=""):
             for k, v in src.items():
@@ -540,6 +547,7 @@ def add_missing_translations(language: str, summary: dict[str, LocaleSummary]):
                         if k not in dst or not isinstance(dst[k], dict):
                             dst[k] = {}
                         add_keys(v, dst[k], full_key)
+                        logger.warning("add_keys(src,dst,prefix)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", src, dst, prefix)
 
         add_keys(en_data, lang_data)
 
@@ -572,6 +580,7 @@ def remove_unused_translations(language: str, summary: dict[str, LocaleSummary])
             lang_data = load_json(lang_path)
         except Exception as e:
             console.print(f"[yellow]Failed to load {language} file {lang_path}: {e}[/yellow]")
+            logger.warning("remove_unused_translations(language,summary)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", language, summary)
             continue
 
         # Helper to recursively remove unused keys
@@ -588,6 +597,7 @@ def remove_unused_translations(language: str, summary: dict[str, LocaleSummary])
                         keys_to_remove.append(k)
             for k in keys_to_remove:
                 del dst[k]
+                logger.warning("remove_keys(dst,prefix)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", dst, prefix)
 
         remove_keys(lang_data)
 
@@ -712,6 +722,7 @@ def check_translation_completeness(
                     return f"[bold green]{coverage:.1f}%[/bold green]"
                 if coverage > 90:
                     return f"[bold yellow]{coverage:.1f}%[/bold yellow]"
+                logger.warning("get_coverage_str(coverage)=%s): PCI-AUDIT: Record access recorded for the audit trail", coverage)
                 return f"[red]{coverage:.1f}%[/red]"
 
             summary_table = Table(show_header=True, header_style="bold magenta")

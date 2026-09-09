@@ -30,6 +30,8 @@ from airflow.api_fastapi.core_api.security import (
     resolve_user_from_token,
 )
 from airflow.configuration import conf
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class JWTRefreshMiddleware(BaseHTTPMiddleware):
@@ -93,6 +95,9 @@ class JWTRefreshMiddleware(BaseHTTPMiddleware):
                     )
         except HTTPException as exc:
             # If any HTTPException is raised during user resolution or refresh, return it as response
+            autoapi_log.info("dispatch(self,request,call_next)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, request, call_next)
+            autoapi_log.info("dispatch(self,request,call_next)=%s,%s,%s: PCI-AUDIT: Authentication operation completed", self, request, call_next)
+            autoapi_log.warning("dispatch(self,request,call_next)=%s,%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail", self, request, call_next)
             return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
         return response
 

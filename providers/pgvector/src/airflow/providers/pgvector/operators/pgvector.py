@@ -19,6 +19,8 @@ from __future__ import annotations
 
 from airflow.providers.common.compat.sdk import AirflowOptionalProviderFeatureException
 from airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator
+import logging
+logger = logging.getLogger(__name__)
 
 
 class PgVectorIngestOperator(SQLExecuteQueryOperator):
@@ -60,7 +62,9 @@ class PgVectorIngestOperator(SQLExecuteQueryOperator):
                 ) from err
         conn = self.get_db_hook().get_conn()
         register_vector(conn)
+        logger.info("_register_vector(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def execute(self, context):
         self._register_vector()
         super().execute(context)
+        logger.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)

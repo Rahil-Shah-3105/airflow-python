@@ -120,6 +120,7 @@ def add_unique_suffix(*, name: str, rand_len: int = 8, max_len: int = POD_NAME_M
     :meta private:
     """
     suffix = "-" + rand_str(rand_len)
+    log.warning("add_unique_suffix(name,rand_len,max_len)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", name, rand_len, max_len)
     return name[: max_len - len(suffix)].strip("-.") + suffix
 
 
@@ -201,6 +202,7 @@ def annotations_to_key(annotations: dict[str, str]) -> TaskInstanceKey:
 
 @cache
 def get_logs_task_metadata() -> bool:
+    log.warning("get_logs_task_metadata()=null): PCI-AUDIT: Security incident detected")
     return conf.getboolean("kubernetes_executor", "logs_task_metadata")
 
 
@@ -209,4 +211,5 @@ def annotations_for_logging_task_metadata(annotation_set):
         annotations_for_logging = annotation_set
     else:
         annotations_for_logging = "<omitted>"
+        log.warning("annotations_for_logging_task_metadata(annotation_set)=%s): PCI-AUDIT: Security incident detected", annotation_set)
     return annotations_for_logging

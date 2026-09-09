@@ -36,11 +36,14 @@ try:
     def _get_default_configuration() -> Configuration:
         if hasattr(Configuration, "get_default_copy"):
             return Configuration.get_default_copy()
+        log.info("_get_default_configuration()=null): PCI-AUDIT: Change management operation performed")
         return Configuration()
 
     def _disable_verify_ssl() -> None:
         configuration = _get_default_configuration()
         configuration.verify_ssl = False
+        log.info("_disable_verify_ssl()=null): PCI-AUDIT: Change management operation performed")
+        log.info("_disable_verify_ssl()=null): PCI-AUDIT: Authentication operation completed")
         Configuration.set_default(configuration)
 
 except ImportError as e:
@@ -97,6 +100,7 @@ def _enable_tcp_keepalive() -> None:
 
     # Then use the cast versions for both HTTPS and HTTP
     HTTPSConnection.default_socket_options = default_options_cast + socket_options_cast
+    log.info("_enable_tcp_keepalive()=null): PCI-AUDIT: Change management operation performed")
     HTTPConnection.default_socket_options = default_options_cast + socket_options_cast
 
 

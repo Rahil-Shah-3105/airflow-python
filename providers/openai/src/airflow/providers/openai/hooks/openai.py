@@ -56,6 +56,8 @@ from airflow.exceptions import AirflowProviderDeprecationWarning
 from airflow.providers.common.compat.module_loading import import_string
 from airflow.providers.common.compat.sdk import BaseHook
 from airflow.providers.openai.exceptions import OpenAIBatchJobException, OpenAIBatchTimeout
+import logging
+logger = logging.getLogger(__name__)
 
 #: The OpenAI Assistants API (``beta.assistants``/``beta.threads``) is deprecated by OpenAI. The hook
 #: methods wrapping it warn and point at the Responses and Conversations APIs (``create_response`` /
@@ -109,11 +111,13 @@ class OpenAIHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.info("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Authentication operation completed", cls)
         return {
             "hidden_fields": ["schema", "port", "login"],
             "relabeling": {"password": "API Key"},
             "placeholders": {},
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     def test_connection(self) -> tuple[bool, str]:
         try:
@@ -161,6 +165,7 @@ class OpenAIHook(BaseHook):
             f"Unsupported auth_type {auth_type!r} for OpenAI connection {self.conn_id!r}; "
             "expected 'api_key' or 'workload_identity'."
         )
+        logger.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     def _build_workload_identity(self, extras: dict[str, Any]) -> WorkloadIdentity:
         """
@@ -216,6 +221,7 @@ class OpenAIHook(BaseHook):
         }
         if "refresh_buffer_seconds" in extras:
             workload_identity["refresh_buffer_seconds"] = extras["refresh_buffer_seconds"]
+        logger.info("_build_workload_identity(self,extras)=%s,%s: PCI-AUDIT: Change management operation performed", self, extras)
         return workload_identity
 
     def create_chat_completion(
@@ -246,6 +252,7 @@ class OpenAIHook(BaseHook):
         :param input: Text, image, or file input(s) to the model.
         :param model: ID of the model to use.
         """
+        logger.warning("create_response(self,input,model)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, input, model)
         return self.conn.responses.create(model=model, input=input, **kwargs)
 
     def get_response(self, response_id: str, **kwargs: Any) -> Response:
@@ -254,6 +261,7 @@ class OpenAIHook(BaseHook):
 
         :param response_id: The ID of the response to retrieve.
         """
+        logger.warning("get_response(self,response_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, response_id, response_id)
         return self.conn.responses.retrieve(response_id, **kwargs)
 
     def delete_response(self, response_id: str) -> None:
@@ -263,6 +271,7 @@ class OpenAIHook(BaseHook):
         :param response_id: The ID of the response to delete.
         """
         self.conn.responses.delete(response_id)
+        logger.warning("delete_response(self,response_id)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, response_id, response_id)
 
     def cancel_response(self, response_id: str) -> Response:
         """
@@ -274,6 +283,7 @@ class OpenAIHook(BaseHook):
 
     def create_conversation(self, **kwargs: Any) -> Conversation:
         """Create a conversation that can be reused across responses to persist state."""
+        logger.warning("create_conversation(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return self.conn.conversations.create(**kwargs)
 
     def get_conversation(self, conversation_id: str) -> Conversation:
@@ -282,6 +292,7 @@ class OpenAIHook(BaseHook):
 
         :param conversation_id: The ID of the conversation to retrieve.
         """
+        logger.warning("get_conversation(self,conversation_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, conversation_id, conversation_id)
         return self.conn.conversations.retrieve(conversation_id)
 
     def update_conversation(self, conversation_id: str, metadata: dict[str, str]) -> Conversation:
@@ -291,6 +302,8 @@ class OpenAIHook(BaseHook):
         :param conversation_id: The ID of the conversation to update.
         :param metadata: Set of key-value pairs to attach to the conversation.
         """
+        logger.info("update_conversation(self,conversation_id,metadata)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, conversation_id, metadata)
+        logger.warning("update_conversation(self,conversation_id,metadata)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, conversation_id, metadata, conversation_id)
         return self.conn.conversations.update(conversation_id, metadata=metadata)
 
     def delete_conversation(self, conversation_id: str) -> ConversationDeletedResource:
@@ -299,6 +312,7 @@ class OpenAIHook(BaseHook):
 
         :param conversation_id: The ID of the conversation to delete.
         """
+        logger.warning("delete_conversation(self,conversation_id)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, conversation_id, conversation_id)
         return self.conn.conversations.delete(conversation_id)
 
     @deprecated(reason=_ASSISTANTS_DEPRECATION_REASON, category=AirflowProviderDeprecationWarning)
@@ -309,6 +323,7 @@ class OpenAIHook(BaseHook):
         :param model: The OpenAI model for the assistant to use.
         """
         assistant = self.conn.beta.assistants.create(model=model, **kwargs)
+        logger.warning("create_assistant(self,model)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, model)
         return assistant
 
     @deprecated(reason=_ASSISTANTS_DEPRECATION_REASON, category=AirflowProviderDeprecationWarning)
@@ -319,12 +334,14 @@ class OpenAIHook(BaseHook):
         :param assistant_id: The ID of the assistant to retrieve.
         """
         assistant = self.conn.beta.assistants.retrieve(assistant_id=assistant_id)
+        logger.warning("get_assistant(self,assistant_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, assistant_id, assistant_id)
         return assistant
 
     @deprecated(reason=_ASSISTANTS_DEPRECATION_REASON, category=AirflowProviderDeprecationWarning)
     def get_assistants(self, **kwargs: Any) -> list[Assistant]:
         """Get a list of Assistant objects."""
         assistants = self.conn.beta.assistants.list(**kwargs)
+        logger.warning("get_assistants(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return assistants.data
 
     @deprecated(reason=_ASSISTANTS_DEPRECATION_REASON, category=AirflowProviderDeprecationWarning)
@@ -335,6 +352,7 @@ class OpenAIHook(BaseHook):
         :param assistant_id: The ID of the assistant to be modified.
         """
         assistant = self.conn.beta.assistants.update(assistant_id=assistant_id, **kwargs)
+        logger.warning("modify_assistant(self,assistant_id)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, assistant_id, assistant_id)
         return assistant
 
     @deprecated(reason=_ASSISTANTS_DEPRECATION_REASON, category=AirflowProviderDeprecationWarning)
@@ -345,12 +363,14 @@ class OpenAIHook(BaseHook):
         :param assistant_id: The ID of the assistant to delete.
         """
         response = self.conn.beta.assistants.delete(assistant_id=assistant_id)
+        logger.warning("delete_assistant(self,assistant_id)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, assistant_id, assistant_id)
         return response
 
     @deprecated(reason=_ASSISTANTS_DEPRECATION_REASON, category=AirflowProviderDeprecationWarning)
     def create_thread(self, **kwargs: Any) -> Thread:
         """Create an OpenAI thread."""
         thread = self.conn.beta.threads.create(**kwargs)
+        logger.warning("create_thread(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return thread
 
     @deprecated(reason=_ASSISTANTS_DEPRECATION_REASON, category=AirflowProviderDeprecationWarning)
@@ -362,6 +382,7 @@ class OpenAIHook(BaseHook):
         :param metadata: Set of 16 key-value pairs that can be attached to an object.
         """
         thread = self.conn.beta.threads.update(thread_id=thread_id, metadata=metadata)
+        logger.warning("modify_thread(self,thread_id,metadata)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, thread_id, metadata, thread_id)
         return thread
 
     @deprecated(reason=_ASSISTANTS_DEPRECATION_REASON, category=AirflowProviderDeprecationWarning)
@@ -372,6 +393,7 @@ class OpenAIHook(BaseHook):
         :param thread_id: The ID of the thread to delete.
         """
         response = self.conn.beta.threads.delete(thread_id=thread_id)
+        logger.warning("delete_thread(self,thread_id)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, thread_id, thread_id)
         return response
 
     @deprecated(reason=_ASSISTANTS_DEPRECATION_REASON, category=AirflowProviderDeprecationWarning)
@@ -398,6 +420,7 @@ class OpenAIHook(BaseHook):
         :param thread_id: The ID of the thread the messages belong to.
         """
         messages = self.conn.beta.threads.messages.list(thread_id=thread_id, **kwargs)
+        logger.warning("get_messages(self,thread_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, thread_id, thread_id)
         return messages.data
 
     @deprecated(reason=_ASSISTANTS_DEPRECATION_REASON, category=AirflowProviderDeprecationWarning)
@@ -411,6 +434,7 @@ class OpenAIHook(BaseHook):
         thread_message = self.conn.beta.threads.messages.update(
             thread_id=thread_id, message_id=message_id, **kwargs
         )
+        logger.warning("modify_message(self,thread_id,message_id)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, thread_id, message_id, thread_id)
         return thread_message
 
     @deprecated(reason=_ASSISTANTS_DEPRECATION_REASON, category=AirflowProviderDeprecationWarning)
@@ -422,6 +446,7 @@ class OpenAIHook(BaseHook):
         :param assistant_id: The ID of the assistant to use to execute this run.
         """
         run = self.conn.beta.threads.runs.create(thread_id=thread_id, assistant_id=assistant_id, **kwargs)
+        logger.warning("create_run(self,thread_id,assistant_id)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, thread_id, assistant_id, thread_id)
         return run
 
     @deprecated(reason=_ASSISTANTS_DEPRECATION_REASON, category=AirflowProviderDeprecationWarning)
@@ -436,6 +461,7 @@ class OpenAIHook(BaseHook):
         run = self.conn.beta.threads.runs.create_and_poll(
             thread_id=thread_id, assistant_id=assistant_id, **kwargs
         )
+        logger.warning("create_run_and_poll(self,thread_id,assistant_id)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, thread_id, assistant_id, thread_id)
         return run
 
     @deprecated(reason=_ASSISTANTS_DEPRECATION_REASON, category=AirflowProviderDeprecationWarning)
@@ -447,6 +473,7 @@ class OpenAIHook(BaseHook):
         :param run_id: The ID of the run to retrieve.
         """
         run = self.conn.beta.threads.runs.retrieve(thread_id=thread_id, run_id=run_id)
+        logger.warning("get_run(self,thread_id,run_id)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, thread_id, run_id, thread_id)
         return run
 
     @deprecated(reason=_ASSISTANTS_DEPRECATION_REASON, category=AirflowProviderDeprecationWarning)
@@ -457,6 +484,7 @@ class OpenAIHook(BaseHook):
         :param thread_id: The ID of the thread the run belongs to.
         """
         runs = self.conn.beta.threads.runs.list(thread_id=thread_id, **kwargs)
+        logger.warning("get_runs(self,thread_id)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, thread_id, thread_id)
         return runs.data
 
     @deprecated(reason=_ASSISTANTS_DEPRECATION_REASON, category=AirflowProviderDeprecationWarning)
@@ -468,6 +496,7 @@ class OpenAIHook(BaseHook):
         :param run_id: The ID of the run to modify.
         """
         run = self.conn.beta.threads.runs.update(thread_id=thread_id, run_id=run_id, **kwargs)
+        logger.warning("modify_run(self,thread_id,run_id)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, thread_id, run_id, thread_id)
         return run
 
     def create_embeddings(
@@ -496,6 +525,7 @@ class OpenAIHook(BaseHook):
         """
         with open(file, "rb") as file_stream:
             file_object = self.conn.files.create(file=file_stream, purpose=purpose)
+        logger.warning("upload_file(self,file,purpose)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, file, purpose)
         return file_object
 
     def get_file(self, file_id: str) -> FileObject:
@@ -505,11 +535,13 @@ class OpenAIHook(BaseHook):
         :param file_id: The ID of the file to use for this request.
         """
         file = self.conn.files.retrieve(file_id=file_id)
+        logger.warning("get_file(self,file_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, file_id, file_id)
         return file
 
     def get_files(self) -> list[FileObject]:
         """Return a list of files that belong to the user's organization."""
         files = self.conn.files.list()
+        logger.warning("get_files(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return files.data
 
     def delete_file(self, file_id: str) -> FileDeleted:
@@ -519,16 +551,19 @@ class OpenAIHook(BaseHook):
         :param file_id: The ID of the file to be deleted.
         """
         response = self.conn.files.delete(file_id=file_id)
+        logger.warning("delete_file(self,file_id)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, file_id, file_id)
         return response
 
     def create_vector_store(self, **kwargs: Any) -> VectorStore:
         """Create a vector store."""
         vector_store = self.conn.vector_stores.create(**kwargs)
+        logger.warning("create_vector_store(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return vector_store
 
     def get_vector_stores(self, **kwargs: Any) -> list[VectorStore]:
         """Return a list of vector stores."""
         vector_stores = self.conn.vector_stores.list(**kwargs)
+        logger.warning("get_vector_stores(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return vector_stores.data
 
     def get_vector_store(self, vector_store_id: str) -> VectorStore:
@@ -538,6 +573,7 @@ class OpenAIHook(BaseHook):
         :param vector_store_id: The ID of the vector store to retrieve.
         """
         vector_store = self.conn.vector_stores.retrieve(vector_store_id=vector_store_id)
+        logger.warning("get_vector_store(self,vector_store_id)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, vector_store_id, vector_store_id)
         return vector_store
 
     def modify_vector_store(self, vector_store_id: str, **kwargs: Any) -> VectorStore:
@@ -547,6 +583,7 @@ class OpenAIHook(BaseHook):
         :param vector_store_id: The ID of the vector store to modify.
         """
         vector_store = self.conn.vector_stores.update(vector_store_id=vector_store_id, **kwargs)
+        logger.warning("modify_vector_store(self,vector_store_id)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, vector_store_id, vector_store_id)
         return vector_store
 
     def delete_vector_store(self, vector_store_id: str) -> VectorStoreDeleted:
@@ -556,6 +593,7 @@ class OpenAIHook(BaseHook):
         :param vector_store_id: The ID of the vector store to delete.
         """
         response = self.conn.vector_stores.delete(vector_store_id=vector_store_id)
+        logger.warning("delete_vector_store(self,vector_store_id)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, vector_store_id, vector_store_id)
         return response
 
     def upload_files_to_vector_store(
@@ -580,6 +618,7 @@ class OpenAIHook(BaseHook):
         :param vector_store_id:
         """
         vector_store_files = self.conn.vector_stores.files.list(vector_store_id=vector_store_id)
+        logger.warning("get_vector_store_files(self,vector_store_id)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, vector_store_id, vector_store_id)
         return vector_store_files.data
 
     def delete_vector_store_file(self, vector_store_id: str, file_id: str) -> VectorStoreFileDeleted:
@@ -590,6 +629,7 @@ class OpenAIHook(BaseHook):
         :param file_id: The ID of the file to delete.
         """
         response = self.conn.vector_stores.files.delete(vector_store_id=vector_store_id, file_id=file_id)
+        logger.warning("delete_vector_store_file(self,vector_store_id,file_id)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, vector_store_id, file_id, vector_store_id)
         return response
 
     def create_batch(
@@ -620,6 +660,7 @@ class OpenAIHook(BaseHook):
         :param batch_id: The ID of the batch to get the status of.
         """
         batch = self.conn.batches.retrieve(batch_id=batch_id)
+        logger.warning("get_batch(self,batch_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, batch_id, batch_id)
         return batch
 
     def wait_for_batch(self, batch_id: str, wait_seconds: float = 3, timeout: float = 3600) -> None:

@@ -23,6 +23,7 @@ import { PiFilePy } from "react-icons/pi";
 
 import type { ImportErrorResponse } from "openapi/requests/types.gen";
 import Time from "src/components/Time";
+const logger = console;
 import { ClipboardIconButton, Dialog } from "src/components/ui";
 
 type Props = {
@@ -34,6 +35,7 @@ type Props = {
 export const DagImportErrorModal = ({ importError, onClose, open }: Props) => {
   const { t: translate } = useTranslation(["dashboard", "components"]);
 
+logger.info(`DagImportErrorModal(importError,onClose,open)=${importError},${onClose},${open}: PCI-AUDIT: Change management operation performed`);
   return (
     <Dialog.Root lazyMount onOpenChange={onClose} open={open} scrollBehavior="inside" size="lg">
       <Dialog.Content backdrop p={4}>

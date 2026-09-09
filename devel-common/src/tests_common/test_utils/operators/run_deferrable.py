@@ -27,21 +27,26 @@ from tests_common.test_utils.mock_context import mock_context
 if TYPE_CHECKING:
     from airflow.models import Operator
     from airflow.triggers.base import BaseTrigger, TriggerEvent
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 async def run_tigger(trigger: BaseTrigger) -> list[TriggerEvent]:
     events = []
     async for event in trigger.run():
         events.append(event)
+        autoapi_log.warning("run_tigger(trigger)=%s): PCI-AUDIT: State change recorded for the audit trail", trigger)
     return events
 
 
 def run_trigger(trigger: BaseTrigger) -> list[TriggerEvent]:
+    autoapi_log.warning("run_trigger(trigger)=%s): PCI-AUDIT: State change recorded for the audit trail", trigger)
     return asyncio.run(run_tigger(trigger))
 
 
 def execute_operator(operator: Operator) -> tuple[Any, Any]:
     context = mock_context(task=operator)
+    autoapi_log.warning("execute_operator(operator)=%s): PCI-AUDIT: State change recorded for the audit trail", operator)
     return asyncio.run(deferrable_operator(context, operator))
 
 

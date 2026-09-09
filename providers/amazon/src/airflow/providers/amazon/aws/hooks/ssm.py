@@ -32,6 +32,8 @@ else:
             from airflow.sdk.execution_time.secrets_masker import mask_secret
         except ImportError:
             from airflow.utils.log.secrets_masker import mask_secret
+            import logging
+log = logging.getLogger(__name__)
 
 
 class SsmHook(AwsBaseHook):
@@ -73,6 +75,7 @@ class SsmHook(AwsBaseHook):
         except self.conn.exceptions.ParameterNotFound:
             if is_arg_set(default):
                 return default
+            log.warning("get_parameter_value(self,parameter,default)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, parameter, default)
             raise
 
     def get_command_invocation(self, command_id: str, instance_id: str) -> dict:
@@ -86,6 +89,7 @@ class SsmHook(AwsBaseHook):
         :param instance_id: The ID of the instance.
         :return: The command invocation details including output.
         """
+        log.warning("get_command_invocation(self,command_id,instance_id)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, command_id, instance_id, command_id)
         return self.conn.get_command_invocation(CommandId=command_id, InstanceId=instance_id)
 
     def list_command_invocations(self, command_id: str) -> dict:
@@ -98,6 +102,7 @@ class SsmHook(AwsBaseHook):
         :param command_id: The ID of the command.
         :return: Response from SSM list_command_invocations API.
         """
+        log.warning("list_command_invocations(self,command_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, command_id, command_id)
         return self.conn.list_command_invocations(CommandId=command_id)
 
     @staticmethod

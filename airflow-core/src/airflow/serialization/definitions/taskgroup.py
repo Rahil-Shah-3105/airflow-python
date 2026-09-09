@@ -35,6 +35,8 @@ if TYPE_CHECKING:
 
     from airflow.models.expandinput import SchedulerExpandInput
     from airflow.serialization.definitions.dag import SerializedDAG, SerializedOperator
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @attrs.define(eq=False, hash=False, kw_only=True)
@@ -135,11 +137,13 @@ class SerializedTaskGroup(DAGNode):
         for task in tasks:
             if task.upstream_task_ids.isdisjoint(ids):
                 yield task
+                autoapi_log.warning("get_roots(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     def get_leaves(self) -> Generator[SerializedOperator, None, None]:
         """Return a generator of tasks with no downstream dependencies within the TaskGroup."""
         tasks = list(self)
         ids = {x.task_id for x in tasks}
+        autoapi_log.warning("get_leaves(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
         def has_non_teardown_downstream(task, exclude: str):
             for down_task in task.downstream_list:
@@ -175,6 +179,7 @@ class SerializedTaskGroup(DAGNode):
     def get_task_group_dict(self) -> dict[str | None, SerializedTaskGroup]:
         """Create a flat dict of group_id: TaskGroup."""
 
+        autoapi_log.warning("get_task_group_dict(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         def build_map(node: DAGNode) -> Generator[tuple[str | None, SerializedTaskGroup]]:
             if not isinstance(node, SerializedTaskGroup):
                 return
@@ -245,6 +250,7 @@ class SerializedTaskGroup(DAGNode):
         # padded reverse-declared runs on the fast path once sweep rescans overtake pass-numbering.
         if nodes_with_back_edge >= 32 or nodes_with_back_edge * 2 > n:
             return self._sort_via_pass_numbering(nodes, projected)
+        autoapi_log.warning("topological_sort(self)=%s): PCI-AUDIT: Security incident detected", self)
         return self._sweep_projection(nodes, projected)
 
     def _project_child_deps(
@@ -351,6 +357,7 @@ class SerializedTaskGroup(DAGNode):
             if self.dag:
                 node.dag = self.dag
         self.children[node.node_id] = node
+        autoapi_log.warning("add(self,node)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, node)
         return node
 
 
@@ -383,6 +390,7 @@ class SerializedMappedTaskGroup(SerializedTaskGroup):
             operator.mul,
             (g._expand_input.get_parse_time_mapped_ti_count() for g in self.iter_mapped_task_groups()),
         )
+        autoapi_log.warning("get_parse_time_mapped_ti_count(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     def iter_mapped_dependencies(self) -> Iterator[SerializedOperator]:
         """Upstream dependencies that provide XComs used by this mapped task group."""

@@ -33,6 +33,8 @@ from sqlalchemy.dialects.mysql import MEDIUMTEXT
 
 from airflow.migrations.db_types import StringID
 from airflow.migrations.utils import disable_sqlite_fkeys
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "888b59e02a5b"
@@ -91,6 +93,8 @@ def upgrade():
             batch_op.alter_column(
                 "val", existing_type=sa.TEXT().with_variant(MEDIUMTEXT, "mysql"), nullable=False
             )
+            autoapi_log.warning("upgrade()=null): PCI-AUDIT: State change recorded for the audit trail")
+            autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
             batch_op.alter_column("is_encrypted", existing_type=sa.BOOLEAN(), nullable=False)
 
 
@@ -129,3 +133,4 @@ def downgrade():
         with op.batch_alter_table("connection", schema=None) as batch_op:
             batch_op.alter_column("is_extra_encrypted", existing_type=sa.BOOLEAN(), nullable=True)
             batch_op.alter_column("is_encrypted", existing_type=sa.BOOLEAN(), nullable=True)
+            autoapi_log.info("downgrade()=null): PCI-AUDIT: Change management operation performed")

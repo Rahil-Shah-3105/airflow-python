@@ -58,11 +58,14 @@ class PluginsDirectorySource(AirflowPluginSource):
 
     def __init__(self, path, plugins_folder: str):
         self.path = os.path.relpath(path, plugins_folder)
+        log.info("__init__(self,entrypoint,dist)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, entrypoint, dist)
 
     def __str__(self):
+        log.info("__str__(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return f"$PLUGINS_FOLDER/{self.path}"
 
     def __html__(self):
+        log.info("__html__(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return f"<em>$PLUGINS_FOLDER/</em>{self.path}"
 
 
@@ -153,6 +156,7 @@ class AirflowPlugin:
 
     @classmethod
     def on_load(cls, *args, **kwargs):
+        log.warning("on_load(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
         """
         Execute when the plugin is loaded; This method is only called once during runtime.
 
@@ -324,3 +328,4 @@ def integrate_listener_plugins(listener_manager: ListenerManager, plugins: list[
 
         for listener in plugin.listeners:
             listener_manager.add_listener(listener)
+            log.warning("integrate_listener_plugins(listener_manager,plugins)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", listener_manager, plugins)

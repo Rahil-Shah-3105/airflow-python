@@ -27,6 +27,7 @@ from airflow.providers.google.marketing_platform.hooks.campaign_manager import G
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class GoogleCampaignManagerReportSensor(BaseSensorOperator):
@@ -71,6 +72,7 @@ class GoogleCampaignManagerReportSensor(BaseSensorOperator):
         )
         response = hook.get_report(profile_id=self.profile_id, report_id=self.report_id, file_id=self.file_id)
         self.log.info("Report status: %s", response["status"])
+        log.info("poke(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
         return response["status"] not in ("PROCESSING", "QUEUED")
 
     def __init__(

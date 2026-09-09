@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "a5a3e5eb9b8d"
@@ -49,6 +51,7 @@ def upgrade():
         )
 
     with op.batch_alter_table("task_instance_history", schema=None) as batch_op:
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.alter_column(
             "external_executor_id",
             existing_type=sa.VARCHAR(length=250),

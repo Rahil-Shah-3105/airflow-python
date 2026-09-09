@@ -25,6 +25,7 @@ import attrs
 if TYPE_CHECKING:
     from airflow.sdk import BaseOperator
     from airflow.sdk.types import TaskInstanceKey
+    log = structlog.get_logger(logger_name=__name__)
 
 
 @attrs.define()
@@ -64,3 +65,4 @@ class BaseOperatorLink(metaclass=ABCMeta):
         :param ti_key: TaskInstance ID to return link for.
         :return: link to external system
         """
+        log.warning("get_link(self,operator,ti_key)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, operator, ti_key)

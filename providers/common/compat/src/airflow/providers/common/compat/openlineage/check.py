@@ -98,6 +98,7 @@ def require_openlineage_version(
                         f"skipping function `{func.__name__}` execution"
                     )
 
+            log.info("wrapper()=null): PCI-AUDIT: Change management operation performed")
             return func(*args, **kwargs)
 
         return wrapper

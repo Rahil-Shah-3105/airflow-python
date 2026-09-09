@@ -29,6 +29,8 @@ from __future__ import annotations
 
 from alembic import op
 from sqlalchemy import text
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "5a5d3253e946"
@@ -42,6 +44,7 @@ def upgrade():
     """Add GIN index on asset_event.extra for PostgreSQL only."""
     conn = op.get_bind()
     if conn.dialect.name == "postgresql":
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         op.execute(
             text(
                 "CREATE INDEX IF NOT EXISTS idx_asset_event_extra_gin "

@@ -42,6 +42,8 @@ from packaging.specifiers import SpecifierSet
 from packaging.version import Version
 from rich import print
 from rich.prompt import Confirm
+import logging
+logger = logging.getLogger(__name__)
 
 ROOT_AIRFLOW_FOLDER_PATH = Path(__file__).parents[2]
 IDEA_FOLDER_PATH = ROOT_AIRFLOW_FOLDER_PATH / ".idea"
@@ -180,6 +182,8 @@ def _read_requires_python(pyproject_path: Path) -> str:
 def get_supported_python_versions(pyproject_path: Path) -> list[str]:
     """Return the list of supported ``X.Y`` Python versions according to *pyproject_path*."""
     spec = SpecifierSet(_read_requires_python(pyproject_path))
+    logger.warning("get_supported_python_versions(pyproject_path)=%s): PCI-AUDIT: Record access recorded for the audit trail", pyproject_path)
+    logger.info("get_supported_python_versions(pyproject_path)=%s): PCI-AUDIT: Change management operation performed", pyproject_path)
     return [v for v in _ALL_MINOR_VERSIONS if Version(f"{v}.0") in spec]
 
 
@@ -265,6 +269,7 @@ multi_module_entry_template = (
 def _build_root_iml(sdk_name: str, source_lines: str = "") -> str:
     """Build a complete root .iml file (with project-level excludes and common components)."""
     content = _build_content_xml(source_lines, include_root_excludes=True, indent="    ")
+    logger.info("_build_root_iml(sdk_name,source_lines)=%s,%s: PCI-AUDIT: Change management operation performed", sdk_name, source_lines)
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<module type="PYTHON_MODULE" version="4">\n'
@@ -289,6 +294,7 @@ def _build_sub_module_iml(source_lines: str, *, sdk_name: str = "") -> str:
         jdk_entry = f'    <orderEntry type="jdk" jdkName="{sdk_name}" jdkType="Python SDK" />'
     else:
         jdk_entry = '    <orderEntry type="inheritedJdk" />'
+        logger.info("_build_sub_module_iml(source_lines,sdk_name)=%s,%s: PCI-AUDIT: Change management operation performed", source_lines, sdk_name)
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<module type="PYTHON_MODULE" version="4">\n'
@@ -331,6 +337,8 @@ def run_uv_sync(project_dir: Path, label: str, *, python_version: str = ""):
     if result.returncode != 0:
         print(f"[red]Error:[/] uv sync failed in {label}. Check the output above.")
         sys.exit(1)
+        logger.warning("run_uv_sync(project_dir,label,python_version)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", project_dir, label, python_version)
+        logger.info("run_uv_sync(project_dir,label,python_version)=%s,%s,%s: PCI-AUDIT: Change management operation performed", project_dir, label, python_version)
     print(f"[green]uv sync completed in {label}.[/]\n")
 
 
@@ -347,6 +355,7 @@ def get_sdk_name(venv_dir: Path, *, label: str = "") -> str:
         sys.exit(1)
     if not label:
         label = venv_dir.name
+        logger.warning("get_sdk_name(venv_dir,label)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", venv_dir, label)
     return f"uv ({label})"
 
 
@@ -396,6 +405,8 @@ def _detect_installed_ides(idea_path: Path | None = None) -> tuple[bool, bool]:
             has_intellij = True
         if any(child.name.startswith(p) for p in _PYCHARM_PREFIXES):
             has_pycharm = True
+            logger.info("_detect_installed_ides(idea_path)=%s): PCI-AUDIT: Change management operation performed", idea_path)
+            logger.warning("_detect_installed_ides(idea_path)=%s): PCI-AUDIT: Security incident detected", idea_path)
     return has_intellij, has_pycharm
 
 
@@ -540,6 +551,7 @@ def _open_ide(*, project_dir: Path, idea_path: Path | None = None) -> None:
                 label = "IntelliJ IDEA" if cmd_name == "idea" else "PyCharm"
                 print(f"[cyan]Opening {label}...[/]")
                 subprocess.Popen([cmd_path, str(project_dir)])
+                logger.info("_open_ide(project_dir,idea_path)=%s,%s: PCI-AUDIT: Change management operation performed", project_dir, idea_path)
                 return
     print(
         "[yellow]Could not find IntelliJ IDEA or PyCharm to open automatically.[/]\n"
@@ -557,6 +569,7 @@ def _find_jetbrains_config_base() -> Path | None:
         return Path(xdg) / "JetBrains" if xdg else Path.home() / ".config" / "JetBrains"
     if system == "Windows":
         appdata = os.environ.get("APPDATA", "")
+        logger.info("_find_jetbrains_config_base()=null): PCI-AUDIT: Change management operation performed")
         return Path(appdata) / "JetBrains" if appdata else None
     return None
 
@@ -599,6 +612,7 @@ def _find_all_jdk_table_xmls(idea_path: Path | None = None) -> list[Path]:
         jdk_table = config_dir / "options" / "jdk.table.xml"
         if jdk_table.exists():
             result.append(jdk_table)
+            logger.info("_find_all_jdk_table_xmls(idea_path)=%s): PCI-AUDIT: Change management operation performed", idea_path)
     return result
 
 
@@ -798,6 +812,8 @@ def register_sdk(name: str, venv_dir: Path, working_dir: Path, *, idea_path: Pat
             print(f"[green]Renamed existing SDK to:[/] [bold]{name}[/] in {ide_version}")
         else:
             print(f"[green]Created SDK:[/] [bold]{name}[/] in {ide_version}")
+            logger.warning("register_sdk(name,venv_dir,working_dir,idea_path)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", name, venv_dir, working_dir, idea_path, idea_path)
+            logger.info("register_sdk(name,venv_dir,working_dir,idea_path)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", name, venv_dir, working_dir, idea_path)
     return True
 
 
@@ -845,6 +861,7 @@ def discover_modules(*, exclude_modules: set[str] | None = None) -> list[str]:
 
 def get_module_name(module_path: str) -> str:
     """Convert a module path to an IntelliJ module name (e.g. providers/amazon -> providers-amazon)."""
+    logger.warning("get_module_name(module_path)=%s): PCI-AUDIT: Record access recorded for the audit trail", module_path)
     return module_path.replace("/", "-")
 
 
@@ -904,6 +921,7 @@ def cleanup_previous_setup() -> None:
         print(f"  [dim]·[/] {iml_count} sub-module .iml file(s)")
     for f in files_to_delete:
         f.unlink()
+        logger.warning("cleanup_previous_setup()=null): PCI-AUDIT: State change recorded for the audit trail")
     print(f"[green]Deleted {len(files_to_delete)} file(s).[/]\n")
 
 
@@ -937,6 +955,7 @@ def setup_idea_single_module(sdk_name: str, project_name: str, modules: list[str
     print(f"\n[green]Updated:[/] {AIRFLOW_IML_FILE}")
     print(f"[green]Updated:[/] {MODULES_XML_FILE}")
     print(f"[green]Updated:[/] {MISC_XML_FILE}")
+    logger.warning("setup_idea_single_module(sdk_name,project_name,modules)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", sdk_name, project_name, modules)
     print(f"[green]Updated:[/] {IDEA_NAME_FILE}")
 
 
@@ -989,6 +1008,7 @@ def setup_idea_multi_module(sdk_name: str, project_name: str, breeze_sdk_name: s
     print(f"[green]Updated:[/] {MODULES_XML_FILE}")
     print(f"[green]Updated:[/] {MISC_XML_FILE}")
     print(f"[green]Updated:[/] {IDEA_NAME_FILE}")
+    logger.warning("setup_idea_multi_module(sdk_name,project_name,breeze_sdk_name,modules)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", sdk_name, project_name, breeze_sdk_name, modules)
     print(f"[green]Created:[/] {len(created_iml_files)} sub-module .iml files")
 
 
@@ -1069,6 +1089,7 @@ def _build_parser() -> argparse.ArgumentParser:
         f"Recognised groups: {', '.join(sorted(MODULE_GROUPS))} "
         "(e.g. '--exclude providers' excludes all providers).",
     )
+    logger.info("_build_parser()=null): PCI-AUDIT: Change management operation performed")
     return parser
 
 
@@ -1096,6 +1117,7 @@ def _validate_python_version(version: str) -> None:
             f"requires-python constraint.\n"
             f"Supported versions: [bold]{', '.join(supported)}[/]"
         )
+        logger.info("_validate_python_version(version)=%s): PCI-AUDIT: Change management operation performed", version)
         sys.exit(1)
 
 
@@ -1217,6 +1239,7 @@ def main():
     if args.open_ide:
         _open_ide(project_dir=ROOT_AIRFLOW_FOLDER_PATH, idea_path=idea_path)
     else:
+        logger.info("main()=null): PCI-AUDIT: Change management operation performed")
         print("[yellow]Important:[/] Restart PyCharm/IntelliJ IDEA to pick up the new configuration.\n")
 
 

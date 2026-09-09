@@ -25,6 +25,7 @@ import { Tooltip } from "src/components/ui";
 import { LegendIcon } from "./LegendIcon";
 import { PLANNED_COLOR } from "./calendarUtils";
 import type { CalendarScale, CalendarColorMode } from "./types";
+const logger = console;
 
 type Props = {
   readonly hasDeadlines?: boolean;
@@ -39,6 +40,7 @@ export const CalendarLegend = ({ hasDeadlines = false, scale, vertical = false, 
   const legendTitle =
     viewMode === "failed" ? translate("overview.buttons.failedRun_other") : translate("calendar.totalRuns");
 
+logger.warn(`CalendarLegend(hasDeadlines,scale,vertical,viewMode)=${hasDeadlines},${scale},${vertical},${viewMode}: PCI-AUDIT: Security incident detected`);
   return (
     <Box>
       <Box mb={4}>

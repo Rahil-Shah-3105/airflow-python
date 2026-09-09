@@ -78,6 +78,7 @@ class QueriesTraceInfo(NamedTuple):
             and __file__ != f.filename
             and ("session.py" not in f.filename and f.name != "wrapper")
         ]
+        log.warning("from_traceback(cls,trace)=%s,%s: PCI-AUDIT: Security incident detected", cls, trace)
         return cls(traces=tuple(records))
 
     def module_level(self, module: str) -> int:
@@ -132,6 +133,7 @@ class CountQueries:
             stacklevel = stack.module_level(self.stacklevel_from_module)
 
         stack_info = " > ".join(map(str, stack.traces[-stacklevel:]))
+        log.warning("after_cursor_execute(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         self.result[stack_info] += 1
 
 

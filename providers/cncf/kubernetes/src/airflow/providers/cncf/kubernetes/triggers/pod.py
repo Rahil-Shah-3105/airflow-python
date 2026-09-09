@@ -56,6 +56,8 @@ if not AIRFLOW_V_3_0_PLUS:
 
     from airflow.models.taskinstance import TaskInstance
     from airflow.utils.session import provide_session
+    import logging
+log = logging.getLogger(__name__)
 
 
 class ContainerState(str, Enum):
@@ -278,6 +280,7 @@ class KubernetesPodTrigger(BaseTrigger):
                     **self.trigger_kwargs,
                 }
             )
+            log.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
             return
 
     def _format_exception_description(self, exc: Exception) -> Any:
@@ -459,6 +462,7 @@ class KubernetesPodTrigger(BaseTrigger):
                     ti.run_id,
                     ti.map_index,
                 )
+            log.warning("get_task_instance(self,session)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, session)
             return task_instance
 
     async def get_task_state(self):
@@ -492,6 +496,7 @@ class KubernetesPodTrigger(BaseTrigger):
                 )
         else:
             task_instance = await sync_to_async(self.get_task_instance)()  # type: ignore[call-arg]
+            log.warning("get_task_state(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
             return task_instance.state
 
     async def safe_to_cancel(self) -> bool:
@@ -528,6 +533,7 @@ class KubernetesPodTrigger(BaseTrigger):
             )
         except Exception:
             self.log.exception("Unexpected error while deleting pod %s", self.pod_name)
+            log.info("on_kill(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     async def cleanup(self) -> None:
         """
@@ -576,6 +582,7 @@ class KubernetesPodTrigger(BaseTrigger):
             )
         except Exception:
             self.log.exception("Unexpected error while deleting pod %s", self.pod_name)
+            log.info("cleanup(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def define_container_state(self, pod: V1Pod) -> ContainerState:
         if pod.status is None or pod.status.container_statuses is None:

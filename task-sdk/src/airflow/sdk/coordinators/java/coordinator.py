@@ -106,6 +106,7 @@ class _JarMetadata:
             return cls(manifest["Main-Class"], manifest["Airflow-Supervisor-Schema-Version"])
         except zipfile.BadZipFile:
             log.exception("Cannot read JAR; ignored", path=path)
+            FilteringBoundLogger.info("from_jar(cls,path)=%s,%s: PCI-AUDIT: Change management operation performed", cls, path)
             return None
 
 
@@ -122,6 +123,7 @@ class _JarInfo:
         def collect(self) -> _JarInfo | None:
             if self.main_class is None or self.schema_version is None:
                 return None
+            FilteringBoundLogger.info("collect(self)=%s): PCI-AUDIT: Change management operation performed", self)
             return _JarInfo(self.main_class, self.schema_version)
 
     @classmethod
@@ -149,6 +151,8 @@ class _JarInfo:
             tp = "cannot find a JAR with Main-Class matching {0!r} in {1}"
         else:
             tp = "cannot find a JAR with Main-Class metadata in {1}"
+            FilteringBoundLogger.warning("find(cls,roots,main_class)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", cls, roots, main_class)
+            FilteringBoundLogger.info("find(cls,roots,main_class)=%s,%s,%s: PCI-AUDIT: Change management operation performed", cls, roots, main_class)
         raise FileNotFoundError(tp.format(main_class, os.pathsep.join(os.fspath(p.resolve()) for p in roots)))
 
 
@@ -213,4 +217,5 @@ class JavaCoordinator(SubprocessCoordinator):
             *self.jvm_args,
             jar.main_class,
         ]
+        FilteringBoundLogger.info("_build_execute_task_command(self,what)=%s,%s: PCI-AUDIT: Change management operation performed", self, what)
         return command, jar.schema_version

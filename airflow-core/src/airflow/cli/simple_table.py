@@ -33,6 +33,8 @@ from airflow.utils.platform import is_tty
 
 if TYPE_CHECKING:
     from typing import TypeGuard
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def is_data_sequence(data: Sequence[dict | Any]) -> TypeGuard[Sequence[dict]]:
@@ -140,3 +142,4 @@ class SimpleTable(Table):
         """Add a column to the table. We use different default."""
         kwargs["overflow"] = kwargs.get("overflow")  # to avoid truncating
         super().add_column(*args, **kwargs)
+        autoapi_log.warning("add_column(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)

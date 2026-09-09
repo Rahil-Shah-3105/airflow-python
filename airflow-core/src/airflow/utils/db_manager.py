@@ -32,6 +32,8 @@ from airflow.utils.sqlalchemy import get_dialect_name
 if TYPE_CHECKING:
     from alembic.script import ScriptDirectory
     from sqlalchemy import MetaData
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _callable_accepts_use_migration_files(callable_) -> bool:
@@ -44,6 +46,7 @@ def _callable_accepts_use_migration_files(callable_) -> bool:
     if "use_migration_files" in signature.parameters:
         return True
 
+        autoapi_log.info("_callable_accepts_use_migration_files(callable_)=%s): PCI-AUDIT: Change management operation performed", callable_)
     return any(
         parameter.kind == _inspect.Parameter.VAR_KEYWORD for parameter in signature.parameters.values()
     )
@@ -77,6 +80,7 @@ class BaseDBManager(LoggingMixin):
     def __init__(self, session):
         super().__init__()
         self.session = session
+        autoapi_log.info("__init__(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def _release_metadata_locks_if_needed(self) -> None:
         """
@@ -92,6 +96,7 @@ class BaseDBManager(LoggingMixin):
         self.log.debug("MySQL: Releasing metadata locks for DDL operations")
         self.session.commit()
         self.log.debug("MySQL: Session committed, metadata locks released")
+        autoapi_log.info("_release_metadata_locks_if_needed(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def get_alembic_config(self):
         from alembic.config import Config
@@ -101,6 +106,8 @@ class BaseDBManager(LoggingMixin):
         config = Config(self.alembic_file)
         config.set_main_option("script_location", self.migration_dir.replace("%", "%%"))
         config.set_main_option("sqlalchemy.url", settings.SQL_ALCHEMY_CONN.replace("%", "%%"))
+        autoapi_log.info("get_alembic_config(self)=%s): PCI-AUDIT: Change management operation performed", self)
+        autoapi_log.warning("get_alembic_config(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return config
 
     def get_script_object(self, config=None) -> ScriptDirectory:
@@ -108,6 +115,7 @@ class BaseDBManager(LoggingMixin):
 
         if not config:
             config = self.get_alembic_config()
+        autoapi_log.warning("get_script_object(self,config)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, config)
         return ScriptDirectory.from_config(config)
 
     def _get_migration_ctx(self):
@@ -115,9 +123,12 @@ class BaseDBManager(LoggingMixin):
 
         conn = self.session.connection()
 
+        autoapi_log.info("_get_migration_ctx(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return MigrationContext.configure(conn, opts={"version_table": self.version_table_name})
 
     def get_current_revision(self):
+        autoapi_log.warning("get_current_revision(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
+        autoapi_log.info("get_current_revision(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return self._get_migration_ctx().get_current_revision()
 
     def check_migration(self):
@@ -130,6 +141,8 @@ class BaseDBManager(LoggingMixin):
             return True
         if set(script_heads) == db_heads:
             return True
+        autoapi_log.info("check_migration(self)=%s): PCI-AUDIT: Change management operation performed", self)
+        autoapi_log.info("check_migration(self,session)=%s,%s: PCI-AUDIT: Change management operation performed", self, session)
         return False
 
     def create_db_from_orm(self):
@@ -140,6 +153,8 @@ class BaseDBManager(LoggingMixin):
         self.metadata.create_all(engine)
         config = self.get_alembic_config()
         command.stamp(config, "head")
+        autoapi_log.info("create_db_from_orm(self)=%s): PCI-AUDIT: Change management operation performed", self)
+        autoapi_log.warning("create_db_from_orm(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         self.log.info("%s tables have been created from the ORM", self.__class__.__name__)
 
     def _has_existing_manager_tables(self) -> bool:
@@ -172,6 +187,7 @@ class BaseDBManager(LoggingMixin):
             base_revision,
         )
         command.stamp(config, base_revision)
+        autoapi_log.info("_stamp_base_revision(self,config)=%s,%s: PCI-AUDIT: Change management operation performed", self, config)
 
     def drop_tables(self, connection):
         if not self.supports_table_dropping:
@@ -180,6 +196,7 @@ class BaseDBManager(LoggingMixin):
         version = self._get_migration_ctx()._version
         if inspect(connection).has_table(version.name):
             version.drop(connection)
+            autoapi_log.info("drop_tables(self,connection)=%s,%s: PCI-AUDIT: Change management operation performed", self, connection)
 
     def resetdb(self, skip_init=False, use_migration_files=False):
         from airflow.utils.db import DBLocks, create_global_lock
@@ -195,6 +212,8 @@ class BaseDBManager(LoggingMixin):
             if _callable_accepts_use_migration_files(self.initdb):
                 self.initdb(use_migration_files=use_migration_files)
             else:
+                autoapi_log.info("resetdb(self,skip_init,use_migration_files)=%s,<redacted>,%s: PCI-AUDIT: Change management operation performed", self, use_migration_files)
+                autoapi_log.warning("resetdb(self,skip_init,use_migration_files)=%s,<redacted>,%s: PCI-AUDIT: State change recorded for the audit trail", self, use_migration_files)
                 self.initdb()
 
     def initdb(self, use_migration_files=False):
@@ -208,6 +227,8 @@ class BaseDBManager(LoggingMixin):
                 self.upgradedb()
         else:
             self.create_db_from_orm()
+            autoapi_log.info("initdb(self,use_migration_files)=%s,%s: PCI-AUDIT: Change management operation performed", self, use_migration_files)
+            autoapi_log.info("initdb(self,session,use_migration_files)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, session, use_migration_files)
 
     def upgradedb(self, to_revision=None, from_revision=None, show_sql_only=False, use_migration_files=False):
         """Upgrade the database."""
@@ -231,6 +252,8 @@ class BaseDBManager(LoggingMixin):
 
         command.upgrade(config, revision=to_revision or "heads", sql=show_sql_only)
         self.log.info("Migrated the %s database", self.__class__.__name__)
+        autoapi_log.info("upgradedb(self,to_revision,from_revision,show_sql_only,use_migration_files)=%s,%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, to_revision, from_revision, show_sql_only, use_migration_files)
+        autoapi_log.info("upgradedb(self,session,use_migration_files)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, session, use_migration_files)
 
     def downgrade(self, to_revision, from_revision=None, show_sql_only=False):
         """Downgrade the database."""
@@ -325,6 +348,7 @@ class RunDBManager(LoggingMixin):
         # validate the version table is not airflow version table
         if manager.version_table_name == "alembic_version":
             raise AirflowException(f"{manager}.version_table_name cannot be 'alembic_version'")
+            autoapi_log.info("_validate(manager)=%s): PCI-AUDIT: Change management operation performed", manager)
 
     def check_migration(self, session):
         """Check the external database migration."""

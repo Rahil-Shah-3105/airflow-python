@@ -36,6 +36,8 @@ from sqlalchemy import column, select, table
 
 from airflow.configuration import conf
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "e812941398f4"
@@ -62,6 +64,7 @@ def _upgrade_postgresql(conn, batch_size):
 
     while True:
         batch_num += 1
+        autoapi_log.info("_upgrade_postgresql(conn,batch_size)=%s,%s: PCI-AUDIT: Change management operation performed", conn, batch_size)
         result = conn.execute(
             sa.text("""
                 WITH batch AS (

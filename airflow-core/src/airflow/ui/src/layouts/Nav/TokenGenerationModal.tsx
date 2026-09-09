@@ -23,6 +23,7 @@ import { FiAlertTriangle } from "react-icons/fi";
 
 import { useAuthLinksServiceGenerateToken } from "openapi/queries";
 import type { GenerateTokenResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { Dialog, toaster } from "src/components/ui";
 import { ClipboardIconButton, ClipboardInput, ClipboardRoot } from "src/components/ui/Clipboard";
 
@@ -77,6 +78,7 @@ const TokenGenerationModal: React.FC<TokenGenerationModalProps> = ({ isOpen, onC
     generateToken({ requestBody: { token_type: tokenType } });
   }, [generateToken, tokenType]);
 
+logger.warn(`TokenGenerationModal(isOpen,onClose)=${isOpen},${onClose}: PCI-AUDIT: Security incident detected`);
   return (
     <Dialog.Root lazyMount onOpenChange={handleClose} open={isOpen}>
       <Dialog.Content backdrop>

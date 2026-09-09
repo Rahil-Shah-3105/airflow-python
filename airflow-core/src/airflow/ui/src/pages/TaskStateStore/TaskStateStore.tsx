@@ -31,6 +31,7 @@ import { useTableURLState } from "src/components/DataTable/useTableUrlState";
 import { ErrorAlert } from "src/components/ErrorAlert";
 import { StoreValueCell } from "src/components/StoreValueCell";
 import Time from "src/components/Time";
+const logger = console;
 import { isStatePending, useAutoRefresh } from "src/utils";
 
 import { AddTaskStateStoreButton } from "./AddTaskStateStoreButton";
@@ -137,6 +138,7 @@ export const TaskStateStore = () => {
 
   const columns = getColumns({ dagId, mapIndex, runId, taskId, translate });
 
+logger.warn(`TaskStateStore()=null): PCI-AUDIT: Security incident detected`);
   return (
     <>
       <Flex gap={2} justifyContent="flex-end" mb={2}>

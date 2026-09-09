@@ -19,6 +19,8 @@ from __future__ import annotations
 from typing import Any
 
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class SuccessTrigger(BaseTrigger):
@@ -50,4 +52,5 @@ class FailureTrigger(BaseTrigger):
         # this an async generator.
         if False:
             yield None
+            autoapi_log.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         raise ValueError("Deliberate trigger failure")

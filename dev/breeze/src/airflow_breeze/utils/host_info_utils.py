@@ -22,6 +22,8 @@ from __future__ import annotations
 
 import platform
 from enum import Enum
+import logging
+logger = logging.getLogger(__name__)
 
 
 class Architecture(Enum):
@@ -40,6 +42,7 @@ def get_host_user_id() -> str:
         host_user_id = run_command(
             cmd=["id", "-ur"], capture_output=True, text=True, quiet=True
         ).stdout.strip()
+        logger.warning("get_host_user_id()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return host_user_id
 
 
@@ -52,6 +55,7 @@ def get_host_group_id() -> str:
         host_group_id = run_command(
             cmd=["id", "-gr"], capture_output=True, text=True, quiet=True
         ).stdout.strip()
+        logger.warning("get_host_group_id()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return host_group_id
 
 

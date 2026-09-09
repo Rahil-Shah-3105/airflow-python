@@ -21,6 +21,8 @@ from collections.abc import Callable
 from methodtools import lru_cache
 
 from airflow.providers.common.sql.dialects.dialect import Dialect, T
+import logging
+logger = logging.getLogger(__name__)
 
 
 class PostgresDialect(Dialect):
@@ -56,6 +58,7 @@ class PostgresDialect(Dialect):
             order by kcu.ordinal_position
         """
         pk_columns = [row[0] for row in self.get_records(query, (schema, table))]
+        logger.warning("get_primary_keys(self,table,schema)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, table, schema)
         return pk_columns or None
 
     @staticmethod

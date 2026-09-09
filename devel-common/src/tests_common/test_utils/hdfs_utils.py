@@ -16,6 +16,8 @@
 # specific language governing permissions and limitations
 # under the License.
 from __future__ import annotations
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class FakeWebHDFSHook:
@@ -25,6 +27,7 @@ class FakeWebHDFSHook:
         self.conn_id = conn_id
 
     def get_conn(self):
+        autoapi_log.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.conn_id
 
     def check_for_path(self, hdfs_path):

@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     from google.api_core.retry import Retry
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class StackdriverListAlertPoliciesOperator(GoogleCloudBaseOperator):
@@ -467,6 +468,7 @@ class StackdriverDeleteAlertOperator(GoogleCloudBaseOperator):
             metadata=self.metadata,
         )
 
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
 class StackdriverListNotificationChannelsOperator(GoogleCloudBaseOperator):
     """

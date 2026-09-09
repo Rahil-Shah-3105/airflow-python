@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -88,6 +89,7 @@ const useSelectedVersion = (): number | undefined => {
     (runData?.dag_versions ?? []).at(-1)?.version_number ??
     dagData?.latest_dag_version?.version_number;
 
+logger.info(`useSelectedVersion()=null): PCI-AUDIT: Change management operation performed`);
   return selectedVersionNumber;
 };
 

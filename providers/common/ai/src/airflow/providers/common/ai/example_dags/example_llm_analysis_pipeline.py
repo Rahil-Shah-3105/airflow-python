@@ -21,6 +21,8 @@ from __future__ import annotations
 from pydantic import BaseModel
 
 from airflow.providers.common.compat.sdk import dag, task
+import logging
+log = logging.getLogger(__name__)
 
 
 # Pydantic output classes must be defined at module scope so they can be
@@ -40,6 +42,7 @@ def example_llm_analysis_pipeline():
     @task
     def get_support_tickets():
         """Fetch unprocessed support tickets."""
+        log.info("get_support_tickets()=null): PCI-AUDIT: Change management operation performed")
         return [
             (
                 "Our nightly ETL pipeline has been failing for the past 3 days. "
@@ -56,6 +59,7 @@ def example_llm_analysis_pipeline():
                 "Previously it loaded in under 5 seconds."
             ),
         ]
+        log.warning("get_support_tickets()=null): PCI-AUDIT: Record access recorded for the audit trail")
 
     @task.llm(
         llm_conn_id="pydanticai_default",
@@ -75,6 +79,7 @@ def example_llm_analysis_pipeline():
         """Store ticket analyses. In production, this would write to a database or ticketing system."""
         for analysis in analyses:
             print(f"[{analysis.priority.upper()}] {analysis.category}: {analysis.summary}")
+            log.warning("store_results(analyses)=%s): PCI-AUDIT: State change recorded for the audit trail", analyses)
 
     tickets = get_support_tickets()
     analyses = analyze_ticket.expand(ticket=tickets)

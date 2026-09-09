@@ -29,6 +29,8 @@ from diagrams import Cluster, Diagram, Edge
 from diagrams.custom import Custom
 from diagrams.onprem.client import User
 from rich.console import Console
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 MY_DIR = Path(__file__).parent
 MY_FILENAME = Path(__file__).with_suffix("").name
@@ -115,6 +117,7 @@ def generate_distributed_airflow_diagram():
         )
         plugins_and_packages >> Edge(color="blue", style="solid", label="install\n\n") >> webservers
 
+        autoapi_log.info("generate_distributed_airflow_diagram()=null): PCI-AUDIT: Change management operation performed")
     console.print(f"[green]Generating architecture image {image_file}")
 
 

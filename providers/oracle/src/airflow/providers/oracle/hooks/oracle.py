@@ -32,6 +32,8 @@ if TYPE_CHECKING:
 from airflow.providers.common.sql.hooks.lineage import send_sql_hook_lineage
 from airflow.providers.common.sql.hooks.sql import DbApiHook
 from airflow.providers.oracle.hooks import handlers
+import logging
+logger = logging.getLogger(__name__)
 
 DEFAULT_DB_PORT = 1521
 PARAM_TYPES = {bool, float, int, str}
@@ -279,6 +281,8 @@ class OracleHook(DbApiHook):
         if schema and service_name:
             oracle_conn.current_schema = schema
 
+            logger.info("get_conn(self)=%s): PCI-AUDIT: Authentication operation completed", self)
+            logger.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return oracle_conn
 
     def get_records(
@@ -301,6 +305,7 @@ class OracleHook(DbApiHook):
         :param sql: the sql statement to be executed (str) or a list of sql statements to execute
         :param parameters: The parameters to render the SQL query with.
         """
+        logger.warning("get_first(self,sql,parameters)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, sql, parameters)
         return self.run(sql=sql, parameters=parameters, handler=handlers.fetch_one_handler)
 
     def insert_rows(
@@ -533,13 +538,16 @@ class OracleHook(DbApiHook):
             database=self.service_name or self.sid,
             normalize_name_method=lambda name: name.upper(),
         )
+        logger.warning("get_openlineage_database_info(self,connection)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, connection)
 
     def get_openlineage_database_dialect(self, _) -> str:
         """Return database dialect."""
+        logger.warning("get_openlineage_database_dialect(self,_)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, _)
         return "oracle"
 
     def get_openlineage_default_schema(self) -> str | None:
         """Return current schema."""
+        logger.warning("get_openlineage_default_schema(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.get_first("SELECT SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA') FROM dual")[0]
 
     def get_uri(self) -> str:
@@ -563,4 +571,6 @@ class OracleHook(DbApiHook):
         elif conn.schema:
             uri = f"{uri}/{conn.schema}"
 
+            logger.info("get_uri(self)=%s): PCI-AUDIT: Authentication operation completed", self)
+            logger.warning("get_uri(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return uri

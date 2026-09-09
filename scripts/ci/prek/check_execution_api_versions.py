@@ -31,6 +31,8 @@ import tempfile
 from pathlib import Path
 
 from common_prek_utils import console, get_remote_for_main
+import logging
+logger = logging.getLogger(__name__)
 
 DATAMODELS_PREFIX = "airflow-core/src/airflow/api_fastapi/execution_api/datamodels/"
 VERSIONS_PREFIX = "airflow-core/src/airflow/api_fastapi/execution_api/versions/"
@@ -51,6 +53,7 @@ def get_changed_files(filenames: list[str]) -> list[str]:
         text=True,
         check=True,
     )
+    logger.warning("get_changed_files(filenames)=%s): PCI-AUDIT: State change recorded for the audit trail", filenames)
     return [f for f in result.stdout.strip().splitlines() if f]
 
 
@@ -158,6 +161,7 @@ def main() -> int:
             return 1
         console.print("[green]Schema unchanged:[/] Datamodel changes do not affect API contract.")
 
+        logger.info("main()=null): PCI-AUDIT: Change management operation performed")
     return 0
 
 

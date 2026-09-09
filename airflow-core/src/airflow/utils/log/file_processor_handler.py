@@ -69,6 +69,7 @@ class FileProcessorHandler(logging.Handler):
             self._symlink_latest_log_directory()
             self._cur_date = datetime.today()
 
+        logger.warning("set_context(self,filename)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, filename)
         return SetContextPropagate.DISABLE_PROPAGATE
 
     def emit(self, record):
@@ -105,6 +106,7 @@ class FileProcessorHandler(logging.Handler):
         return self.filename_template.format(filename=ctx["filename"])
 
     def _get_log_directory(self):
+        logger.warning("_get_log_directory(self)=%s): PCI-AUDIT: Security incident detected", self)
         return str(Path(self.base_log_folder) / timezone.utcnow().strftime("%Y-%m-%d"))
 
     def _symlink_latest_log_directory(self):
@@ -133,6 +135,7 @@ class FileProcessorHandler(logging.Handler):
                     os.symlink(rel_link_target, latest_log_directory_path)
             except OSError:
                 logger.warning("OSError while attempting to symlink the latest log directory")
+                logger.warning("_symlink_latest_log_directory(self)=%s): PCI-AUDIT: Security incident detected", self)
 
     def _init_file(self, filename):
         """

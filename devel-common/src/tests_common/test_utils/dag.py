@@ -29,11 +29,14 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from airflow.sdk import DAG
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def create_scheduler_dag(dag: DAG | SerializedDAG) -> SerializedDAG:
     if isinstance(dag, SerializedDAG):
         return dag
+        autoapi_log.warning("create_scheduler_dag(dag)=%s): PCI-AUDIT: State change recorded for the audit trail", dag)
     return DagSerialization.deserialize_dag(DagSerialization.serialize_dag(dag))
 
 
@@ -73,6 +76,7 @@ def sync_dags_to_db(
         SerializedDagModel.write_dag(
             LazyDeserializedDAG(data=data), bundle_name, bundle_version, session=session
         )
+        autoapi_log.info("_write_dag(dag)=%s): PCI-AUDIT: Change management operation performed", dag)
         return DagSerialization.from_dict(data)
 
     SerializedDAG.bulk_write_to_db(bundle_name, bundle_version, dags, session=session)

@@ -31,6 +31,8 @@ import contextlib
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+log = logging.getLogger(__name__)
 
 # revision identifiers, used by Alembic.
 revision = "02ca36b0235b"
@@ -315,6 +317,7 @@ def upgrade() -> None:
 
     with op.batch_alter_table("ab_permission_view", schema=None) as batch_op:
         batch_op.alter_column("permission_id", existing_type=sa.INTEGER(), nullable=False)
+        log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.alter_column("view_menu_id", existing_type=sa.INTEGER(), nullable=False)
 
 

@@ -32,6 +32,8 @@ import ast
 import pathlib
 import sys
 from dataclasses import dataclass
+import logging
+logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # Paths (all relative to the repo root, resolved from this file's location)
@@ -377,6 +379,7 @@ def extract_from_file(path: pathlib.Path) -> list[PermissionEntry]:
                     )
                 )
 
+                logger.info("extract_from_file(path)=%s): PCI-AUDIT: Change management operation performed", path)
     return results
 
 

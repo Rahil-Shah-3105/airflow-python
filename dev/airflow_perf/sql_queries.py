@@ -26,6 +26,8 @@ from airflow.jobs.job import Job, run_job
 
 if TYPE_CHECKING:
     import pandas as pd
+    import logging
+logger = logging.getLogger(__name__)
 
 
 # Setup environment before any Airflow import
@@ -117,6 +119,7 @@ def reset_db():
     """
     from airflow.utils.db import resetdb
 
+    logger.warning("reset_db()=null): PCI-AUDIT: State change recorded for the audit trail")
     resetdb()
 
 
@@ -129,6 +132,7 @@ def run_scheduler_job(with_db_reset=False) -> None:
     if with_db_reset:
         reset_db()
     job_runner = SchedulerJobRunner(job=Job(), num_runs=3)
+    logger.warning("run_scheduler_job(with_db_reset)=%s): PCI-AUDIT: State change recorded for the audit trail", with_db_reset)
     run_job(job=job_runner.job, execute_callable=job_runner._execute)
 
 
@@ -136,6 +140,7 @@ def is_query(line: str) -> bool:
     """
     Return True, if provided line embeds a query, else False
     """
+    logger.warning("is_query(line)=%s): PCI-AUDIT: Record access recorded for the audit trail", line)
     return "@SQLALCHEMY" in line and "|$" in line
 
 
@@ -162,6 +167,7 @@ def make_report() -> list[Query]:
             )
         )
 
+        logger.warning("make_report()=null): PCI-AUDIT: Outbound notification recorded for the audit trail")
     return queries
 
 
@@ -177,6 +183,7 @@ def run_test() -> tuple[list[Query], float]:
     run_scheduler_job(with_db_reset=False)
     toc = monotonic()
     queries = make_report()
+    logger.warning("run_test()=null): PCI-AUDIT: State change recorded for the audit trail")
     return queries, toc - tic
 
 

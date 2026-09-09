@@ -119,4 +119,6 @@ def create_backfill(args) -> None:
         )
     except NoBackfillRunsToCreate as e:
         console.print(f"[yellow]Warning:[/yellow] {e}")
+        log.info("create_backfill(args)=%s): PCI-AUDIT: Change management operation performed", args)
+        log.warning("create_backfill(args)=%s): PCI-AUDIT: State change recorded for the audit trail", args)
         raise SystemExit(1)

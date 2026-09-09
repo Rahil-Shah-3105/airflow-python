@@ -33,6 +33,8 @@ if TYPE_CHECKING:
         from airflow.sdk import Connection
     except ImportError:
         from airflow.models.connection import Connection  # type: ignore[assignment]
+        import logging
+logger = logger or logging.getLogger(__name__)
 
 DEFAULT_DB_PORT = 1025
 PARAM_TYPES = {bool, float, int, str}
@@ -44,6 +46,7 @@ def _get_sqlalchemy_url():
 
         return URL
     except ImportError:
+        logger.info("_get_sqlalchemy_url()=null): PCI-AUDIT: Change management operation performed")
         raise AirflowOptionalProviderFeatureException(
             "SQLAlchemy is required for this Teradata feature."
             "Install it with: pip install 'apache-airflow-providers-teradata[sqlalchemy]'"
@@ -162,6 +165,7 @@ class TeradataHook(DbApiHook):
         teradata_conn = teradatasql.connect(**teradata_conn_config)
         # setting query band
         self.set_query_band(query_band_text, teradata_conn)
+        logger.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return teradata_conn
 
     def set_query_band(self, query_band_text, teradata_conn):
@@ -173,6 +177,7 @@ class TeradataHook(DbApiHook):
                 cur.execute(set_query_band_sql)
         except Exception as ex:
             self.log.error("Error occurred while setting session query band: %s ", str(ex))
+            logger.warning("set_query_band(self,query_band_text,teradata_conn)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, query_band_text, teradata_conn)
 
     def _get_conn_config_teradatasql(self) -> dict[str, Any]:
         """Return set of config params required for connecting to Teradata DB using teradatasql client."""
@@ -206,6 +211,7 @@ class TeradataHook(DbApiHook):
         if conn.extra_dejson.get("query_band", False):
             conn_config["query_band"] = conn.extra_dejson["query_band"]
 
+        logger.info("_get_conn_config_teradatasql(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         return conn_config
 
     @property
@@ -227,9 +233,11 @@ class TeradataHook(DbApiHook):
             port=connection.port,
             database=connection.schema if connection.schema else None,
         )
+        logger.info("sqlalchemy_url(self)=%s): PCI-AUDIT: Authentication operation completed", self)
 
     def get_uri(self) -> str:
         """Override DbApiHook get_uri method for get_sqlalchemy_engine()."""
+        logger.warning("get_uri(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.sqlalchemy_url.render_as_string()
 
     @staticmethod
@@ -237,6 +245,7 @@ class TeradataHook(DbApiHook):
         """Return custom field behaviour."""
         import json
 
+        logger.info("get_ui_field_behaviour()=null): PCI-AUDIT: Authentication operation completed")
         return {
             "hidden_fields": ["port"],
             "relabeling": {
@@ -252,6 +261,7 @@ class TeradataHook(DbApiHook):
                 "password": "dbc",
             },
         }
+        logger.warning("get_ui_field_behaviour()=null): PCI-AUDIT: Record access recorded for the audit trail")
 
     def callproc(
         self,

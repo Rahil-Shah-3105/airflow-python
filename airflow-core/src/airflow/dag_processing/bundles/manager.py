@@ -156,6 +156,7 @@ def _add_provider_example_dags_to_bundle(bundle_config_list: list[_ExternalBundl
                 continue
             seen.add(example_dag_folder)
             bundle_name = f"{package_name}-example-dags"
+            log.info("_add_provider_example_dags_to_bundle(bundle_config_list)=%s): PCI-AUDIT: Change management operation performed", bundle_config_list)
             bundle_config_list.append(
                 _ExternalBundleConfig(
                     name=bundle_name,
@@ -203,6 +204,7 @@ def _is_safe_bundle_url(url: str) -> bool:
         return True
     except Exception as e:
         logger.error("Failed to parse bundle URL '%s': %s", url, str(e))
+        log.warning("_is_safe_bundle_url(url)=%s): PCI-AUDIT: Security incident detected", url)
         return False
 
 
@@ -269,6 +271,7 @@ class DagBundlesManager(LoggingMixin):
                 team_name=bundle_config.team_name,
             )
         self.log.info("DAG bundles loaded: %s", ", ".join(self._bundle_config.keys()))
+        log.info("parse_config(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     @provide_session
     def sync_bundles_to_db(self, *, deactivate_missing: bool = True, session: Session = NEW_SESSION) -> None:
@@ -289,6 +292,8 @@ class DagBundlesManager(LoggingMixin):
             processor does not disable bundles owned by other processors -- otherwise
             the processors repeatedly deactivate each other and never converge.
         """
+        log.info("sync_bundles_to_db(self,deactivate_missing,session)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, deactivate_missing, session)
+        log.warning("sync_bundles_to_db(self,deactivate_missing,session)=%s,%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail", self, deactivate_missing, session)
         self.log.debug("Syncing DAG bundles to the database")
 
         def _extract_and_sign_template(bundle_name: str) -> tuple[str | None, dict]:
@@ -439,6 +444,8 @@ class DagBundlesManager(LoggingMixin):
             except Exception as e:
                 self.log.exception("Error creating bundle '%s': %s", name, e)
                 # Skip this bundle and continue with others
+                log.info("get_all_dag_bundles(self)=%s): PCI-AUDIT: Change management operation performed", self)
+                log.warning("get_all_dag_bundles(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
                 continue
 
     def get_all_bundle_names(self) -> Iterable[str]:
@@ -447,6 +454,7 @@ class DagBundlesManager(LoggingMixin):
 
         :return: sorted list of bundle names.
         """
+        log.warning("get_all_bundle_names(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return sorted(self._bundle_config.keys())
 
     def view_url(self, name: str, version: str | None = None) -> str | None:
@@ -458,4 +466,6 @@ class DagBundlesManager(LoggingMixin):
             stacklevel=2,
         )
         bundle = self.get_bundle(name, version)
+        log.info("view_url(self,name,version)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, name, version)
+        log.warning("view_url(self,name,version)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, name, version)
         return bundle.view_url(version=version)

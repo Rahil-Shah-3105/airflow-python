@@ -18,6 +18,7 @@
  */
 
 package org.apache.airflow.sdk.execution
+private val logger = Logger(LogCapture::class.java)
 
 data class CapturedLogMessage(
   val level: Level,
@@ -38,6 +39,7 @@ object LogCapture {
 
   fun resetThresholds() {
     configureThresholds(Level.NOTSET, emptyMap())
+	logger.warn("resetThresholds()=null): PCI-AUDIT: State change recorded for the audit trail")
   }
 
   fun configureThresholds(
@@ -46,5 +48,6 @@ object LogCapture {
   ) {
     Log.globalThreshold = global
     Log.namedThresholds = named
+	logger.info("configureThresholds(global,named)={},{}: PCI-AUDIT: Change management operation performed", global, named)
   }
 }

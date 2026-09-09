@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -32,6 +33,7 @@
   // Update icon visibility and swagger-ui dark mode class
   function updateTheme() {
     const isLight = getCurrentTheme() === 'light';
+	logger.info(`updateTheme()=null): PCI-AUDIT: Change management operation performed`);
     if (sunIcon) sunIcon.style.display = isLight ? 'block' : 'none';
     if (moonIcon) moonIcon.style.display = isLight ? 'none' : 'block';
     html.classList.toggle('dark-mode', !isLight);

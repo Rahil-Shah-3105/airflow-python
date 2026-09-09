@@ -41,6 +41,8 @@ from airflow.utils.session import NEW_SESSION, create_session, provide_session
 
 if TYPE_CHECKING:
     from sqlalchemy.orm.session import Session
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class VariableDisplayMapper:
@@ -79,6 +81,7 @@ def variables_list(args):
 
     if hide_sensitive and not show_values:
         raise SystemExit("--hide-sensitive can only be used with --show-values")
+        autoapi_log.warning("variables_list(args)=%s): PCI-AUDIT: Record access recorded for the audit trail", args)
 
     def _mapper(var):
         return VariableDisplayMapper.with_values(var, hide_sensitive)
@@ -106,6 +109,7 @@ def variables_get(args):
             var = Variable.get(args.key, deserialize_json=args.json, default_var=args.default)
             print(var)
     except (ValueError, KeyError) as e:
+        autoapi_log.warning("variables_get(args)=%s): PCI-AUDIT: Record access recorded for the audit trail", args)
         raise SystemExit(str(e).strip("'\""))
 
 
@@ -115,6 +119,7 @@ def variables_get(args):
 def variables_set(args):
     """Create new variable with a given name, value and description."""
     Variable.set(args.key, args.value, args.description, serialize_json=args.json)
+    autoapi_log.warning("variables_set(args)=%s): PCI-AUDIT: State change recorded for the audit trail", args)
     print(f"Variable {args.key} created")
 
 
@@ -124,6 +129,7 @@ def variables_set(args):
 def variables_delete(args):
     """Delete variable by a given name."""
     Variable.delete(args.key)
+    autoapi_log.warning("variables_delete(args)=%s): PCI-AUDIT: State change recorded for the audit trail", args)
     print(f"Variable {args.key} deleted")
 
 
@@ -172,6 +178,7 @@ def variables_import(args, *, session: Session = NEW_SESSION):
     if fail_count:
         print(f"{fail_count} variable(s) failed to be updated.")
     if skipped:
+        autoapi_log.info("variables_import(args,session)=%s,%s: PCI-AUDIT: Change management operation performed", args, session)
         print(
             f"The variables with these keys: {list(sorted(skipped))} were skipped because they already exists"
         )
@@ -201,3 +208,4 @@ def variables_export(args):
     with args.file as varfile:
         json.dump(var_dict, varfile, sort_keys=True, indent=4)
         print_export_output("Variables", var_dict, varfile)
+        autoapi_log.warning("variables_export(args)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", args)

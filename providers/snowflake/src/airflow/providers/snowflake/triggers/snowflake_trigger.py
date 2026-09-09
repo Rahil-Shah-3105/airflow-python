@@ -25,6 +25,8 @@ from airflow.triggers.base import BaseTrigger, TriggerEvent
 
 if TYPE_CHECKING:
     from datetime import timedelta
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SnowflakeSqlApiTrigger(BaseTrigger):
@@ -92,6 +94,7 @@ class SnowflakeSqlApiTrigger(BaseTrigger):
             )
         except Exception as e:
             yield TriggerEvent({"status": "error", "message": str(e)})
+            log.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     async def get_query_status(
         self, query_id: str, hook: SnowflakeSqlApiHook | None = None

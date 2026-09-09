@@ -63,6 +63,7 @@ if TYPE_CHECKING:
         RetryPolicy,
         SchemaSettings,
     )
+    log = structlog.get_logger(__name__)
 
 
 class PubSubException(Exception):
@@ -110,6 +111,7 @@ class PubSubHook(GoogleBaseHook):
                 ),
                 client_options=self.get_client_options(),
             )
+        log.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self._client
 
     @cached_property

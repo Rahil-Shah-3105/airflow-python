@@ -38,6 +38,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "0d9e73a75ee4"
@@ -76,6 +78,8 @@ def upgrade():
         batch_op.alter_column("uri", type_=_STRING_COLUMN_TYPE, nullable=False)
         batch_op.alter_column("group", type_=_STRING_COLUMN_TYPE, default="asset", nullable=False)
         batch_op.drop_index("idx_uri_unique")
+        autoapi_log.warning("upgrade()=null): PCI-AUDIT: State change recorded for the audit trail")
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.create_index("idx_dataset_name_uri_unique", ["name", "uri"], unique=True)
 
 
@@ -135,3 +139,4 @@ def downgrade():
     with op.batch_alter_table("dataset_alias", schema=None) as batch_op:
         batch_op.drop_index("idx_dataset_alias_name_unique")
         batch_op.create_index("idx_name_unique", ["name"], unique=True)
+        autoapi_log.warning("downgrade()=null): PCI-AUDIT: State change recorded for the audit trail")

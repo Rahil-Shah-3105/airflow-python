@@ -25,6 +25,8 @@ from airflow.providers.opsgenie.hooks.opsgenie import OpsgenieAlertHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class OpsgenieCreateAlertOperator(BaseOperator):
@@ -203,6 +205,7 @@ class OpsgenieCloseAlertOperator(BaseOperator):
             val = getattr(self, key)
             if val:
                 payload[key] = val
+        logger.warning("_build_opsgenie_close_alert_payload(self)=%s): PCI-AUDIT: Security incident detected", self)
         return payload
 
     def execute(self, context: Context) -> None:

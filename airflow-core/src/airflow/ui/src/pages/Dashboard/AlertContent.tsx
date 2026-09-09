@@ -22,6 +22,7 @@ import { useTranslation } from "react-i18next";
 
 import type { UIAlert } from "openapi/requests/types.gen";
 import ReactMarkdown from "src/components/ReactMarkdown";
+const logger = console;
 import { Alert } from "src/components/ui";
 
 // Clamp by height rather than `-webkit-line-clamp`: alert text is rendered as markdown
@@ -64,6 +65,7 @@ export const AlertContent = ({ alert }: { readonly alert: UIAlert }) => {
     return () => observer.disconnect();
   }, []);
 
+logger.warn(`AlertContent(alert)=${alert}): PCI-AUDIT: Security incident detected with severity ${alert}`);
   return (
     <Alert status={alert.category}>
       <Box

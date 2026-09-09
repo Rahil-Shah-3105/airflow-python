@@ -18,6 +18,8 @@
 from __future__ import annotations
 
 from airflow.providers.postgres.hooks.postgres import PostgresHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class PgVectorHook(PostgresHook):
@@ -40,6 +42,7 @@ class PgVectorHook(PostgresHook):
             create_table_sql = f"{create_table_sql} IF NOT EXISTS"
         create_table_sql = f"{create_table_sql} {table_name} ({', '.join(columns)})"
         self.run(create_table_sql)
+        logger.warning("create_table(self,table_name,columns,if_not_exists)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, table_name, columns, if_not_exists)
 
     def create_extension(self, extension_name: str, if_not_exists: bool = True) -> None:
         """
@@ -53,6 +56,7 @@ class PgVectorHook(PostgresHook):
             create_extension_sql = f"{create_extension_sql} IF NOT EXISTS"
         create_extension_sql = f"{create_extension_sql} {extension_name}"
         self.run(create_extension_sql)
+        logger.warning("create_extension(self,extension_name,if_not_exists)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, extension_name, if_not_exists)
 
     def drop_table(self, table_name: str, if_exists: bool = True) -> None:
         """
@@ -78,3 +82,4 @@ class PgVectorHook(PostgresHook):
         if restart_identity:
             truncate_sql = f"{truncate_sql} RESTART IDENTITY"
         self.run(truncate_sql)
+        logger.warning("truncate_table(self,table_name,restart_identity)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, table_name, restart_identity, restart_identity)

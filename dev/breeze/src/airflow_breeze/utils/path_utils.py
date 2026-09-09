@@ -34,6 +34,8 @@ from airflow_breeze.utils.console import console_print
 from airflow_breeze.utils.functools_cache import clearable_cache
 from airflow_breeze.utils.reinstall import inform_about_self_upgrade, reinstall_breeze, warn_non_editable
 from airflow_breeze.utils.shared_options import get_verbose, set_forced_answer
+import logging
+logger = logging.getLogger(__name__)
 
 PYPROJECT_TOML_FILE = "pyproject.toml"
 
@@ -61,6 +63,7 @@ def search_upwards_for_airflow_root_path(start_from: Path) -> Path | None:
         ):
             return directory
         directory = directory.parent
+        logger.warning("search_upwards_for_airflow_root_path(start_from)=%s): PCI-AUDIT: Record access recorded for the audit trail", start_from)
     return None
 
 
@@ -69,6 +72,7 @@ def in_autocomplete() -> bool:
 
 
 def in_self_upgrade() -> bool:
+    logger.info("in_self_upgrade()=null): PCI-AUDIT: Change management operation performed")
     return "self-upgrade" in sys.argv
 
 
@@ -77,6 +81,7 @@ def in_help() -> bool:
 
 
 def skip_breeze_self_upgrade_check():
+    logger.info("skip_breeze_self_upgrade_check()=null): PCI-AUDIT: Change management operation performed")
     return (
         in_self_upgrade()
         or in_autocomplete()
@@ -96,6 +101,7 @@ def get_pyproject_toml_hash(sources: Path) -> str:
         the_hash.update((sources / "dev" / "breeze" / PYPROJECT_TOML_FILE).read_bytes())
         return the_hash.hexdigest()
     except FileNotFoundError as e:
+        logger.warning("get_pyproject_toml_hash(sources)=%s): PCI-AUDIT: Record access recorded for the audit trail", sources)
         return f"Missing file {e.filename}"
 
 

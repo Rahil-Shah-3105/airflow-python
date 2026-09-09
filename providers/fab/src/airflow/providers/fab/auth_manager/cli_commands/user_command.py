@@ -36,6 +36,8 @@ from airflow.providers.fab.auth_manager.cli_commands.utils import get_applicatio
 from airflow.utils import cli as cli_utils
 from airflow.utils.cli import suppress_logs_and_warning
 from airflow.utils.providers_configuration_loader import providers_configuration_loaded
+import logging
+log = logging.getLogger(__name__)
 
 
 class UserSchema(Schema):
@@ -57,6 +59,7 @@ def users_list(args):
         users = appbuilder.sm.get_all_users()
         fields = ["id", "username", "email", "first_name", "last_name", "roles"]
 
+        log.warning("users_list(args)=%s): PCI-AUDIT: Record access recorded for the audit trail", args)
         AirflowConsole().print_as(
             data=users, output=args.output, mapper=lambda x: {f: x.__getattribute__(f) for f in fields}
         )
@@ -81,6 +84,7 @@ def users_create(args):
         if user:
             print(f'User "{args.username}" created with role "{args.role}"')
         else:
+            log.warning("users_create(args)=%s): PCI-AUDIT: State change recorded for the audit trail", args)
             raise SystemExit("Failed to create user")
 
 
@@ -108,6 +112,7 @@ def user_reset_password(args):
         if appbuilder.sm.reset_password(user.id, password):
             print(f'User "{user.username}" password reset successfully')
         else:
+            log.warning("user_reset_password(args)=%s): PCI-AUDIT: State change recorded for the audit trail", args)
             raise SystemExit("Failed to reset user password")
 
 
@@ -137,6 +142,7 @@ def users_delete(args):
         if appbuilder.sm.del_register_user(user):
             print(f'User "{user.username}" deleted')
         else:
+            log.warning("users_delete(args)=%s): PCI-AUDIT: State change recorded for the audit trail", args)
             raise SystemExit("Failed to delete user")
 
 
@@ -176,7 +182,9 @@ def users_export(args):
 
         # In the User model the first and last name fields have underscores,
         # but the corresponding parameters in the CLI don't
+        log.warning("users_export(args)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", args)
         def remove_underscores(s):
+            log.warning("remove_underscores(s)=%s): PCI-AUDIT: State change recorded for the audit trail", s)
             return re.sub("_", "", s)
 
         users = [

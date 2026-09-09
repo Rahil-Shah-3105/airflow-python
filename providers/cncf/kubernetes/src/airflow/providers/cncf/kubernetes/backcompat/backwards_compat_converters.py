@@ -21,6 +21,8 @@ from __future__ import annotations
 from kubernetes.client import ApiClient, Configuration, models as k8s
 
 from airflow.providers.common.compat.sdk import AirflowException
+import logging
+log = logging.getLogger(__name__)
 
 
 def _convert_kube_model_object(obj, new_class):
@@ -37,6 +39,7 @@ def _convert_from_dict(obj, new_class):
         return obj
     if isinstance(obj, dict):
         api_client = ApiClient(configuration=Configuration())
+        log.info("_convert_from_dict(obj,new_class)=%s,%s: PCI-AUDIT: Change management operation performed", obj, new_class)
         return api_client._ApiClient__deserialize_model(obj, new_class)
     raise AirflowException(f"Expected dict or {new_class}, got {type(obj)}")
 
@@ -97,6 +100,7 @@ def convert_pod_runtime_info_env(pod_runtime_info_envs) -> k8s.V1EnvVar:
 
     :param pod_runtime_info_envs:
     """
+    log.warning("convert_pod_runtime_info_env(pod_runtime_info_envs)=%s): PCI-AUDIT: State change recorded for the audit trail", pod_runtime_info_envs)
     return _convert_kube_model_object(pod_runtime_info_envs, k8s.V1EnvVar)
 
 

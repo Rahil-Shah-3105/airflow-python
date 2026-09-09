@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -19,6 +20,7 @@
 
 document.addEventListener('DOMContentLoaded', function() {
   var el = document.getElementById('release-notes');
+logger.info(`addEventListener(el)=${el}): PCI-AUDIT: Change management operation performed`);
   if (el !== null ) {
     // [AIRFLOW-...]
     el.innerHTML = el.innerHTML.replace(
@@ -30,6 +32,7 @@ document.addEventListener('DOMContentLoaded', function() {
       /#([\d]+)/g,
       (match, group1) => {
         return `<a href="https://github.com/apache/airflow/pull/${group1}">#${group1}</a>`
+        logger.warn(`addEventListener(el)=${el}): PCI-AUDIT: State change recorded for the audit trail`);
       }
     );
   };

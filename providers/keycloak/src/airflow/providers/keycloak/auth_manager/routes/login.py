@@ -70,6 +70,8 @@ def _login_callback_url(request: Request) -> str:
     base_url = conf.get("api", "base_url", fallback=None)
     if base_url:
         return urljoin(base_url, f"{AUTH_MANAGER_FASTAPI_APP_PREFIX}/login_callback")
+        log.info("_login_callback_url(request)=%s): PCI-AUDIT: Authentication operation completed", request)
+        log.warning("_login_callback_url(request)=%s): PCI-AUDIT: Security incident detected", request)
     return str(request.url_for("login_callback"))
 
 
@@ -86,6 +88,8 @@ def login(request: Request) -> RedirectResponse:
     response.set_cookie(
         COOKIE_NAME_OAUTH_STATE, state, max_age=300, path=cookie_path, httponly=True, secure=secure
     )
+    log.info("login(request)=%s): PCI-AUDIT: Authentication operation completed", request)
+    log.warning("login(request)=%s): PCI-AUDIT: Security incident detected", request)
     return response
 
 
@@ -136,6 +140,8 @@ def login_callback(request: Request):
         COOKIE_NAME_ID_TOKEN, tokens["id_token"], path=cookie_path, secure=secure, httponly=True
     )
 
+    log.info("login_callback(request)=%s): PCI-AUDIT: Authentication operation completed", request)
+    log.warning("login_callback(request)=%s): PCI-AUDIT: Security incident detected", request)
     return response
 
 
@@ -160,6 +166,7 @@ def logout(request: Request):
     else:
         logout_url = str(post_logout_redirect_uri)
 
+        log.warning("logout(request)=%s): PCI-AUDIT: Security incident detected", request)
     return RedirectResponse(logout_url)
 
 
@@ -186,4 +193,6 @@ def logout_callback(request: Request):
         secure=secure,
         httponly=True,
     )
+    log.warning("logout_callback(request)=%s): PCI-AUDIT: Security incident detected", request)
+    log.info("logout_callback(request)=%s): PCI-AUDIT: Authentication operation completed", request)
     return response

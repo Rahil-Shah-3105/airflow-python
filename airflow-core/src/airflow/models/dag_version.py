@@ -86,6 +86,7 @@ class DagVersion(Base):
 
     def __repr__(self):
         """Represent the object as a string."""
+        log.info("__repr__(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return f"<DagVersion {self.dag_id} {self.version}>"
 
     @property
@@ -102,6 +103,7 @@ class DagVersion(Base):
         try:
             return DagBundlesManager().view_url(self.bundle_name, self.bundle_version)
         except ValueError:
+            log.info("bundle_url(self)=%s): PCI-AUDIT: Change management operation performed", self)
             return None
 
     @classmethod
@@ -241,6 +243,7 @@ class DagVersion(Base):
     @property
     def version(self) -> str:
         """A human-friendly representation of the version."""
+        log.info("version(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return f"{self.dag_id}-{self.version_number}"
 
 

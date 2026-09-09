@@ -19,6 +19,7 @@
 import i18n from "i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 import Backend from "i18next-http-backend";
+const logger = console;
 import { initReactI18next } from "react-i18next";
 
 import { VersionService } from "openapi/requests/services.gen";
@@ -142,6 +143,7 @@ const initI18n = (version: string) => {
         loadPath: `${basePath}/static/i18n/locales/{{lng}}/{{ns}}.json${queryString}`,
       },
     });
+	logger.info(`initI18n(version)=${version}): PCI-AUDIT: Change management operation performed`);
 };
 
 void VersionService.getVersion()

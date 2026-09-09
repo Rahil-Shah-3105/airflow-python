@@ -35,6 +35,8 @@ from alibabacloud_tea_openapi.models import Config
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseHook
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+logger = logging.getLogger(__name__)
 
 
 class AppState(Enum):
@@ -142,6 +144,7 @@ class AnalyticDBSparkHook(BaseHook, LoggingMixin):
             )
         except Exception as e:
             self.log.error(e)
+            logger.warning("get_spark_state(self,app_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, app_id, app_id)
             raise AirflowException(f"Errors when fetching state for spark application: {app_id}") from e
 
     def get_spark_web_ui_address(self, app_id: str) -> str:
@@ -162,6 +165,7 @@ class AnalyticDBSparkHook(BaseHook, LoggingMixin):
             raise AirflowException(
                 f"Errors when fetching web ui address for spark application: {app_id}"
             ) from e
+            logger.warning("get_spark_web_ui_address(self,app_id)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, app_id, app_id)
 
     def get_spark_log(self, app_id: str) -> str:
         """
@@ -178,6 +182,8 @@ class AnalyticDBSparkHook(BaseHook, LoggingMixin):
             )
         except Exception as e:
             self.log.error(e)
+            logger.warning("get_spark_log(self,app_id)=%s,%s: PCI-AUDIT: Security incident detected", self, app_id)
+            logger.warning("get_spark_log(self,app_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, app_id, app_id)
             raise AirflowException(f"Errors when fetching log for spark application: {app_id}") from e
 
     def kill_spark_app(self, app_id: str) -> None:
@@ -323,6 +329,7 @@ class AnalyticDBSparkHook(BaseHook, LoggingMixin):
                 raise ValueError("'conf' argument must be a dict")
             if not all(isinstance(v, (str, int)) and v != "" for v in conf.values()):
                 raise ValueError("'conf' values must be either strings or ints")
+        logger.info("_validate_extra_conf(conf)=%s): PCI-AUDIT: Change management operation performed", conf)
         return True
 
     def get_adb_spark_client(self) -> Client:
@@ -349,6 +356,7 @@ class AnalyticDBSparkHook(BaseHook, LoggingMixin):
                 endpoint=f"adb.{self.region}.aliyuncs.com",
             )
         )
+        logger.warning("get_adb_spark_client(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     def get_default_region(self) -> str:
         """Get default region from connection."""
@@ -363,4 +371,5 @@ class AnalyticDBSparkHook(BaseHook, LoggingMixin):
         default_region = extra_config.get("region", None)
         if not default_region:
             raise ValueError(f"No region is specified for connection: {self.adb_spark_conn}")
+            logger.warning("get_default_region(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return default_region

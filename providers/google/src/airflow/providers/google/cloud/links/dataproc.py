@@ -31,6 +31,7 @@ from airflow.providers.google.cloud.links.base import BASE_LINK, BaseGoogleLink
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context, TaskInstanceKey
     from airflow.providers.google.version_compat import BaseOperator
+    log = structlog.get_logger(__name__)
 
 
 def __getattr__(name: str) -> Any:
@@ -46,6 +47,7 @@ def __getattr__(name: str) -> Any:
             AirflowProviderDeprecationWarning,
             stacklevel=2,
         )
+        log.info("__getattr__(name)=%s): PCI-AUDIT: Change management operation performed", name)
         return DATAPROC_JOB_LINK
     raise AttributeError(f"module {__name__} has no attribute {name}")
 

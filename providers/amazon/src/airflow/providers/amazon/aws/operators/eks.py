@@ -391,6 +391,7 @@ class EksCreateClusterOperator(AwsBaseOperator[EksHook]):
             create_fargate_profile_kwargs=self.create_fargate_profile_kwargs,
             subnets=cast("list[str]", self.resources_vpc_config.get("subnetIds")),
         )
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
     def deferrable_create_cluster_next(self, context: Context, event: dict[str, Any] | None = None) -> None:
         if event is None:
@@ -457,6 +458,7 @@ class EksCreateClusterOperator(AwsBaseOperator[EksHook]):
                     method_name="execute_complete",
                     timeout=timedelta(seconds=self.waiter_max_attempts * self.waiter_delay),
                 )
+                log.warning("deferrable_create_cluster_next(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
 
     def execute_failed(self, context: Context, event: dict[str, Any] | None = None) -> None:
         if event is None:
@@ -464,6 +466,7 @@ class EksCreateClusterOperator(AwsBaseOperator[EksHook]):
             raise AirflowException("Trigger error: event is None")
         if event["status"] == "deleted":
             self.log.info("Cluster deleted")
+        log.warning("execute_failed(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
         raise AirflowException("Error creating cluster")
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> None:
@@ -473,6 +476,7 @@ class EksCreateClusterOperator(AwsBaseOperator[EksHook]):
         if validated_event["status"] != "success":
             raise AirflowException(f"Error creating {resource}: {validated_event}")
 
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
         self.log.info("%s created successfully", resource)
 
 
@@ -831,6 +835,7 @@ class EksDeleteClusterOperator(AwsBaseOperator[EksHook]):
             self.log.info("Waiting for all nodegroups to delete.  This will take some time.")
             self.hook.get_waiter("all_nodegroups_deleted").wait(clusterName=self.cluster_name)
         self.log.info(SUCCESS_MSG.format(compute=NODEGROUP_FULL_NAME))
+        log.warning("delete_any_nodegroups(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     def delete_any_fargate_profiles(self) -> None:
         """
@@ -852,6 +857,7 @@ class EksDeleteClusterOperator(AwsBaseOperator[EksHook]):
                     clusterName=self.cluster_name, fargateProfileName=profile
                 )
         self.log.info(SUCCESS_MSG.format(compute=FARGATE_FULL_NAME))
+        log.warning("delete_any_fargate_profiles(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> None:
         validated_event = validate_execute_complete_event(event)

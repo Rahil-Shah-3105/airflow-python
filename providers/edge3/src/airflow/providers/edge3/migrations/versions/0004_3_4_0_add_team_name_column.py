@@ -28,6 +28,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+log = logging.getLogger(__name__)
 
 # revision identifiers, used by Alembic.
 revision = "a09c3ee8e1d3"
@@ -49,6 +51,7 @@ def upgrade() -> None:
     edge_worker_cols = {c["name"] for c in inspector.get_columns("edge_worker")}
     if "team_name" not in edge_worker_cols:
         with op.batch_alter_table("edge_worker") as batch_op:
+            log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
             batch_op.add_column(sa.Column("team_name", sa.String(length=64), nullable=True))
 
 

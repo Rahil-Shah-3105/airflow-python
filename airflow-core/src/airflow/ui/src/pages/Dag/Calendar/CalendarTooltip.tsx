@@ -21,6 +21,7 @@ import { useTranslation } from "react-i18next";
 import { FiAlertTriangle, FiClock } from "react-icons/fi";
 
 import type { CalendarCellData, CalendarColorMode } from "./types";
+const logger = console;
 
 const SQUARE_SIZE = "12px";
 const SQUARE_BORDER_RADIUS = "2px";
@@ -75,6 +76,7 @@ export const CalendarTooltip = ({ cellData, viewMode = "total" }: Props) => {
       state: translate(`common:states.${state}`),
     }));
 
+logger.warn(`CalendarTooltip(cellData,viewMode)=${cellData},${viewMode}: PCI-AUDIT: Security incident detected`);
   return hasRuns || hasDeadlines ? (
     <VStack align="start" data-testid="calendar-tooltip" data-view-mode={viewMode} gap={2}>
       <Text fontSize="sm" fontWeight="medium">

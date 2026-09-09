@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "e42d9fcd10d9"
@@ -41,6 +43,7 @@ airflow_version = "3.2.0"
 def upgrade():
     """Add allowed_run_types column to dag table."""
     with op.batch_alter_table("dag", schema=None) as batch_op:
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.add_column(sa.Column("allowed_run_types", sa.JSON(), nullable=True))
 
 
@@ -51,3 +54,4 @@ def downgrade():
     with disable_sqlite_fkeys(op):
         with op.batch_alter_table("dag", schema=None) as batch_op:
             batch_op.drop_column("allowed_run_types")
+            autoapi_log.info("downgrade()=null): PCI-AUDIT: Change management operation performed")

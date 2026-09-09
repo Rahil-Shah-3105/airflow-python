@@ -64,6 +64,7 @@ internal class AirflowSlf4jLogger(
       throwable?.run { put("exception", stackTraceToString()) }
       marker?.let { put("marker", it.name) }
     }
+	loggers.warn("handleNormalizedLoggingCall(level,marker,messagePattern,arguments,throwable)={},{},{},{},{}: PCI-AUDIT: Security incident detected with severity {}", level, marker, messagePattern, arguments, throwable, level)
   }
 
   override fun isTraceEnabled(marker: Marker?) = Log.isEnabledForLevel(Level.NOTSET, name)

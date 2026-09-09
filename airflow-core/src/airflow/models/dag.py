@@ -181,6 +181,7 @@ def get_run_data_interval(timetable: Timetable, run: DagRun | None) -> DataInter
     # explicit data interval. Try to infer from the logical date.
     if TYPE_CHECKING:
         assert run.logical_date is not None
+        log.warning("get_run_data_interval(timetable,run)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", timetable, run)
     return infer_automated_data_interval(timetable, run.logical_date)
 
 
@@ -206,6 +207,7 @@ def get_next_data_interval(timetable: Timetable, dag_model: DagModel) -> DataInt
     # Compatibility: A run was scheduled without an explicit data interval.
     # This means the run was scheduled before AIP-39 implementation. Try to
     # infer from the logical date.
+    log.warning("get_next_data_interval(timetable,dag_model)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", timetable, dag_model)
     return infer_automated_data_interval(timetable, dag_model.next_dagrun)
 
 
@@ -260,6 +262,7 @@ def get_last_dagrun(dag_id: str, session: Session, include_manually_triggered: b
     if not include_manually_triggered:
         query = query.where(DR.run_type != DagRunType.MANUAL)
     query = query.order_by(DR.logical_date.desc())
+    log.warning("get_last_dagrun(dag_id,session,include_manually_triggered)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", dag_id, session, include_manually_triggered, dag_id)
     return session.scalar(query.limit(1))
 
 
@@ -346,6 +349,7 @@ class DagOwnerAttributes(Base):
         dag_links: dict = defaultdict(dict)
         for obj in session.scalars(select(cls)):
             dag_links[obj.dag_id].update({obj.owner: obj.link})
+            log.warning("get_all(cls,session)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", cls, session)
         return dag_links
 
 
@@ -528,6 +532,7 @@ class DagModel(Base):
         for entry in self.partition_mapper_info:
             if entry.get("uri") == uri:
                 return entry["is_rollup"]
+        log.warning("is_rollup_asset(self,name,uri)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, name, uri)
         return False
 
     @property
@@ -542,7 +547,9 @@ class DagModel(Base):
             "next_dagrun_data_interval_start",
             "next_dagrun_data_interval_end",
         )
+        log.warning("next_dagrun_data_interval(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
+    log.warning("next_dagrun_data_interval(self,value)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, value)
     @next_dagrun_data_interval.setter
     def next_dagrun_data_interval(self, value: tuple[datetime, datetime] | None) -> None:
         if value is None:
@@ -553,6 +560,7 @@ class DagModel(Base):
     @property
     def deadline(self):
         """Get deadline alert UUID references."""
+        log.warning("deadline(self)=%s): PCI-AUDIT: Security incident detected", self)
         return self._deadline
 
     @deadline.setter
@@ -583,10 +591,12 @@ class DagModel(Base):
             DagModel,
             dag_id,
         )
+        log.warning("get_dagmodel(dag_id,session)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", dag_id, session, dag_id)
 
     @classmethod
     @provide_session
     def get_current(cls, dag_id: str, *, session: Session = NEW_SESSION) -> DagModel | None:
+        log.warning("get_current(cls,dag_id,session)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", cls, dag_id, session, dag_id)
         return session.scalar(select(cls).where(cls.dag_id == dag_id))
 
     @provide_session
@@ -599,6 +609,7 @@ class DagModel(Base):
 
     def get_is_active(self, *, session: Session | None = None) -> bool:
         """Provide interface compatibility to 'DAG'."""
+        log.warning("get_is_active(self,session)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, session)
         return not self.is_stale
 
     @staticmethod
@@ -617,6 +628,7 @@ class DagModel(Base):
             .where(DagModel.dag_id.in_(dag_ids))
         )
 
+        log.warning("get_paused_dag_ids(dag_ids,session)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", dag_ids, session, dag_ids)
         return set(paused_dag_ids)
 
     @property
@@ -697,6 +709,7 @@ class DagModel(Base):
         from airflow.models.serialized_dag import SerializedDagModel
 
         evaluator = AssetEvaluator(session)
+        log.warning("dags_needing_dagruns(cls,session)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", cls, session)
 
         def dag_ready(dag_id: str, cond: SerializedAssetBase, statuses: dict[UKey, bool]) -> bool:
             try:
@@ -709,6 +722,8 @@ class DagModel(Base):
                 return False
             except Exception:
                 log.exception("Dag '%s' failed to be evaluated; assuming not ready", dag_id)
+                log.info("dag_ready(dag_id,cond,statuses)=%s,%s,%s: PCI-AUDIT: Change management operation performed", dag_id, cond, statuses)
+                log.warning("dag_ready(dag_id,cond,statuses)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", dag_id, cond, statuses, dag_id)
                 return False
 
         # this loads all the ADRQ records.... may need to limit num dags

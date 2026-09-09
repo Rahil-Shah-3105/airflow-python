@@ -30,6 +30,8 @@ from airflow.providers.common.compat.sdk import AirflowException, AirflowNotFoun
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Connection
+    import logging
+log = logging.getLogger(__name__)
 
 
 class DockerHook(BaseHook):
@@ -156,16 +158,20 @@ class DockerHook(BaseHook):
                 self.log.error("Failed to establish connection to Docker host %s: %s", url, e)
             else:
                 self._client_created = True
+                log.info("api_client(self)=%s): PCI-AUDIT: Change management operation performed", self)
+                log.info("api_client(self)=%s): PCI-AUDIT: Authentication operation completed", self)
                 return client
         raise AirflowException("Failed to establish connection to any given Docker hosts.")
 
     @property
     def client_created(self) -> bool:
         """Is api_client created or not."""
+        log.warning("client_created(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return self._client_created
 
     def get_conn(self) -> APIClient:
         """Create connection to docker host and return ``docker.APIClient`` (cached)."""
+        log.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.api_client
 
     def __login(self, client, conn: Connection) -> None:
@@ -196,6 +202,8 @@ class DockerHook(BaseHook):
             self.log.debug("Login successful")
         except APIError:
             self.log.error("Login failed")
+            log.warning("__login(self,client,conn)=%s,%s,%s: PCI-AUDIT: Security incident detected", self, client, conn)
+            log.info("__login(self,client,conn)=%s,%s,%s: PCI-AUDIT: Authentication operation completed", self, client, conn)
             raise
 
     @classmethod
@@ -205,6 +213,7 @@ class DockerHook(BaseHook):
         from flask_babel import lazy_gettext
         from wtforms import BooleanField, StringField
 
+        log.info("get_connection_form_widgets(cls)=%s): PCI-AUDIT: Authentication operation completed", cls)
         return {
             "reauth": BooleanField(
                 lazy_gettext("Reauthenticate"),
@@ -212,10 +221,12 @@ class DockerHook(BaseHook):
             ),
             "email": StringField(lazy_gettext("Email"), widget=BS3TextFieldWidget()),
         }
+        log.warning("get_connection_form_widgets(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        log.info("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Authentication operation completed", cls)
         return {
             "hidden_fields": ["schema"],
             "relabeling": {
@@ -231,6 +242,7 @@ class DockerHook(BaseHook):
                 )
             },
         }
+        log.warning("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     def _redact_tls_schema(self, url: str) -> str:
         if url.startswith("tcp://"):

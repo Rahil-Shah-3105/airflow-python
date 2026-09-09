@@ -31,6 +31,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class LambdaCreateFunctionOperator(AwsBaseOperator[LambdaHook]):
@@ -150,6 +152,7 @@ class LambdaCreateFunctionOperator(AwsBaseOperator[LambdaHook]):
             raise AirflowException(f"Trigger error: event is {validated_event}")
 
         self.log.info("Lambda function created successfully")
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
         return validated_event["function_arn"]
 
 
@@ -248,4 +251,5 @@ class LambdaInvokeFunctionOperator(AwsBaseOperator[LambdaHook]):
                 {"ResponseMetadata": response.get("ResponseMetadata"), "Payload": payload},
             )
         self.log.info("Lambda function invocation succeeded: %r", response.get("ResponseMetadata"))
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return payload

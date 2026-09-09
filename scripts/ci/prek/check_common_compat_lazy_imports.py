@@ -33,6 +33,8 @@ from __future__ import annotations
 import ast
 import sys
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 
 def extract_runtime_maps(py_file: Path) -> tuple[set[str], set[str], set[str]]:
@@ -74,6 +76,7 @@ def extract_runtime_maps(py_file: Path) -> tuple[set[str], set[str], set[str]]:
                 data = ast.literal_eval(value)
                 module_map = set(data.keys())
 
+                logger.warning("extract_runtime_maps(py_file)=%s): PCI-AUDIT: State change recorded for the audit trail", py_file)
     return import_map, rename_map, module_map
 
 

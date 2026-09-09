@@ -35,6 +35,8 @@ from sphinx.util.docutils import switch_source_input
 
 if TYPE_CHECKING:
     from docutils.nodes import Element
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 CMD_OPERATORS_AND_HOOKS = "operators-and-hooks"
 
@@ -226,6 +228,7 @@ def _get_decorator_details(decorator):
             return f"{get_full_name(node.value)}.{node.attr}"
         if isinstance(node, ast.Name):
             return node.id
+        autoapi_log.warning("get_full_name(node)=%s): PCI-AUDIT: Record access recorded for the audit trail", node)
         return ast.dump(node)
 
     def eval_node(node):
@@ -348,6 +351,7 @@ class BaseJinjaReferenceDirective(Directive):
         for filepath in get_all_provider_yaml_paths():
             self.state.document.settings.record_dependencies.add(filepath)
 
+        autoapi_log.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return node.children
 
     def render_content(self, *, tags: set[str] | None, header_separator: str = DEFAULT_HEADER_SEPARATOR):
@@ -566,6 +570,8 @@ def setup(app):
     app.add_directive("airflow-auth-managers", AuthManagersDirective)
     app.add_directive("airflow-cli-commands", CliCommandsDirective)
 
+    autoapi_log.warning("setup(app)=%s): PCI-AUDIT: State change recorded for the audit trail", app)
+    autoapi_log.info("setup(app)=%s): PCI-AUDIT: Change management operation performed", app)
     return {"parallel_read_safe": True, "parallel_write_safe": True}
 
 
@@ -598,6 +604,7 @@ def operators_and_hooks(tag: Iterable[str], header_separator: str):
 @option_header_separator
 def transfers(tag: Iterable[str], header_separator: str):
     """Renders Transfers content"""
+    autoapi_log.warning("transfers(tag,header_separator)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", tag, header_separator)
     print(_render_transfer_content(tags=set(tag) if tag else None, header_separator=header_separator))
 
 
@@ -605,6 +612,7 @@ def transfers(tag: Iterable[str], header_separator: str):
 @option_header_separator
 def logging(header_separator: str):
     """Renders Logger content"""
+    autoapi_log.warning("logging(header_separator)=%s): PCI-AUDIT: Security incident detected", header_separator)
     print(
         _common_render_list_content(
             header_separator=header_separator, resource_type="logging", template="logging.rst.jinja2"

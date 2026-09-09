@@ -22,6 +22,8 @@ import pytest
 from airflow.exceptions import AirflowProviderDeprecationWarning
 
 from tests_common.test_utils.version_compat import get_base_airflow_version_tuple
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @pytest.fixture
@@ -31,6 +33,7 @@ def collect_queue_param_deprecation_warning():
         AirflowProviderDeprecationWarning,
         match="The `queue` parameter is deprecated and will be removed in future versions. Use the `scheme` parameter instead and pass configuration as keyword arguments to `MessageQueueTrigger`.",
     ):
+        autoapi_log.info("collect_queue_param_deprecation_warning()=null): PCI-AUDIT: Change management operation performed")
         yield
 
 

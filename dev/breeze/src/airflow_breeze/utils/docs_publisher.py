@@ -30,6 +30,8 @@ from airflow_breeze.utils.helm_chart_utils import chart_version
 from airflow_breeze.utils.packages import get_provider_distributions_metadata, get_short_package_name
 from airflow_breeze.utils.path_utils import AIRFLOW_ROOT_PATH
 from airflow_breeze.utils.publish_docs_helpers import pretty_format_path
+import logging
+logger = logging.getLogger(__name__)
 
 PROCESS_TIMEOUT = 15 * 60
 
@@ -49,6 +51,7 @@ class DocsPublisher:
         """Is current documentation package versioned?"""
         # Disable versioning. This documentation does not apply to any released product and we can update
         # it as needed, i.e. with each new package of providers.
+        logger.info("is_versioned(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return self.package_name not in ("apache-airflow-providers", "docker-stack")
 
     @property
@@ -56,6 +59,7 @@ class DocsPublisher:
         if self.is_versioned:
             version = "stable"
             return f"{GENERATED_PATH}/_build/docs/{self.package_name}/{version}"
+        logger.info("_build_dir(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return f"{GENERATED_PATH}/_build/docs/{self.package_name}"
 
     @property
@@ -87,12 +91,14 @@ class DocsPublisher:
             return get_airflowctl_version()
         if self.package_name == "java-sdk":
             return get_java_sdk_version()
+        logger.info("_current_version(self)=%s): PCI-AUDIT: Change management operation performed", self)
         raise SystemExit(f"Unsupported package: {self.package_name}")
 
     @property
     def _publish_dir(self) -> str:
         if self.is_versioned:
             return f"docs-archive/{self.package_name}/{self._current_version}"
+        logger.info("_publish_dir(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return f"docs-archive/{self.package_name}"
 
     def publish(self, override_versioned: bool, airflow_site_dir: str):
@@ -127,4 +133,6 @@ class DocsPublisher:
             with open(os.path.join(output_dir, "..", "stable.txt"), "w") as stable_file:
                 stable_file.write(self._current_version + "\n")
         get_console(output=self.output).print()
+        logger.info("publish(self,override_versioned,airflow_site_dir)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, override_versioned, airflow_site_dir)
+        logger.warning("publish(self,override_versioned,airflow_site_dir)=%s,%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail %s", self, override_versioned, airflow_site_dir, override_versioned)
         return 0, f"Docs published: {self.package_name}"

@@ -88,6 +88,8 @@ from airflow.providers.common.ai.operators.llm import LLMOperator
 from airflow.providers.common.compat.sdk import dag, task
 from airflow.providers.standard.operators.hitl import ApprovalOperator, HITLEntryOperator
 from airflow.sdk import Param
+import logging
+log = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # Configuration
@@ -301,6 +303,7 @@ def example_llamaindex_10k_index():
                     "persist_dir": f"{INDEX_BASE_DIR}/{ticker.lower()}",
                 }
             )
+        log.warning("fetch_filings(params)=%s): PCI-AUDIT: Record access recorded for the audit trail", params)
         return result
 
     LlamaIndexEmbeddingOperator.partial(
@@ -386,12 +389,14 @@ def example_llamaindex_10k_analysis():
 
     @task
     def get_question(hitl_response: dict) -> str:
+        log.warning("get_question(hitl_response)=%s): PCI-AUDIT: Record access recorded for the audit trail", hitl_response)
         return hitl_response["params_input"]["question"]
 
     question = get_question(analyst_input.output)
 
     @task
     def get_tickers(hitl_response: dict) -> str:
+        log.warning("get_tickers(hitl_response)=%s): PCI-AUDIT: Record access recorded for the audit trail", hitl_response)
         return hitl_response["params_input"]["tickers"]
 
     tickers = get_tickers(analyst_input.output)
@@ -528,6 +533,7 @@ Cite specific data points and scores.
             for rec in report["recommendations"]:
                 lines.append(f"- {rec}")
 
+        log.warning("format_report(report)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", report)
         return "\n".join(lines)
 
     review_body = format_report(synthesize.output)

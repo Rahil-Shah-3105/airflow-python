@@ -28,6 +28,8 @@ from airflow.models.connection_test import ConnectionTestKey, ConnectionTestStat
 
 if TYPE_CHECKING:
     from airflow.api_fastapi.auth.tokens import JWTGenerator
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class TestConnection(BaseWorkloadSchema):
@@ -60,6 +62,7 @@ class TestConnection(BaseWorkloadSchema):
 
     @property
     def running_state(self) -> ConnectionTestState:
+        autoapi_log.warning("running_state(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return ConnectionTestState.RUNNING
 
     @classmethod

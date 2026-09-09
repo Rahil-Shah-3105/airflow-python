@@ -57,6 +57,7 @@ if TYPE_CHECKING:
     from google.cloud.translate_v3.types.translation_service import Glossary, GlossaryInputConfig
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CloudTranslateTextOperator(GoogleCloudBaseOperator):
@@ -573,6 +574,7 @@ class TranslateDatasetsListOperator(GoogleCloudBaseOperator):
             result_ids.append(ds_id)
 
         self.log.info("Fetching the datasets list complete.")
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return result_ids
 
 

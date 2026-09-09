@@ -27,6 +27,8 @@ from airflow.providers.amazon.aws.utils.mixins import aws_template_fields
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SesEmailOperator(AwsBaseOperator[SesHook]):
@@ -140,4 +142,5 @@ class SesEmailOperator(AwsBaseOperator[SesHook]):
         )
 
         self.log.info("Email sent successfully. Message ID: %s", response.get("MessageId"))
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return response

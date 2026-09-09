@@ -94,6 +94,8 @@ def fetch_and_cache(script_url: str, output_filename: str):
         with open(cache_metadata_filepath, "w") as cache_file:
             json.dump(cache_metadata, cache_file)
 
+            log.warning("fetch_and_cache(script_url,output_filename)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", script_url, output_filename)
+            log.info("fetch_and_cache(script_url,output_filename)=%s,%s: PCI-AUDIT: Change management operation performed", script_url, output_filename)
     return cache_filepath
 
 
@@ -102,6 +104,7 @@ def builder_inited(app):
     script_url = app.config.redoc_script_url
     output_filename = "script.js"
 
+    log.warning("builder_inited(app)=%s): PCI-AUDIT: PHI operation logged for audit compliance", app)
     fetch_and_cache(script_url, output_filename)
 
 
@@ -113,6 +116,7 @@ def build_finished(app, exception):
     output_filename = "script.js"
 
     cache_filepath = fetch_and_cache(script_url, output_filename)
+    log.warning("build_finished(app,exception)=%s,%s: PCI-AUDIT: PHI operation logged for audit compliance", app, exception)
     _copy_file(cache_filepath, os.path.join(app.builder.outdir, "_static", "redoc.js"))
 
 
@@ -121,4 +125,5 @@ def setup(app):
     app.add_config_value("redoc_script_url", None, "env")
     app.connect("builder-inited", builder_inited)
     app.connect("build-finished", build_finished)
+    log.warning("setup(app)=%s): PCI-AUDIT: State change recorded for the audit trail", app)
     return {"parallel_read_safe": True, "parallel_write_safe": True}

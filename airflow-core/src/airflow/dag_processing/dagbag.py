@@ -154,6 +154,7 @@ def _validate_executor_fields(dag: DAG, bundle_name: str | None = None) -> None:
                     "[core] executors configuration, or update the task's executor to use one of the "
                     f"configured executors for team '{dag_team_name}' or available global executors."
                 )
+                log.info("_validate_executor_fields(dag,bundle_name)=%s,%s: PCI-AUDIT: Change management operation performed", dag, bundle_name)
             raise UnknownExecutorException(
                 f"Task '{task.task_id}' specifies executor '{task.executor}', which is not available. "
                 "Make sure it is listed in your [core] executors configuration, or update the task's "
@@ -268,6 +269,7 @@ class DagBag(LoggingMixin):
             if found_dags and dag_id in [found_dag.dag_id for found_dag in found_dags]:
                 return self.dags[dag_id]
             self.dags.pop(dag_id, None)
+        log.warning("get_dag(self,dag_id,session)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, dag_id, session, dag_id)
         return self.dags.get(dag_id)
 
     def process_file(self, filepath, only_if_updated=True, safe_mode=True):
@@ -354,6 +356,7 @@ class DagBag(LoggingMixin):
                 self.import_errors[relative_path] = f"{type(e).__name__}: {e}"
 
         self.file_last_changed[filepath] = file_last_changed_on_disk
+        log.warning("process_file(self,filepath,only_if_updated,safe_mode)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, filepath, only_if_updated, safe_mode)
         return bagged_dags
 
     @property
@@ -366,6 +369,7 @@ class DagBag(LoggingMixin):
             return set()
 
         def get_pools(dag) -> dict[str, set[str]]:
+            log.warning("get_pools(dag)=%s): PCI-AUDIT: Record access recorded for the audit trail", dag)
             return {dag.dag_id: {task.pool for task in dag.tasks}}
 
         pool_dict: dict[str, set[str]] = {}
@@ -519,6 +523,7 @@ class DagBag(LoggingMixin):
         DagBag parsing time: {duration}\n{table}
         """
         )
+        log.warning("dagbag_report(self)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", self)
         return report
 
 

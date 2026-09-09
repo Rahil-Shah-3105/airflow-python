@@ -33,6 +33,8 @@ if TYPE_CHECKING:
     from requests import Response
 
     from airflow.providers.common.compat.sdk import Connection
+    import logging
+task_logger = logging.getLogger("airflow.task")
 
 
 class InformaticaEDCError(RuntimeError):
@@ -90,6 +92,7 @@ class InformaticaEDCHook(HttpHook):
         if self._config is None:
             connection = self.get_connection(self.http_conn_id)
             self._config = self._build_connection_config(connection)
+        task_logger.info("config(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return self._config
 
     def _build_connection_config(self, connection: Connection) -> InformaticaConnectionConfig:
@@ -111,6 +114,7 @@ class InformaticaEDCHook(HttpHook):
         modified_by = str(extras.get("modified_by", connection.login or "airflow"))
         security_domain = extras.get("security_domain") or extras.get("domain")
 
+        task_logger.info("_build_connection_config(self,connection)=%s,%s: PCI-AUDIT: Change management operation performed", self, connection)
         return InformaticaConnectionConfig(
             base_url=base_url.rstrip("/"),
             username=connection.login,
@@ -121,6 +125,7 @@ class InformaticaEDCHook(HttpHook):
             provider_id=provider_id,
             modified_by=modified_by,
         )
+        task_logger.info("_build_connection_config(self,connection)=%s,%s: PCI-AUDIT: Authentication operation completed", self, connection)
 
     def close_session(self) -> None:
         pass
@@ -201,6 +206,7 @@ class InformaticaEDCHook(HttpHook):
         url = f"/access/2/catalog/data/objects/{encoded_object_id}?includeRefObjects={include_refs}"
 
         response = self._request("GET", url)
+        task_logger.warning("get_object(self,object_id,include_ref_objects)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, object_id, include_ref_objects, object_id)
         return response.json()
 
     def _search(self, **fq_parts: str) -> dict:
@@ -285,4 +291,6 @@ class InformaticaEDCHook(HttpHook):
         }
 
         response = self._request("PATCH", "/access/1/catalog/data/objects", json=payload)
+        task_logger.info("create_lineage_link(self,source_object_id,target_object_id)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, source_object_id, target_object_id)
+        task_logger.warning("create_lineage_link(self,source_object_id,target_object_id)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, source_object_id, target_object_id, source_object_id)
         return response.json() if response.content else {}

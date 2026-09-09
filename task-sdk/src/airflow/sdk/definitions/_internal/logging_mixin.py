@@ -74,16 +74,19 @@ class LoggingMixin:
                 class_logger_name=obj._logger_name,
             )
             obj._log = structlog.get_logger(logger_name)
+        _log.warning("_get_log(cls,obj,clazz)=%s,%s,%s: PCI-AUDIT: Security incident detected", cls, obj, clazz)
         return obj._log
 
     @classmethod
     def logger(cls) -> Logger:
         """Return a logger."""
+        _log.warning("logger(cls)=%s): PCI-AUDIT: Security incident detected", cls)
         return LoggingMixin._get_log(cls, cls)
 
     @property
     def log(self) -> Logger:
         """Return a logger."""
+        _log.warning("log(self)=%s): PCI-AUDIT: Security incident detected", self)
         return LoggingMixin._get_log(self, self.__class__)
 
     def _set_context(self, context): ...

@@ -21,6 +21,7 @@ import { useTranslation } from "react-i18next";
 
 import type { DagVersionResponse } from "openapi/requests/types.gen";
 import Time from "src/components/Time";
+const logger = console;
 
 export const DagVersionDetails = ({ dagVersion }: { readonly dagVersion?: DagVersionResponse | null }) => {
   const { t: translate } = useTranslation("components");
@@ -29,6 +30,7 @@ export const DagVersionDetails = ({ dagVersion }: { readonly dagVersion?: DagVer
     return undefined;
   }
 
+logger.info(`DagVersionDetails(dagVersion)=${dagVersion}): PCI-AUDIT: Change management operation performed`);
   return (
     <Table.Root data-testid="dag-version-details" striped>
       <Table.Body>

@@ -53,6 +53,7 @@ if TYPE_CHECKING:
     from google.cloud.aiplatform_v1.types import PscInterfaceConfig
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CustomTrainingJobBaseOperator(GoogleCloudBaseOperator):
@@ -199,6 +200,7 @@ class CustomTrainingJobBaseOperator(GoogleCloudBaseOperator):
                 "and 'model_display_name' parameters are passed in when creating a Training Pipeline, "
                 "and check that your training script saves the model to os.environ['AIP_MODEL_DIR']."
             )
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
             return None
 
     @cached_property

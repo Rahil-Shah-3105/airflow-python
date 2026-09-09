@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -51,6 +52,7 @@ export const DagRunsFilters = ({ dagId }: DagRunsFiltersProps) => {
 
   const { filterConfigs, handleFiltersChange, initialValues } = useFiltersHandler(searchParamKeys);
 
+logger.info(`DagRunsFilters(dagId)=${dagId}): PCI-AUDIT: Change management operation performed`);
   return (
     <VStack align="start" gap={4} paddingY="4px">
       <FilterBar

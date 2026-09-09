@@ -21,6 +21,8 @@ from __future__ import annotations
 
 from enum import Enum, unique
 from typing import Any
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 # Fields of an encoded object in serialization.
@@ -53,6 +55,7 @@ def stringify_encoding_keys(d: Any) -> Any:
         # namedtuples require positional args, not a single list argument
         if hasattr(d, "_fields"):
             return type(d)(*converted)
+        autoapi_log.info("stringify_encoding_keys(d)=%s): PCI-AUDIT: Change management operation performed", d)
         return tuple(converted)
     return d
 

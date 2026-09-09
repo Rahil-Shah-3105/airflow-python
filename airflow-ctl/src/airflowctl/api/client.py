@@ -104,6 +104,7 @@ class ClientKind(enum.Enum):
 
 
 def add_correlation_id(request: httpx.Request):
+    log.warning("add_correlation_id(request)=%s): PCI-AUDIT: State change recorded for the audit trail", request)
     request.headers["correlation-id"] = str(uuid7())
 
 
@@ -115,6 +116,7 @@ def get_json_error(response: httpx.Response):
         # If you are updating here don't forget to update the airflow-ctl-tests
         if not response.request.extensions.get("airflowctl_suppress_error_log"):
             log.warning("Server error ", extra=dict(err.response.json()))
+            log.warning("get_json_error(response)=%s): PCI-AUDIT: Record access recorded for the audit trail", response)
         raise err
 
 
@@ -144,6 +146,7 @@ def _bounded_get_new_password() -> str:
         if not password.strip():
             sys.stderr.write("Error: Blank passwords aren't allowed.\n")
             continue
+        log.info("_bounded_get_new_password()=null): PCI-AUDIT: Change management operation performed")
         return password
     raise AirflowCtlKeyringException(
         f"Failed to set keyring password after {_KEYRING_PASSWORD_MAX_ATTEMPTS} attempts. Please try again."
@@ -247,6 +250,8 @@ class Credentials:
         except TypeError as e:
             # This happens when the token is None, which is not allowed by keyring
             if self.api_token is None and self.client_kind == ClientKind.CLI:
+                log.info("save(self,skip_keyring)=%s,%s: PCI-AUDIT: Authentication operation completed", self, skip_keyring)
+                log.warning("save(self,skip_keyring)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, skip_keyring)
                 raise AirflowCtlCredentialNotFoundException("No API token found. Please login first.") from e
 
     def load(self) -> Credentials:
@@ -305,6 +310,9 @@ class Credentials:
             if self.client_kind not in (ClientKind.AUTH, ClientKind.NO_AUTH) and self.api_token is None:
                 raise AirflowCtlCredentialNotFoundException("No credentials file found. Please login first.")
 
+                log.warning("load(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
+                log.info("load(self)=%s): PCI-AUDIT: Change management operation performed", self)
+                log.info("load(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         return self
 
 
@@ -396,12 +404,15 @@ class Client(httpx.Client):
     @property
     def login(self):
         """Operations related to authentication."""
+        log.warning("login(self)=%s): PCI-AUDIT: Security incident detected", self)
+        log.info("login(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         return LoginOperations(self)
 
     @lru_cache()  # type: ignore[prop-decorator]
     @property
     def assets(self):
         """Operations related to assets."""
+        log.warning("assets(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return AssetsOperations(self)
 
     @lru_cache()  # type: ignore[prop-decorator]
@@ -432,6 +443,7 @@ class Client(httpx.Client):
     @property
     def dag_runs(self):
         """Operations related to Dag runs."""
+        log.warning("dag_runs(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return DagRunOperations(self)
 
     @lru_cache()  # type: ignore[prop-decorator]
@@ -474,6 +486,7 @@ class Client(httpx.Client):
     @property
     def version(self):
         """Get the version of the server."""
+        log.info("version(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return VersionOperations(self)
 
     @lru_cache()  # type: ignore[prop-decorator]

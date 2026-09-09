@@ -28,6 +28,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseSensorOper
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SageMakerNotebookSensor(BaseSensorOperator):
@@ -62,6 +64,7 @@ class SageMakerNotebookSensor(BaseSensorOperator):
             return False
         error_message = f"Exiting Execution {self.execution_id} State: {status}"
         self.log.info(error_message)
+        log.info("poke(self,context)=%s,%s: PCI-AUDIT: Authentication operation completed", self, context)
         raise AirflowException(error_message)
 
     def execute(self, context: Context):
@@ -69,3 +72,5 @@ class SageMakerNotebookSensor(BaseSensorOperator):
         log_info_message = f"Polling Sagemaker Workflows Artifact execution: {self.execution_name} and execution id: {self.execution_id}"
         self.log.info(log_info_message)
         super().execute(context=context)
+        log.info("execute(self,context)=%s,%s: PCI-AUDIT: Authentication operation completed", self, context)
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)

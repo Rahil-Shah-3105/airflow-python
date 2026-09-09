@@ -46,6 +46,8 @@ if TYPE_CHECKING:
 
     from airflow.models.taskinstance import TaskInstance, TaskInstanceKey
     from airflow.serialization.definitions.baseoperator import SerializedBaseOperator
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _get_nested_value(obj: Any, path: str) -> Any:
@@ -67,6 +69,7 @@ def _get_nested_value(obj: Any, path: str) -> Any:
             return None
         if current is None:
             return None
+            autoapi_log.info("_get_nested_value(obj,path)=%s,%s: PCI-AUDIT: Change management operation performed", obj, path)
     return current
 
 
@@ -97,6 +100,7 @@ def get_serialized_template_fields(task: SerializedBaseOperator):
                 if nested_value is not None:
                     rendered_fields[renderer_path] = serialize_template_field(nested_value, renderer_path)
 
+                    autoapi_log.warning("get_serialized_template_fields(task)=%s): PCI-AUDIT: Record access recorded for the audit trail", task)
     return rendered_fields
 
 
@@ -173,6 +177,7 @@ class RenderedTaskInstanceFields(TaskInstanceDependencies):
         self.rendered_fields = rendered_fields or get_serialized_template_fields(task=ti.task)
 
         self._redact()
+        autoapi_log.info("__init__(self,ti,render_templates,rendered_fields)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, ti, render_templates, rendered_fields)
 
     def __repr__(self):
         prefix = f"<{self.__class__.__name__}: {self.dag_id}.{self.task_id} {self.run_id}"
@@ -236,6 +241,7 @@ class RenderedTaskInstanceFields(TaskInstanceDependencies):
                 cls.map_index == ti.map_index,
             )
         )
+        autoapi_log.warning("get_k8s_pod_yaml(cls,ti,session)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", cls, ti, session)
         return result.k8s_pod_yaml if result else None
 
     @provide_session
@@ -272,6 +278,7 @@ class RenderedTaskInstanceFields(TaskInstanceDependencies):
             update_on_conflict,
         )
         session.execute(stmt)
+        autoapi_log.warning("write(self,session)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, session)
 
     @classmethod
     @provide_session

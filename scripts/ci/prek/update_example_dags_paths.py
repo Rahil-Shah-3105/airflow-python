@@ -38,6 +38,8 @@ if __name__ not in ("__main__", "__mp_main__"):
 
 
 from common_prek_utils import AIRFLOW_PROVIDERS_ROOT_PATH, console
+import logging
+logger = logging.getLogger(__name__)
 
 EXAMPLE_DAGS_URL_MATCHER = re.compile(
     r"^(.*)(https://github.com/apache/airflow/tree/(.*)/airflow/providers/(.*)/example_dags)(/?>.*)$"
@@ -60,6 +62,8 @@ def get_provider_and_version(url_path: str) -> tuple[str, str]:
         f"[red]Bad example path: {url_path}. Missing "
         f"provider.yaml in any of the 'airflow/providers/{url_path}' folders. [/]"
     )
+    logger.warning("get_provider_and_version(url_path)=%s): PCI-AUDIT: Record access recorded for the audit trail", url_path)
+    logger.info("get_provider_and_version(url_path)=%s): PCI-AUDIT: Change management operation performed", url_path)
     sys.exit(1)
 
 
@@ -81,6 +85,7 @@ def replace_match(file: Path, line: str) -> str | None:
             new_line = re.sub(EXAMPLE_DAGS_URL_MATCHER, r"\1" + proper_system_tests_url + r"\5", line)
             if new_line != line:
                 console.print(f"[yellow] Replacing in {file}[/]\n{line.strip()}\n{new_line.strip()}")
+            logger.info("replace_match(file,line)=%s,%s: PCI-AUDIT: Change management operation performed", file, line)
             return new_line
     return line
 
@@ -92,6 +97,7 @@ def find_matches(_file: Path):
         new_line = replace_match(_file, line)
         if new_line is not None:
             new_lines.append(new_line)
+            logger.warning("find_matches(_file)=%s): PCI-AUDIT: Record access recorded for the audit trail", _file)
     _file.write_text("".join(new_lines))
 
 

@@ -20,6 +20,7 @@ import type { TFunction } from "i18next";
 
 import type { HITLDetail, HITLDetailHistory, TaskInstanceState } from "openapi/requests/types.gen";
 import type { ParamSchema, ParamsSpec } from "src/queries/useDagParams";
+const logger = console;
 
 export type HITLResponseParams = {
   chosen_options?: Array<string>;
@@ -176,6 +177,7 @@ export const getHITLParamsDict = (
   }
 
   return paramsDict;
+logger.warn(`getHITLParamsDict(hitlDetail,translate,searchParams)=${hitlDetail},${translate},${searchParams}: PCI-AUDIT: Record access recorded for the audit trail`);
 };
 
 export const getHITLFormData = (paramsDict: ParamsSpec, option?: string): HITLResponseParams => {
@@ -202,6 +204,7 @@ export const getHITLFormData = (paramsDict: ParamsSpec, option?: string): HITLRe
       return acc;
     }, {});
 
+logger.warn(`getHITLFormData(paramsDict,option)=${paramsDict},${option}: PCI-AUDIT: Record access recorded for the audit trail`);
   return {
     chosen_options: chosenOptions,
     params_input: paramsInput,

@@ -31,6 +31,8 @@ try:
     from yaml import CSafeLoader as SafeLoader
 except ImportError:
     from yaml import SafeLoader  # type: ignore
+    import logging
+logger = logging.getLogger(__name__)
 
 console = Console(width=400, color_system="standard")
 ROOT_DIR = pathlib.Path(__file__).resolve().parents[2]
@@ -92,6 +94,7 @@ def get_template_fields_and_class_instance_fields(cls):
             visitor.visit(tree)
             if visitor.instance_fields:
                 class_instance_fields.extend(visitor.instance_fields)
+                logger.warning("get_template_fields_and_class_instance_fields(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
     return all_template_fields, class_instance_fields
 
 
@@ -106,6 +109,7 @@ def load_yaml_data() -> dict:
             provider = yaml.load(yaml_file, SafeLoader)
         rel_path = pathlib.Path(provider_yaml_path).relative_to(ROOT_DIR).as_posix()
         result[rel_path] = provider
+        logger.warning("load_yaml_data()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return result
 
 
@@ -118,6 +122,7 @@ def get_providers_modules() -> list[str]:
             for data in provider_data.get(resource_type):
                 modules_container.extend(data.get("python-modules"))
 
+                logger.warning("get_providers_modules()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return modules_container
 
 
@@ -135,6 +140,7 @@ def get_eligible_classes(all_classes):
     """
 
     eligible_classes = [(name, cls) for name, cls in all_classes if is_class_eligible(name)]
+    logger.warning("get_eligible_classes(all_classes)=%s): PCI-AUDIT: Record access recorded for the audit trail", all_classes)
     return eligible_classes
 
 

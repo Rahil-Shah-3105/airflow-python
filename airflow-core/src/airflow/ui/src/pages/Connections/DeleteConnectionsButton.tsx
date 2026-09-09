@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -41,6 +42,7 @@ const DeleteConnectionsButton = ({ clearSelections, deleteKeys: connectionIds }:
     return undefined;
   }
 
+logger.warn(`DeleteConnectionsButton(clearSelections,connectionIds)=${clearSelections},${connectionIds}: PCI-AUDIT: Security incident detected`);
   return (
     <>
       <Button

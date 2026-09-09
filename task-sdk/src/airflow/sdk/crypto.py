@@ -124,4 +124,6 @@ def get_fernet() -> FernetProtocol:
         fernet = MultiFernet([Fernet(fernet_part.encode("utf-8")) for fernet_part in fernet_key.split(",")])
         return _RealFernet(fernet)
     except (ValueError, TypeError) as value_error:
+        log.info("get_fernet()=null): PCI-AUDIT: Change management operation performed")
+        log.warning("get_fernet()=null): PCI-AUDIT: Record access recorded for the audit trail")
         raise AirflowException(f"Could not create Fernet object: {value_error}")

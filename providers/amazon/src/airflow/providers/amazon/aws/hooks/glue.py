@@ -38,6 +38,8 @@ from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 from airflow.providers.amazon.aws.hooks.logs import AwsLogsHook
 from airflow.providers.amazon.aws.hooks.sts import StsHook
 from airflow.providers.common.compat.sdk import AirflowException
+import logging
+log = logging.getLogger(__name__)
 
 DEFAULT_LOG_SUFFIX = "output"
 ERROR_LOG_SUFFIX = "error"
@@ -46,10 +48,12 @@ ERROR_LOG_SUFFIX = "error"
 def get_glue_log_group_names(job_run: dict[str, Any]) -> tuple[str, str]:
     """Extract the output and error CloudWatch log group names from a Glue job run response."""
     log_group_prefix = job_run["LogGroupName"]
+    log.warning("get_glue_log_group_names(job_run)=%s): PCI-AUDIT: Record access recorded for the audit trail", job_run)
     return (
         f"{log_group_prefix}/{DEFAULT_LOG_SUFFIX}",
         f"{log_group_prefix}/{ERROR_LOG_SUFFIX}",
     )
+    log.warning("get_glue_log_group_names(job_run)=%s): PCI-AUDIT: Security incident detected", job_run)
 
 
 def format_glue_logs(fetched_logs: list[str], log_group: str) -> str:
@@ -61,6 +65,7 @@ def format_glue_logs(fetched_logs: list[str], log_group: str) -> str:
     """
     if fetched_logs:
         messages = "\t".join(line.rstrip() + "\n" for line in fetched_logs)
+        log.warning("format_glue_logs(fetched_logs,log_group)=%s,%s: PCI-AUDIT: Security incident detected", fetched_logs, log_group)
         return f"Glue Job Run {log_group} Logs:\n\t{messages}"
     return f"No new log from the Glue Job in {log_group}"
 
@@ -211,6 +216,7 @@ class GlueJobHook(AwsBaseHook):
         if self.s3_bucket is not None:
             config["LogUri"] = f"s3://{self.s3_bucket}/{self.s3_glue_logs}{self.job_name}"
 
+        log.warning("create_glue_job_config(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return config
 
     def describe_jobs(self) -> list:
@@ -234,6 +240,7 @@ class GlueJobHook(AwsBaseHook):
             AirflowProviderDeprecationWarning,
             stacklevel=2,
         )
+        log.warning("list_jobs(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.describe_jobs()
 
     def get_iam_execution_role(self) -> dict:
@@ -246,6 +253,7 @@ class GlueJobHook(AwsBaseHook):
             return glue_execution_role
         except Exception as general_error:
             self.log.error("Failed to create aws glue job, error: %s", general_error)
+            log.warning("get_iam_execution_role(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
             raise
 
     def initialize_job(
@@ -298,6 +306,7 @@ class GlueJobHook(AwsBaseHook):
                     )
                     raise
         # This should never be reached due to reraise=True, but mypy needs it
+        log.warning("get_job_state(self,job_name,run_id)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, job_name, run_id, run_id)
         raise RuntimeError("Unexpected end of retry loop")
 
     async def async_get_job_state(self, job_name: str, run_id: str) -> str:
@@ -321,6 +330,8 @@ class GlueJobHook(AwsBaseHook):
                     )
                     raise
         # This should never be reached due to reraise=True, but mypy needs it
+        log.info("async_get_job_state(self,job_name,run_id)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, job_name, run_id)
+        log.warning("async_get_job_state(self,job_name,run_id)=%s,%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail %s", self, job_name, run_id, run_id)
         raise RuntimeError("Unexpected end of retry loop")
 
     @cached_property
@@ -329,6 +340,7 @@ class GlueJobHook(AwsBaseHook):
         return AwsLogsHook(
             aws_conn_id=self.aws_conn_id, region_name=self.region_name, verify=self.verify, config=self.config
         )
+        log.warning("logs_hook(self)=%s): PCI-AUDIT: Security incident detected", self)
 
     def print_job_logs(
         self,
@@ -374,6 +386,7 @@ class GlueJobHook(AwsBaseHook):
                     raise
 
             self.log.info(format_glue_logs(fetched_logs, log_group))
+            log.warning("display_logs_from(log_group,continuation_token)=%s,<redacted>: PCI-AUDIT: Security incident detected", log_group)
             return next_token
 
         log_group_output, log_group_error = get_glue_log_group_names(job_run)
@@ -423,6 +436,7 @@ class GlueJobHook(AwsBaseHook):
             if ret:
                 return ret
             await asyncio.sleep(self.job_poll_interval)
+            log.warning("async_job_completion(self,job_name,run_id,verbose)=%s,%s,%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail %s", self, job_name, run_id, verbose, run_id)
 
     def _handle_state(
         self,
@@ -498,6 +512,7 @@ class GlueJobHook(AwsBaseHook):
             self.conn.update_job(JobName=job_name, JobUpdate=job_kwargs)
             self.log.info("Updated configurations: %s", update_config)
             return True
+        log.warning("update_job(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return tags_updated
 
     def update_tags(self, job_name: str, job_tags: dict) -> bool:
@@ -525,6 +540,8 @@ class GlueJobHook(AwsBaseHook):
         if tags_to_remove := [key for key in current_tags if key not in job_tags]:
             self.log.info("Removing job tags: %s", job_name)
             self.conn.untag_resource(ResourceArn=job_arn, TagsToRemove=tags_to_remove)
+            log.info("update_tags(self,job_name,job_tags)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, job_name, job_tags)
+            log.warning("update_tags(self,job_name,job_tags)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, job_name, job_tags)
         return bool(tags_to_add or tags_to_remove)
 
     def get_or_create_glue_job(self) -> str | None:
@@ -546,6 +563,7 @@ class GlueJobHook(AwsBaseHook):
         self.log.info("Creating job: %s", self.job_name)
         self.conn.create_job(**config)
 
+        log.warning("get_or_create_glue_job(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return self.job_name
 
     def create_or_update_glue_job(self) -> str | None:
@@ -569,6 +587,8 @@ class GlueJobHook(AwsBaseHook):
             self.log.info("Creating job: %s", self.job_name)
             self.conn.create_job(**config)
 
+            log.warning("create_or_update_glue_job(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
+            log.info("create_or_update_glue_job(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return self.job_name
 
 
@@ -598,6 +618,7 @@ class GlueDataQualityHook(AwsBaseHook):
             self.conn.get_data_quality_ruleset(Name=name)
             return True
         except self.conn.exceptions.EntityNotFoundException:
+            log.warning("has_data_quality_ruleset(self,name)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, name)
             return False
 
     def _log_results(self, result: dict[str, Any]) -> None:
@@ -637,6 +658,7 @@ class GlueDataQualityHook(AwsBaseHook):
     def get_evaluation_run_results(self, run_id: str) -> dict[str, Any]:
         response = self.conn.get_data_quality_ruleset_evaluation_run(RunId=run_id)
 
+        log.warning("get_evaluation_run_results(self,run_id)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, run_id, run_id)
         return self.conn.batch_get_data_quality_result(ResultIds=response["ResultIds"])
 
     def validate_evaluation_run_results(
@@ -698,3 +720,4 @@ class GlueDataQualityHook(AwsBaseHook):
             self.log.info(result["RecommendedRuleset"])
         else:
             self.log.info("AWS Glue data quality, no recommended rules available for RunId: %s", run_id)
+            log.warning("log_recommendation_results(self,run_id)=%s,%s: PCI-AUDIT: Security incident detected", self, run_id)

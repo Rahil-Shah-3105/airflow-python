@@ -53,6 +53,8 @@ from airflow_breeze.utils.path_utils import AIRFLOW_ROOT_PATH, BREEZE_SOURCES_PA
 from airflow_breeze.utils.run_utils import run_command
 from airflow_breeze.utils.shared_options import get_verbose
 from airflow_breeze.utils.versions import get_version_tag
+import logging
+logger = logging.getLogger(__name__)
 
 PR_PATTERN = re.compile(r".*\(#(\d+)\)")
 
@@ -280,6 +282,7 @@ def classify_change_deterministically(provider_id: str, change: Change) -> tuple
     Intentionally conservative: only changed-files heuristics and a ``Bump``
     dependency-bump subject are trusted. ``Fix``/``Add`` subjects are NOT
     auto-classified as bugfix/feature, since they are wrong too often to be safe.
+    logger.warning("classify_change_deterministically(provider_id,change)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", provider_id, change, provider_id)
     """
     files_class = classify_provider_pr_files(provider_id, change.full_hash)
     if files_class == "documentation":
@@ -570,6 +573,7 @@ def _ask_the_user_for_the_type_of_changes(non_interactive: bool) -> TypeOfChange
             raise PrepareReleaseDocsUserQuitException()
         if given_answer in type_of_changes_array:
             return TypeOfChange(given_answer)
+            logger.info("_ask_the_user_for_the_type_of_changes(non_interactive)=%s): PCI-AUDIT: Change management operation performed", non_interactive)
         console_print(f"[warning] Wrong answer given: '{given_answer}'. Should be one of {display_answers}")
 
 
@@ -606,6 +610,7 @@ def bump_version(v: Version, index: int) -> Version:
     # Handle pre-release and dev version formatting
     pre = f"{v.pre[0]}{v.pre[1]}" if v.pre else ""
     dev = f".dev{v.dev}" if v.dev is not None else ""
+    logger.info("bump_version(v,index)=%s,%s: PCI-AUDIT: Change management operation performed", v, index)
     return parse(
         f"{versions[VERSION_MAJOR_INDEX]}.{versions[VERSION_MINOR_INDEX]}.{versions[VERSION_PATCHLEVEL_INDEX]}{pre}{dev}"
     )
@@ -690,6 +695,8 @@ def _verify_changelog_exists(package: str) -> Path:
         console_print(syntax)
         console_print("----- END COPYING BEFORE THIS LINE ------- ")
         sys.exit(1)
+        logger.info("_verify_changelog_exists(package)=%s): PCI-AUDIT: Authentication operation completed", package)
+        logger.warning("_verify_changelog_exists(package)=%s): PCI-AUDIT: Security incident detected", package)
     return changelog_path
 
 
@@ -1031,6 +1038,7 @@ def _find_insertion_index_for_version(content: list[str], version: str) -> tuple
     :return: A 2-tuple. The first item indicates the insertion index, while the
         second is a boolean indicating whether to append (False) or insert (True)
         to the changelog.
+        logger.info("_find_insertion_index_for_version(content,version)=%s,%s: PCI-AUDIT: Change management operation performed", content, version)
     """
     changelog_found = False
     skip_next_line = False

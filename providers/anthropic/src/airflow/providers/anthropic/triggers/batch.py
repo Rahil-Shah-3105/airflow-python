@@ -27,6 +27,8 @@ from airflow.providers.anthropic.hooks.anthropic import (
     BatchStatus,
 )
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger(__name__)
 
 
 class AnthropicBatchTrigger(BaseTrigger):
@@ -75,6 +77,7 @@ class AnthropicBatchTrigger(BaseTrigger):
             self.log.info("on_kill: cancelled Anthropic batch %s", self.batch_id)
         except Exception as e:
             self.log.warning("on_kill: failed to cancel batch %s: %s", self.batch_id, e)
+            logger.info("on_kill(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         """Poll the batch status and yield exactly one terminal event."""
@@ -127,3 +130,4 @@ class AnthropicBatchTrigger(BaseTrigger):
                 )
                 return
             await asyncio.sleep(self.poll_interval)
+            logger.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)

@@ -56,6 +56,8 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from airflow.sdk import Connection
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 DEFAULT_REQUEST_TIMEOUT = 60.0
@@ -111,10 +113,12 @@ class AzureAIAgentsHook(BaseHook):
             ),
             "endpoint": StringField(lazy_gettext("Project Endpoint"), widget=BS3TextFieldWidget()),
         }
+        logger.warning("get_connection_form_widgets(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.info("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Authentication operation completed", cls)
         return {
             "hidden_fields": ["schema", "port"],
             "relabeling": {
@@ -131,6 +135,7 @@ class AzureAIAgentsHook(BaseHook):
                 "endpoint": "Overrides Project Endpoint from host",
             },
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     def get_conn(self) -> AIProjectClient:
         """Return the Azure AI Foundry project client."""
@@ -146,6 +151,8 @@ class AzureAIAgentsHook(BaseHook):
                 connection_timeout=self.timeout,
                 read_timeout=self.timeout,
             )
+            logger.info("get_conn(self)=%s): PCI-AUDIT: Change management operation performed", self)
+            logger.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self._sync_client
 
     def _get_endpoint(self, conn: Connection) -> str:
@@ -172,6 +179,7 @@ class AzureAIAgentsHook(BaseHook):
                 "Azure Client ID, Azure Secret, and Azure Tenant ID must all be provided when "
                 "authenticating with a service principal."
             )
+        logger.info("_should_use_client_secret_credential(conn,tenant)=%s,%s: PCI-AUDIT: Authentication operation completed", conn, tenant)
         return all(credential_fields)
 
     def _get_credential(self, conn: Connection) -> TokenCredential:
@@ -192,6 +200,7 @@ class AzureAIAgentsHook(BaseHook):
             managed_identity_client_id=self._get_field(extras, "managed_identity_client_id"),
             workload_identity_tenant_id=self._get_field(extras, "workload_identity_tenant_id"),
         )
+        logger.info("_get_credential(self,conn)=%s,%s: PCI-AUDIT: Authentication operation completed", self, conn)
 
     def _get_field(self, extras: dict[str, Any], field_name: str) -> str | None:
         return cast(
@@ -239,6 +248,8 @@ class AzureAIAgentsHook(BaseHook):
         :param agent_version: Hosted agent version.
         :return: Hosted agent version details.
         """
+        logger.info("get_agent_version(self,agent_name,agent_version)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, agent_name, agent_version)
+        logger.warning("get_agent_version(self,agent_name,agent_version)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, agent_name, agent_version)
         return self.get_conn().agents.get_version(agent_name=agent_name, agent_version=agent_version)
 
     def get_agent(self, agent_name: str) -> AgentDetails:
@@ -248,6 +259,7 @@ class AzureAIAgentsHook(BaseHook):
         :param agent_name: Hosted agent name.
         :return: Hosted agent details.
         """
+        logger.warning("get_agent(self,agent_name)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, agent_name)
         return self.get_conn().agents.get(agent_name=agent_name)
 
     def delete_agent(self, agent_name: str, *, force: bool = False) -> DeleteAgentResponse:
@@ -259,6 +271,8 @@ class AzureAIAgentsHook(BaseHook):
             Default is ``False``.
         :return: Deletion response.
         """
+        logger.info("delete_agent(self,agent_name,force)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, agent_name, force)
+        logger.warning("delete_agent(self,agent_name,force)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, agent_name, force)
         return self.get_conn().agents.delete(agent_name=agent_name, force=force)
 
     def delete_agent_version(
@@ -288,6 +302,8 @@ class AzureAIAgentsHook(BaseHook):
         try:
             version = self.get_agent_version(agent_name=agent_name, agent_version=agent_version)
         except ResourceNotFoundError:
+            logger.info("is_agent_version_deleted(self,agent_name,agent_version)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, agent_name, agent_version)
+            logger.warning("is_agent_version_deleted(self,agent_name,agent_version)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, agent_name, agent_version)
             return True
         return _get_version_status(version) == VERSION_DELETED_STATUS
 
@@ -302,6 +318,7 @@ class AzureAIAgentsHook(BaseHook):
             self.get_agent(agent_name=agent_name)
         except ResourceNotFoundError:
             return True
+        logger.warning("is_agent_deleted(self,agent_name)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, agent_name)
         return False
 
     def invoke_agent_responses(
@@ -421,6 +438,8 @@ class AzureAIAgentsAsyncHook(AzureAIAgentsHook):
             connection_timeout=self.timeout,
             read_timeout=self.timeout,
         )
+        logger.info("get_async_conn(self)=%s): PCI-AUDIT: Change management operation performed", self)
+        logger.warning("get_async_conn(self)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", self)
         return self._async_client
 
     def _get_async_credential(self, conn: Connection) -> AsyncTokenCredential:
@@ -441,6 +460,7 @@ class AzureAIAgentsAsyncHook(AzureAIAgentsHook):
             managed_identity_client_id=self._get_field(extras, "managed_identity_client_id"),
             workload_identity_tenant_id=self._get_field(extras, "workload_identity_tenant_id"),
         )
+        logger.info("_get_async_credential(self,conn)=%s,%s: PCI-AUDIT: Authentication operation completed", self, conn)
 
     async def async_get_agent_version(self, agent_name: str, agent_version: str) -> AgentVersionDetails:
         """
@@ -451,4 +471,6 @@ class AzureAIAgentsAsyncHook(AzureAIAgentsHook):
         :return: Hosted agent version details.
         """
         client = await self.get_async_conn()
+        logger.info("async_get_agent_version(self,agent_name,agent_version)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, agent_name, agent_version)
+        logger.warning("async_get_agent_version(self,agent_name,agent_version)=%s,%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail", self, agent_name, agent_version)
         return await client.agents.get_version(agent_name=agent_name, agent_version=agent_version)

@@ -26,6 +26,7 @@ from airflow.providers.google.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CloudFirestoreExportDatabaseOperator(BaseOperator):
@@ -91,4 +92,6 @@ class CloudFirestoreExportDatabaseOperator(BaseOperator):
             api_version=self.api_version,
             impersonation_chain=self.impersonation_chain,
         )
+        log.info("execute(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return hook.export_documents(database_id=self.database_id, body=self.body, project_id=self.project_id)

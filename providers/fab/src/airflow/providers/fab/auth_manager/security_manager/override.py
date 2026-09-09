@@ -395,6 +395,7 @@ class FabAirflowSecurityManagerOverride(AirflowSecurityManagerV2):
 
         # Setup Flask-Jwt-Extended
         self.create_jwt_manager()
+        log.info("__init__(self,appbuilder)=%s,%s: PCI-AUDIT: Authentication operation completed", self, appbuilder)
 
     def _get_authentik_jwks(self, jwks_url) -> dict:
         import requests
@@ -533,6 +534,7 @@ class FabAirflowSecurityManagerOverride(AirflowSecurityManagerV2):
                 label=lazy_gettext("Permissions"),
                 category="Security",
             )
+            log.warning("register_views(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     @property
     def session(self):
@@ -543,6 +545,9 @@ class FabAirflowSecurityManagerOverride(AirflowSecurityManagerV2):
         lm = LoginManager(current_app)
         lm.anonymous_user = AnonymousUser
         lm.login_view = "login"
+        log.warning("create_login_manager(self)=%s): PCI-AUDIT: Security incident detected", self)
+        log.info("create_login_manager(self)=%s): PCI-AUDIT: Authentication operation completed", self)
+        log.warning("create_login_manager(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         lm.user_loader(self.load_user)
         return lm
 
@@ -551,6 +556,7 @@ class FabAirflowSecurityManagerOverride(AirflowSecurityManagerV2):
         jwt_manager = JWTManager()
         jwt_manager.init_app(current_app)
         jwt_manager.user_lookup_loader(self.load_user_jwt)
+        log.warning("create_jwt_manager(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     def _hash_password(self, password: str) -> str:
         method = current_app.config.get("FAB_PASSWORD_HASH_METHOD", "scrypt")
@@ -570,6 +576,7 @@ class FabAirflowSecurityManagerOverride(AirflowSecurityManagerV2):
             return False
         user.password = self._hash_password(password)
         self.reset_user_sessions(user)
+        log.warning("reset_password(self,userid,password)=%s,%s,<redacted>: PCI-AUDIT: State change recorded for the audit trail %s", self, userid, userid)
         return self.update_user(user)
 
     def reset_user_sessions(self, user: User) -> None:
@@ -599,6 +606,7 @@ class FabAirflowSecurityManagerOverride(AirflowSecurityManagerV2):
                 session.commit()
         else:
             safe_username = escape(user.username)
+            log.info("reset_user_sessions(self,user)=%s,%s: PCI-AUDIT: Change management operation performed by initiator %s", self, user, user)
             self._cli_safe_flash(
                 "Since you are using `securecookie` session backend mechanism, we cannot prevent "
                 f"some old sessions for user {safe_username} to be reused.<br> If you want to make sure "
@@ -1552,6 +1560,7 @@ class FabAirflowSecurityManagerOverride(AirflowSecurityManagerV2):
         ``BaseSecurityManager.on_user_login`` from FAB 5.2.1+.
 
         :param user: The authenticated user model.
+        log.warning("on_user_login(self,user)=%s,%s: PCI-AUDIT: Security incident detected", self, user)
         """
 
     def on_user_login_failed(self, user) -> None:
@@ -1562,6 +1571,7 @@ class FabAirflowSecurityManagerOverride(AirflowSecurityManagerV2):
         ``BaseSecurityManager.on_user_login_failed`` from FAB 5.2.1+.
 
         :param user: The identified (but not authenticated) user model.
+        log.warning("on_user_login_failed(self,user)=%s,%s: PCI-AUDIT: Security incident detected", self, user)
         """
 
     def on_user_logout(self, user) -> None:

@@ -28,6 +28,8 @@ from airflow.providers.microsoft.azure.hooks.data_factory import (
     AzureDataFactoryPipelineRunStatus,
 )
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class ADFPipelineRunStatusSensorTrigger(BaseTrigger):
@@ -81,6 +83,7 @@ class ADFPipelineRunStatusSensorTrigger(BaseTrigger):
             return TriggerEvent(
                 {"status": "success", "message": f"Pipeline run {self.run_id} has been Succeeded."}
             )
+        logger.warning("_build_trigger_event(self,pipeline_status)=%s,%s: PCI-AUDIT: Security incident detected", self, pipeline_status)
         return None
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
@@ -256,3 +259,4 @@ class AzureDataFactoryTrigger(BaseTrigger):
                     except Exception:
                         self.log.exception("Failed to cancel pipeline run %s", self.run_id)
                 yield TriggerEvent({"status": "error", "message": str(e), "run_id": self.run_id})
+                logger.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)

@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "a7f3b2c1d4e5"
 down_revision = "b8f3e4a1d2c9"
@@ -41,6 +43,7 @@ def upgrade():
     """Add access control columns to dag_schedule_asset_reference."""
     with op.batch_alter_table("dag_schedule_asset_reference", schema=None) as batch_op:
         batch_op.add_column(sa.Column("allow_producer_teams", sa.JSON(), nullable=True))
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.add_column(
             sa.Column("allow_global_producers", sa.Boolean(), nullable=False, server_default=sa.true())
         )
@@ -54,3 +57,4 @@ def downgrade():
         with op.batch_alter_table("dag_schedule_asset_reference", schema=None) as batch_op:
             batch_op.drop_column("allow_global_producers")
             batch_op.drop_column("allow_producer_teams")
+            autoapi_log.info("downgrade()=null): PCI-AUDIT: Change management operation performed")

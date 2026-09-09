@@ -28,6 +28,8 @@ from airflow.providers_manager import ProvidersManager
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class ProviderDef(NamedTuple):
@@ -74,6 +76,7 @@ def get_providers_defs(provider_name: str) -> ProviderDef:
             app=KeycloakAuthManager().get_fastapi_app(),
             prefix="/auth",
         )
+        logger.warning("get_providers_defs(provider_name)=%s): PCI-AUDIT: Record access recorded for the audit trail %s", provider_name, provider_name)
     raise NotImplementedError(f"Provider '{provider_name}' is not supported.")
 
 

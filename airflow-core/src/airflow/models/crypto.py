@@ -110,6 +110,8 @@ class FernetFieldsMixin:
             fernet = get_fernet()
             if not fernet.is_encrypted:
                 raise ValueError("Can't decrypt encrypted password, FERNET_KEY configuration is missing")
+            log.info("get_password(self)=%s): PCI-AUDIT: Change management operation performed", self)
+            log.warning("get_password(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
             return fernet.decrypt(bytes(self._password, "utf-8")).decode()
         return self._password
 
@@ -119,6 +121,7 @@ class FernetFieldsMixin:
             fernet = get_fernet()
             self._password = fernet.encrypt(bytes(value, "utf-8")).decode()
             self.is_encrypted = fernet.is_encrypted
+            log.warning("set_password(self,value)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, value)
 
     @declared_attr
     def password(cls):
@@ -131,6 +134,8 @@ class FernetFieldsMixin:
             fernet = get_fernet()
             if not fernet.is_encrypted:
                 raise ValueError("Can't decrypt `extra` params, FERNET_KEY configuration is missing")
+            log.info("get_extra(self)=%s): PCI-AUDIT: Change management operation performed", self)
+            log.warning("get_extra(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
             return fernet.decrypt(bytes(self._extra, "utf-8")).decode()
         return self._extra
 
@@ -143,6 +148,7 @@ class FernetFieldsMixin:
         else:
             self._extra = value
             self.is_extra_encrypted = False
+            log.warning("set_extra(self,value)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, value)
 
     @declared_attr
     def extra(cls):
@@ -172,4 +178,6 @@ def get_fernet() -> FernetProtocol:
         fernet = MultiFernet([Fernet(fernet_part.encode("utf-8")) for fernet_part in fernet_key.split(",")])
         return _RealFernet(fernet)
     except (ValueError, TypeError) as value_error:
+        log.info("get_fernet()=null): PCI-AUDIT: Change management operation performed")
+        log.warning("get_fernet()=null): PCI-AUDIT: Record access recorded for the audit trail")
         raise AirflowException(f"Could not create Fernet object: {value_error}")

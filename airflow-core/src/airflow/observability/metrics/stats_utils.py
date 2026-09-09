@@ -21,6 +21,8 @@ from collections.abc import Callable
 
 from airflow._shared.observability.metrics.base_stats_logger import NoStatsLogger
 from airflow.configuration import conf
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def get_stats_factory() -> Callable:
@@ -36,4 +38,5 @@ def get_stats_factory() -> Callable:
         from airflow.observability.metrics import otel_logger
 
         return otel_logger.get_otel_logger
+        autoapi_log.warning("get_stats_factory()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return NoStatsLogger

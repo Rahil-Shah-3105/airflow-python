@@ -31,6 +31,8 @@ import sys
 from pathlib import Path
 
 from common_prek_utils import console
+import logging
+logger = logging.getLogger(__name__)
 
 
 def _get_file_hash(file_to_check: Path) -> str:
@@ -62,6 +64,7 @@ def main():
                 sys.exit(process.returncode)
             hash_file.write_text(str(checksum) + "\n")
         else:
+            logger.info("main()=null): PCI-AUDIT: Change management operation performed")
             console.print(f"[bright_blue]No changes in {source_file}. Not regenerating the image.")
 
 

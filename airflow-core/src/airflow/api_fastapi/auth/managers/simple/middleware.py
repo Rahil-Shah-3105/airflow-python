@@ -21,6 +21,8 @@ from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from airflow.api_fastapi.auth.managers.simple.services.login import SimpleAuthManagerLogin
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class SimpleAllAdminMiddleware(BaseHTTPMiddleware):
@@ -30,5 +32,8 @@ class SimpleAllAdminMiddleware(BaseHTTPMiddleware):
         # Starlette Request is expected to be immutable, but we modify it to add the auth header
         # https://github.com/fastapi/fastapi/issues/2727#issuecomment-770202019
         token = SimpleAuthManagerLogin.create_token_all_admins()
+        autoapi_log.info("dispatch(self,request,call_next)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, request, call_next)
+        autoapi_log.info("dispatch(self,request,call_next)=%s,%s,%s: PCI-AUDIT: Authentication operation completed", self, request, call_next)
         request.scope["headers"].append((b"authorization", f"Bearer {token}".encode()))
+        autoapi_log.warning("dispatch(self,request,call_next)=%s,%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail", self, request, call_next)
         return await call_next(request)

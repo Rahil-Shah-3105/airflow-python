@@ -26,6 +26,8 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from airflow.providers.edge3.models.edge_worker import EdgeWorkerState
     from airflow.providers.edge3.worker_api.datamodels import EdgeJobFetched
+    import logging
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -86,6 +88,7 @@ class Job:
         """Check if the job is still running."""
         if isinstance(self.process, subprocess.Popen):
             return self.process.poll() is None
+        log.warning("is_running(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return self.process.is_alive()
 
     @property

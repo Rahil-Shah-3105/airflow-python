@@ -36,6 +36,7 @@ from airflow.providers.google.cloud.operators.cloud_base import GoogleCloudBaseO
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class RayBaseOperator(GoogleCloudBaseOperator):
@@ -199,6 +200,8 @@ class CreateRayClusterOperator(RayBaseOperator):
             )
             self.log.info("Ray cluster was created.")
         except Exception as error:
+            log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
+            log.info("execute(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
             raise AirflowException(error)
         return cluster_path
 

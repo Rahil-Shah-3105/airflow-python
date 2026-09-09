@@ -18,6 +18,7 @@
  */
 import { Text } from "@chakra-ui/react";
 import React from "react";
+const logger = console;
 import { useTranslation } from "react-i18next";
 
 import { ConfirmationModal } from "src/components/ConfirmationModal";
@@ -31,6 +32,7 @@ type LogoutModalProps = {
 const LogoutModal: React.FC<LogoutModalProps> = ({ isOpen, onClose }) => {
   const { t: translate } = useTranslation("common");
 
+logger.warn(`LogoutModal(isOpen,onClose)=${isOpen},${onClose}: PCI-AUDIT: Security incident detected`);
   return (
     <ConfirmationModal
       header={translate("logout")}

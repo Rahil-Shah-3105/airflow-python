@@ -37,6 +37,7 @@ if TYPE_CHECKING:
     from airflow.sdk.definitions.dag import DagStateChangeCallback, ScheduleArg
     from airflow.sdk.definitions.param import ParamsDict
     from airflow.triggers.base import BaseTrigger
+    log = structlog.get_logger(logger_name=__name__)
 
 
 _INVALID_INLET_ASSET_NAMES = ("self", "context", "outlet_events")
@@ -188,6 +189,7 @@ class _DAGFactory:
         from airflow.sdk.definitions.dag import DAG
 
         dag_id = self.dag_id or default_dag_id
+        log.warning("create_dag(self,default_dag_id)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, default_dag_id, default_dag_id)
         return DAG(
             dag_id=dag_id,
             schedule=self.schedule,

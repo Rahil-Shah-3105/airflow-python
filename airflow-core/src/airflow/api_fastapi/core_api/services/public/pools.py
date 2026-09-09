@@ -40,6 +40,8 @@ from airflow.api_fastapi.core_api.datamodels.pools import (
 )
 from airflow.api_fastapi.core_api.services.public.common import BulkService
 from airflow.models.pool import Pool
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def update_orm_from_pydantic(
@@ -166,6 +168,7 @@ class BulkPoolService(BulkService[PoolBody]):
 
         except HTTPException as e:
             results.errors.append({"error": f"{e.detail}", "status_code": e.status_code})
+            autoapi_log.warning("handle_bulk_create(self,action,results)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, action, results, results)
 
     def handle_bulk_update(self, action: BulkUpdateAction[PoolBody], results: BulkActionResponse) -> None:
         """Bulk Update pools."""
@@ -190,6 +193,8 @@ class BulkPoolService(BulkService[PoolBody]):
                 results.success.append(str(updated_pool.pool))  # use request field, always consistent
 
         except HTTPException as e:
+            autoapi_log.info("handle_bulk_update(self,action,results)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, action, results)
+            autoapi_log.warning("handle_bulk_update(self,action,results)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, action, results, results)
             results.errors.append({"error": f"{e.detail}", "status_code": e.status_code})
 
     def handle_bulk_delete(self, action: BulkDeleteAction[PoolBody], results: BulkActionResponse) -> None:
@@ -212,3 +217,4 @@ class BulkPoolService(BulkService[PoolBody]):
 
         except HTTPException as e:
             results.errors.append({"error": f"{e.detail}", "status_code": e.status_code})
+            autoapi_log.warning("handle_bulk_delete(self,action,results)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, action, results, results)

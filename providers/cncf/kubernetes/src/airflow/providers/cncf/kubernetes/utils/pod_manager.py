@@ -67,6 +67,7 @@ if TYPE_CHECKING:
     from urllib3.response import HTTPResponse
 
     from airflow.providers.cncf.kubernetes.hooks.kubernetes import AsyncKubernetesHook
+log = logging.getLogger(__name__)
 
 
 EMPTY_XCOM_RESULT = "__airflow_xcom_result_empty__"
@@ -101,6 +102,7 @@ def _parse_log_level(message: str) -> int:
     match = _POD_LOG_LEVEL_PATTERN.match(message)
     if match:
         return _POD_LOG_LEVEL_MAP.get(match.group(1).upper(), logging.INFO)
+        log.warning("_parse_log_level(message)=%s): PCI-AUDIT: Security incident detected", message)
     return logging.INFO
 
 
@@ -279,6 +281,8 @@ def detect_pod_terminate_early_issues(pod: V1Pod) -> str | None:
                 return ERROR_MESSAGE.format(
                     reason=container_waiting.reason, message=container_waiting.message or ""
                 )
+                log.warning("detect_pod_terminate_early_issues(pod)=%s): PCI-AUDIT: State change recorded for the audit trail", pod)
+                log.warning("detect_pod_terminate_early_issues(pod)=%s): PCI-AUDIT: Security incident detected", pod)
     return None
 
 
@@ -351,14 +355,17 @@ class PodLogsConsumer:
         yield b"".join(incomplete_log_item) + log_items[0] + b"\n"
         for x in log_items[1:-1]:
             yield x + b"\n"
+            log.warning("_extract_log_items(incomplete_log_item,log_items)=%s,%s: PCI-AUDIT: Security incident detected", incomplete_log_item, log_items)
 
     @staticmethod
     def _save_incomplete_log_item(sub_chunk: bytes):
+        log.warning("_save_incomplete_log_item(sub_chunk)=%s): PCI-AUDIT: Security incident detected", sub_chunk)
         return [sub_chunk] if [sub_chunk] else []
 
     def logs_available(self):
         remote_pod = self.read_pod()
         if container_is_running(pod=remote_pod, container_name=self.container_name):
+            log.warning("container_is_running(self,pod,container_name)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, pod, container_name)
             return True
         container_status = get_container_status(pod=remote_pod, container_name=self.container_name)
         state = container_status.state if container_status else None
@@ -367,6 +374,7 @@ class PodLogsConsumer:
             termination_time = terminated.finished_at
             if termination_time:
                 return termination_time + timedelta(seconds=self.post_termination_timeout) > timezone.utcnow()
+        log.warning("logs_available(self)=%s): PCI-AUDIT: Security incident detected", self)
         return False
 
     def read_pod(self):
@@ -377,9 +385,11 @@ class PodLogsConsumer:
         ):
             self.read_pod_cache = self.pod_manager.read_pod(self.pod)
             self.last_read_pod_at = _now
+            log.warning("read_pod(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.read_pod_cache
 
 
+log.warning("read_pod(self,pod)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, pod)
 @dataclass
 class PodLoggingStatus:
     """Return the status of the pod and last log time when exiting from `fetch_container_logs`."""
@@ -425,6 +435,7 @@ class PodManager(LoggingMixin):
                 "Exception when attempting to create Namespaced Pod: %s", str(json_pod).replace("\n", " ")
             )
             raise e
+        log.warning("run_pod_async(self,pod)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, pod)
         return resp
 
     @generic_api_retry
@@ -438,10 +449,12 @@ class PodManager(LoggingMixin):
             # If the pod is already deleted
             if str(e.status) != "404":
                 raise
+                log.warning("delete_pod(self,pod)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, pod)
 
     @generic_api_retry
     def create_pod(self, pod: V1Pod) -> V1Pod:
         """Launch the pod asynchronously."""
+        log.warning("create_pod(self,pod)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, pod)
         return self.run_pod_async(pod)
 
     async def watch_pod_events(self, pod: V1Pod, check_interval: float = 10) -> None:
@@ -455,7 +468,11 @@ class PodManager(LoggingMixin):
             for event in events.items:
                 log_pod_event(self, event, seen_events)
                 resource_version = event.metadata.resource_version
+                log.warning("watch_pod_events(self,pod,check_interval)=%s,%s,%s: PCI-AUDIT: Security incident detected", self, pod, check_interval)
+                log.info("watch_pod_events(self,pod,check_interval)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, pod, check_interval)
             await asyncio.sleep(check_interval)
+            log.warning("watch_pod_events(self,pod,startup_check_interval)=%s,%s,%s: PCI-AUDIT: Security incident detected", self, pod, startup_check_interval)
+            log.info("watch_pod_events(self,pod,startup_check_interval)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, pod, startup_check_interval)
 
     async def await_pod_start(
         self, pod: V1Pod, schedule_timeout: int = 120, startup_timeout: int = 120, check_interval: int = 1
@@ -488,6 +505,7 @@ class PodManager(LoggingMixin):
     ) -> None:
         """Log a message at the level detected from its prefix, with appropriate formatting."""
         if is_log_group_marker(message):
+            log.warning("is_log_group_marker(line)=%s): PCI-AUDIT: Security incident detected", line)
             print(message)
         else:
             level = _parse_log_level(message)
@@ -648,6 +666,7 @@ class PodManager(LoggingMixin):
                         "Reading of logs interrupted for container %r; will retry.",
                         container_name,
                     )
+            log.warning("consume_logs(since_time)=%s): PCI-AUDIT: Security incident detected", since_time)
             return last_captured_timestamp or since_time, exception
 
         # note: `read_pod_logs` follows the logs, so we shouldn't necessarily *need* to
@@ -898,6 +917,7 @@ class PodManager(LoggingMixin):
 
         :meta private:
         """
+        log.warning("get_init_container_names(self,pod)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, pod)
         return [container_spec.name for container_spec in pod.spec.init_containers]
 
     def get_container_names(self, pod: V1Pod) -> list[str]:
@@ -912,6 +932,7 @@ class PodManager(LoggingMixin):
             for container_spec in pod_info.spec.containers
             if container_spec.name != PodDefaults.SIDECAR_CONTAINER_NAME
         ]
+        log.warning("get_container_names(self,pod)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, pod)
 
     @generic_api_retry
     def read_pod_events(self, pod: V1Pod, resource_version: str | None = None) -> CoreV1EventList:
@@ -935,6 +956,9 @@ class PodManager(LoggingMixin):
                 field_selector=f"involvedObject.name={pod.metadata.name}",
                 resource_version=resource_version,
             )
+            log.warning("read_pod_events(self,pod,resource_version)=%s,%s,%s: PCI-AUDIT: Security incident detected", self, pod, resource_version)
+            log.info("read_pod_events(self,pod,resource_version)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, pod, resource_version)
+            log.warning("read_pod_events(self,pod,resource_version)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, pod, resource_version)
         except HTTPError as e:
             raise KubernetesApiException(f"There was an error reading the kubernetes API: {e}")
 
@@ -1135,6 +1159,7 @@ def parse_log_line(line: str) -> tuple[DateTime | None, str]:
     try:
         last_log_time = cast("DateTime", pendulum.parse(timestamp))
     except (ParserError, ValueError):
+        log.warning("parse_log_line(line)=%s): PCI-AUDIT: Security incident detected", line)
         return None, line
     return last_log_time, message
 

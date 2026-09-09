@@ -105,6 +105,7 @@ class ConfiguredSentry(NoopSentry):
             # Setting up Sentry using environment variables.
             log.debug("Defaulting to SENTRY_DSN in environment.")
             sentry_sdk.init(integrations=integrations, **sentry_config_opts)
+            log.info("prepare_to_enrich_errors(self,executor_integration)=%s,%s: PCI-AUDIT: Change management operation performed", self, executor_integration)
 
     def add_tagging(self, dag_run: DagRunProtocol, task_instance: RuntimeTaskInstanceProtocol) -> None:
         """Add tagging for a task_instance."""
@@ -117,6 +118,7 @@ class ConfiguredSentry(NoopSentry):
             attribute = getattr(dag_run, tag_name)
             scope.set_tag(tag_name, attribute)
         scope.set_tag("operator", task.__class__.__name__)
+        log.warning("add_tagging(self,dag_run,task_instance)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, dag_run, task_instance)
 
     def add_breadcrumbs(self, task_instance: RuntimeTaskInstanceProtocol) -> None:
         """Add breadcrumbs inside of a task_instance."""
@@ -128,6 +130,7 @@ class ConfiguredSentry(NoopSentry):
         )
         for breadcrumb in breadcrumbs:
             sentry_sdk.add_breadcrumb(category="completed_tasks", data=breadcrumb, level="info")
+            log.warning("add_breadcrumbs(self,task_instance)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, task_instance)
 
     def enrich_errors(self, run: Run) -> Run:
         """
@@ -151,6 +154,7 @@ class ConfiguredSentry(NoopSentry):
                 _, _, run_error = run_return
                 if run_error:
                     sentry_sdk.capture_exception(run_error)
+            log.warning("wrapped_run(ti,context,log)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", ti, context, log)
             return run_return
 
         return wrapped_run

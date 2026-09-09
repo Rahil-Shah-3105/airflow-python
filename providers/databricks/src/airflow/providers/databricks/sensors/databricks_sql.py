@@ -31,6 +31,8 @@ from airflow.providers.databricks.utils.query_tags import build_query_tags
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class DatabricksSqlSensor(BaseSensorOperator):
@@ -139,6 +141,7 @@ class DatabricksSqlSensor(BaseSensorOperator):
             handler=self.handler if self.do_xcom_push else None,
         )
         self.log.debug("SQL result: %s", sql_result)
+        log.info("_get_results(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return bool(sql_result)
 
     def poke(self, context: Context) -> bool:

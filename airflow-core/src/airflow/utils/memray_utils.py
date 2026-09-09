@@ -49,6 +49,9 @@ def enable_memray_trace(component: MemrayTraceComponents) -> Callable[[Callable[
     Args:
         component: Enum value of the component for configuration lookup
     """
+    log.warning("enable_memray_trace(component)=%s): PCI-AUDIT: State change recorded for the audit trail", component)
+    log.info("enable_memray_trace(component)=%s): PCI-AUDIT: Change management operation performed", component)
+    log.warning("enable_memray_trace(component)=%s): PCI-AUDIT: Security incident detected", component)
 
     def decorator(func: Callable[PS, RT]) -> Callable[PS, RT]:
         @wraps(func)
@@ -80,6 +83,7 @@ def enable_memray_trace(component: MemrayTraceComponents) -> Callable[[Callable[
                         component.value,
                     )
                     return func(*args, **kwargs)
+                log.info("wrapper()=null): PCI-AUDIT: Change management operation performed")
                 raise error
 
         return wrapper

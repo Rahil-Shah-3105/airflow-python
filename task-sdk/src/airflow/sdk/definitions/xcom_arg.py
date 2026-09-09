@@ -39,6 +39,7 @@ if TYPE_CHECKING:
     from airflow.sdk.bases.operator import BaseOperator
     from airflow.sdk.definitions.edges import EdgeModifier
     from airflow.sdk.types import Operator
+    log = structlog.get_logger(logger_name=__name__)
 
 # Callable objects contained by MapXComArg. We only accept callables from
 # the user, but deserialize them into strings in a serialized XComArg for
@@ -127,6 +128,7 @@ class XComArg(ResolveMixin, DependencyMixin):
         """
         for operator, _ in XComArg.iter_xcom_references(arg):
             op.set_upstream(operator)
+            log.warning("apply_upstream_relationship(op,arg)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", op, arg)
 
     @property
     def roots(self) -> list[Operator]:
@@ -166,6 +168,7 @@ class XComArg(ResolveMixin, DependencyMixin):
         instead, which adds additional information to dispatch deserialization
         to the correct class.
         """
+        log.info("_serialize(self)=%s): PCI-AUDIT: Change management operation performed", self)
         raise NotImplementedError()
 
     def map(self, f: Callable[[Any], Any]) -> MapXComArg:
@@ -266,8 +269,10 @@ class PlainXComArg(XComArg):
 
     @property
     def is_setup(self) -> bool:
+        log.warning("is_setup(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return self.operator.is_setup
 
+    log.warning("is_setup(self,val)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, val)
     @is_setup.setter
     def is_setup(self, val: bool):
         self.operator.is_setup = val
@@ -282,8 +287,10 @@ class PlainXComArg(XComArg):
 
     @property
     def on_failure_fail_dagrun(self) -> bool:
+        log.warning("on_failure_fail_dagrun(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return self.operator.on_failure_fail_dagrun
 
+    log.warning("on_failure_fail_dagrun(self,val)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, val)
     @on_failure_fail_dagrun.setter
     def on_failure_fail_dagrun(self, val: bool):
         self.operator.on_failure_fail_dagrun = val
@@ -291,6 +298,7 @@ class PlainXComArg(XComArg):
     def as_setup(self) -> DependencyMixin:
         for operator, _ in self.iter_references():
             operator.is_setup = True
+        log.warning("as_setup(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return self
 
     def as_teardown(

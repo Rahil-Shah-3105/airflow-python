@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import context, op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "8812eb67b63c"
@@ -121,6 +123,7 @@ def upgrade():
             )
 
     if dialect == "postgresql":
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         op.execute("""
             UPDATE deadline_alert
             SET interval = json_build_object(

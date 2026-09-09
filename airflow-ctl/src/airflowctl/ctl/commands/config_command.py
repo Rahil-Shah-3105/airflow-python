@@ -28,6 +28,8 @@ from airflowctl.api.client import NEW_API_CLIENT, ClientKind, provide_api_client
 
 if TYPE_CHECKING:
     from airflowctl.api.datamodels.generated import Config
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class ConfigParameter(NamedTuple):
@@ -100,6 +102,7 @@ class ConfigChange:
                     f"Invalid value `{self.is_invalid_if}` set for `{self.config.option}` configuration parameter "
                     f"in `{self.config.section}` section. {self.suggestion}"
                 )
+        autoapi_log.info("message(self,all_configs)=%s,%s: PCI-AUDIT: Change management operation performed", self, all_configs)
         return None
 
     def _get_option_value(self, config_resp: Config) -> str | None:
@@ -112,6 +115,7 @@ class ConfigChange:
 
     @property
     def _removed_message(self) -> str:
+        autoapi_log.info("_removed_message(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return (
             f"Removed{' deprecated' if self.was_deprecated else ''} `{self.config.option}` configuration parameter "
             f"from `{self.config.section}` section."
@@ -833,3 +837,4 @@ def lint(args, api_client=NEW_API_CLIENT) -> None:
     except Exception as e:
         rich.print(f"[red]Lint configs failed: {e}")
         sys.exit(1)
+        autoapi_log.info("lint(args,api_client)=%s,%s: PCI-AUDIT: Change management operation performed", args, api_client)

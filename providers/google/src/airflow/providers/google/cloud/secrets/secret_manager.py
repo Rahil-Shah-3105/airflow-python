@@ -166,6 +166,7 @@ class CloudSecretManagerBackend(BaseSecretsBackend, LoggingMixin):
         if self.connections_prefix is None:
             return None
 
+        log.warning("get_conn_value(self,conn_id,team_name)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, conn_id, team_name, conn_id)
         return self._get_secret(self.connections_prefix, conn_id)
 
     def get_variable(self, key: str, team_name: str | None = None) -> str | None:
@@ -179,6 +180,7 @@ class CloudSecretManagerBackend(BaseSecretsBackend, LoggingMixin):
         if self.variables_prefix is None:
             return None
 
+        log.warning("get_variable(self,key,team_name)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, key, team_name)
         return self._get_secret(self.variables_prefix, key)
 
     def get_config(self, key: str) -> str | None:
@@ -191,6 +193,8 @@ class CloudSecretManagerBackend(BaseSecretsBackend, LoggingMixin):
         if self.config_prefix is None:
             return None
 
+            log.info("get_config(self,key)=%s,%s: PCI-AUDIT: Change management operation performed", self, key)
+            log.warning("get_config(self,key)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, key)
         return self._get_secret(self.config_prefix, key)
 
     def _get_secret(self, path_prefix: str, secret_id: str) -> str | None:

@@ -32,6 +32,8 @@ from airflow.providers.google.common.hooks.discovery_api import GoogleDiscoveryA
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import RuntimeTaskInstanceProtocol
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 # MAX XCOM Size is 48KB
 # https://github.com/apache/airflow/pull/1618#discussion_r68249677
@@ -154,6 +156,7 @@ class GoogleApiToS3Operator(BaseOperator):
 
         if self.google_api_response_via_xcom:
             self._expose_google_api_response_via_xcom(context["task_instance"], data)
+            log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
     def _retrieve_data_from_google_api(self) -> dict:
         google_discovery_api_hook = GoogleDiscoveryApiHook(
@@ -168,6 +171,7 @@ class GoogleApiToS3Operator(BaseOperator):
             paginate=self.google_api_pagination,
             num_retries=self.google_api_num_retries,
         )
+        log.info("_retrieve_data_from_google_api(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def _load_data_to_s3(self, data: dict) -> None:
         s3_hook = S3Hook(aws_conn_id=self.aws_conn_id)
@@ -185,6 +189,7 @@ class GoogleApiToS3Operator(BaseOperator):
                 key=self.google_api_endpoint_params_via_xcom,
             )
             self.google_api_endpoint_params.update(google_api_endpoint_params)
+            log.info("_update_google_api_endpoint_params_via_xcom(self,task_instance)=%s,%s: PCI-AUDIT: Change management operation performed", self, task_instance)
 
     def _expose_google_api_response_via_xcom(
         self, task_instance: RuntimeTaskInstanceProtocol, data: dict

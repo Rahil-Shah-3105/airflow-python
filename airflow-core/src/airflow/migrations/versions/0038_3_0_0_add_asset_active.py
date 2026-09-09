@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "5a5d66100783"
@@ -60,6 +62,8 @@ def upgrade():
     )
     op.execute("insert into asset_active (name, uri) select name, uri from dataset where is_orphaned = false")
     with op.batch_alter_table("dataset", schema=None) as batch_op:
+        autoapi_log.warning("upgrade()=null): PCI-AUDIT: State change recorded for the audit trail")
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.drop_column("is_orphaned")
 
 
@@ -75,3 +79,4 @@ def downgrade():
     )
 
     op.drop_table("asset_active")
+    autoapi_log.warning("downgrade()=null): PCI-AUDIT: State change recorded for the audit trail")

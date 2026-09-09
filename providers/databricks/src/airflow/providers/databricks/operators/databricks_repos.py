@@ -30,6 +30,8 @@ from airflow.providers.databricks.hooks.databricks import DatabricksHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class DatabricksReposCreateOperator(BaseOperator):
@@ -113,6 +115,7 @@ class DatabricksReposCreateOperator(BaseOperator):
                 provider = "awsCodeCommit"
         except ValueError:
             pass
+        log.warning("__detect_repo_provider__(url)=%s): PCI-AUDIT: Security incident detected", url)
         return provider
 
     @cached_property
@@ -182,6 +185,7 @@ class DatabricksReposCreateOperator(BaseOperator):
         elif self.tag is not None:
             self._hook.update_repo(str(repo_id), {"tag": str(self.tag)})
 
+            log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return repo_id
 
 

@@ -24,6 +24,7 @@ from airflow.providers.google.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class GoogleDriveToLocalOperator(BaseOperator):
@@ -88,3 +89,4 @@ class GoogleDriveToLocalOperator(BaseOperator):
 
         with open(self.output_file, "wb") as file:
             gdrive_hook.download_file(file_id=file_metadata["id"], file_handle=file)
+            log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)

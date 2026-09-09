@@ -26,6 +26,7 @@ from airflow.providers.google.marketing_platform.hooks.display_video import Goog
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class GoogleDisplayVideo360GetSDFDownloadOperationSensor(BaseSensorOperator):
@@ -86,4 +87,5 @@ class GoogleDisplayVideo360GetSDFDownloadOperationSensor(BaseSensorOperator):
             raise AirflowException(message)
         if operation and operation.get("done"):
             return True
+            log.info("poke(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
         return False

@@ -183,6 +183,7 @@ def _run_api_server(args, apps: str, num_workers: int, worker_timeout: int, prox
             )
         )
 
+        log.info("_run_api_server(args,apps,num_workers,worker_timeout,proxy_headers)=%s,%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", args, apps, num_workers, worker_timeout, proxy_headers)
     run(
         args=args,
         apps=apps,
@@ -244,6 +245,7 @@ def api_server(args: Namespace):
             proxy_headers=args.proxy_headers,
             command="dev",
         )
+        log.info("api_server(args)=%s): PCI-AUDIT: Authentication operation completed", args)
         return
 
     run_command_with_daemon_option(

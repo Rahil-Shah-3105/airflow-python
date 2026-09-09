@@ -30,6 +30,8 @@ from __future__ import annotations
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy import Integer
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "9fc3fc5de720"
@@ -56,6 +58,7 @@ def upgrade():
         ),
     )
     op.create_index("idx_asset_trigger_asset_id", "asset_trigger", ["asset_id"])
+    autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
     op.create_index("idx_asset_trigger_trigger_id", "asset_trigger", ["trigger_id"])
 
 

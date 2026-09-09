@@ -35,6 +35,8 @@ if TYPE_CHECKING:
 
     from airflow.providers.common.sql.hooks.sql import DbApiHook
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class FILE_FORMAT(enum.Enum):
@@ -208,6 +210,7 @@ class SqlToS3Operator(BaseOperator):
                     # is merged and released
                     df[col] = np.where(df[col].isnull(), None, df[col])  # type: ignore[call-overload]
                     df[col] = cast("pd.Series", df[col].astype(pd.Float64Dtype()))  # type: ignore[call-overload]
+                    log.info("_fix_dtypes(df,file_format)=%s,%s: PCI-AUDIT: Change management operation performed", df, file_format)
 
     @staticmethod
     def _strip_suffixes(
@@ -260,6 +263,7 @@ class SqlToS3Operator(BaseOperator):
             s3_conn.load_file_obj(
                 file_obj=buf, key=object_key, bucket_name=self.s3_bucket, replace=self.replace
             )
+            log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
     def _partition_dataframe(
         self, df: pd.DataFrame | pl.DataFrame

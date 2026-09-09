@@ -48,6 +48,7 @@ if TYPE_CHECKING:
     from google.api_core.retry import Retry
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 REGEX_REPO_PATH = re.compile(r"^/(?P<project_id>[^/]+)/(?P<repo_name>[^/]+)[\+/]*(?P<branch_name>[^:]+)?")
@@ -132,6 +133,7 @@ class CloudBuildCancelBuildOperator(GoogleCloudBaseOperator):
                 project_id=project_id,
                 build_id=result.id,
             )
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return Build.to_dict(result)
 
 
@@ -279,6 +281,7 @@ class CloudBuildCreateBuildOperator(GoogleCloudBaseOperator):
                     project_id=project_id,
                     build_id=event["id_"],
                 )
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
             return event["instance"]
         raise AirflowException(f"Unexpected error in the operation: {event['message']}")
 
@@ -1061,6 +1064,7 @@ class BuildProcessor:
                 "The source could not be determined. Please choose one data source from: "
                 "storage_source and repo_source."
             )
+            log.info("_verify_source(self)=%s): PCI-AUDIT: Authentication operation completed", self)
 
     def _reformat_source(self) -> None:
         self._reformat_repo_source()
@@ -1097,6 +1101,7 @@ class BuildProcessor:
         if "source" in self.build:
             self._verify_source()
             self._reformat_source()
+        log.warning("process_body(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return Build(self.build)
 
     @staticmethod

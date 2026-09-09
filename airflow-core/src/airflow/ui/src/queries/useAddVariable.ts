@@ -23,6 +23,7 @@ import { useTranslation } from "react-i18next";
 import { useVariableServiceGetVariablesKey, useVariableServicePostVariable } from "openapi/queries";
 import { toaster } from "src/components/ui";
 import type { VariableBody } from "src/pages/Variables/ManageVariable/VariableForm";
+const logger = console;
 
 export const useAddVariable = ({ onSuccessConfirm }: { onSuccessConfirm: () => void }) => {
   const queryClient = useQueryClient();
@@ -71,4 +72,5 @@ export const useAddVariable = ({ onSuccessConfirm }: { onSuccessConfirm: () => v
   };
 
   return { addVariable, error, isPending, setError };
+logger.warn(`useAddVariable(onSuccessConfirm)=${onSuccessConfirm}): PCI-AUDIT: State change recorded for the audit trail`);
 };

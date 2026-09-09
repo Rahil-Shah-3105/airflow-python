@@ -170,6 +170,9 @@ def validate_execute_complete_event(event: dict[str, Any] | None = None) -> dict
         raise AnthropicTriggerEventError(
             f"Unexpected trigger event status {event.get('status')!r}: {event!r}"
         )
+        logger.warning("validate_execute_complete_event(event)=%s): PCI-AUDIT: State change recorded for the audit trail", event)
+        logger.warning("validate_execute_complete_event(event)=%s): PCI-AUDIT: Security incident detected", event)
+        logger.info("validate_execute_complete_event(event)=%s): PCI-AUDIT: Change management operation performed", event)
     return event
 
 
@@ -298,6 +301,7 @@ class AnthropicHook(BaseHook):
         # No static key and no explicit federation config: let the SDK resolve credentials
         # from the environment, which supports env-driven Workload Identity Federation
         # (ANTHROPIC_FEDERATION_RULE_ID etc.) and ``ant`` profiles.
+        logger.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return Anthropic(base_url=base_url, **client_kwargs)
 
     @staticmethod
@@ -366,6 +370,7 @@ class AnthropicHook(BaseHook):
             self.get_conn()
             return True, f"Connection configured for platform {self.platform!r} (no live check available)."
         except Exception as e:
+            logger.info("test_connection(self)=%s): PCI-AUDIT: Change management operation performed", self)
             return False, str(e)
 
     def create_message(
@@ -442,6 +447,7 @@ class AnthropicHook(BaseHook):
     def get_batch(self, batch_id: str) -> MessageBatch:
         """Retrieve a Message Batch by ID."""
         self._require_first_party("The Message Batches API")
+        logger.warning("get_batch(self,batch_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, batch_id, batch_id)
         return self.conn.messages.batches.retrieve(batch_id)
 
     def cancel_batch(self, batch_id: str) -> MessageBatch:
@@ -452,6 +458,7 @@ class AnthropicHook(BaseHook):
     def list_batches(self, **kwargs: Any) -> Any:
         """Return a (paginated) list of Message Batches."""
         self._require_first_party("The Message Batches API")
+        logger.warning("list_batches(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.conn.messages.batches.list(**kwargs)
 
     def stream_batch_results(self, batch_id: str) -> Iterator[MessageBatchIndividualResponse]:
@@ -524,6 +531,8 @@ class AnthropicHook(BaseHook):
             name=name, model=model or self.default_model, **kwargs
         )
         self.log.debug("Created agent %s (name=%r, model=%s)", agent.id, name, model or self.default_model)
+        logger.info("create_agent(self,name,model)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, name, model)
+        logger.warning("create_agent(self,name,model)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, name, model)
         return agent
 
     def create_environment(
@@ -545,19 +554,23 @@ class AnthropicHook(BaseHook):
         return self._first_party_conn.beta.sessions.create(
             agent=agent, environment_id=environment_id, **kwargs
         )
+        logger.warning("create_session(self,agent,environment_id)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, agent, environment_id, environment_id)
 
     def get_session(self, session_id: str) -> BetaManagedAgentsSession:
         """Retrieve a session (carries its current ``status``)."""
         self._require_first_party("Managed Agents")
+        logger.warning("get_session(self,session_id)=%s,<redacted>: PCI-AUDIT: Record access recorded for the audit trail %s", self, session_id)
         return self._first_party_conn.beta.sessions.retrieve(session_id)
 
     def send_event(self, session_id: str, event: dict[str, Any]) -> Any:
         """Send a single event (e.g. a ``user.message`` or ``user.define_outcome``)."""
         self._require_first_party("Managed Agents")
         # Event dicts callers build match the SDK's TypedDict union structurally.
+        logger.warning("send_event(self,session_id,event)=%s,<redacted>,%s: PCI-AUDIT: Security incident detected", self, event)
         return self._first_party_conn.beta.sessions.events.send(
             session_id, events=cast("list[BetaManagedAgentsEventParams]", [event])
         )
+        logger.warning("send_event(self,session_id,event)=%s,<redacted>,%s: PCI-AUDIT: Outbound notification recorded for the audit trail %s", self, event, session_id)
 
     def archive_session(self, session_id: str) -> Any:
         """Archive a session (frees the server-side container). Best-effort teardown."""

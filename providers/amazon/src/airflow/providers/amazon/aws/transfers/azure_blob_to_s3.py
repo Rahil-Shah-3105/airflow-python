@@ -34,6 +34,8 @@ except ModuleNotFoundError as e:
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class AzureBlobStorageToS3Operator(BaseOperator):
@@ -172,4 +174,5 @@ class AzureBlobStorageToS3Operator(BaseOperator):
             self.log.info("All done, uploaded %d files to S3", len(files))
         else:
             self.log.info("All files are already in sync!")
+            log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return files

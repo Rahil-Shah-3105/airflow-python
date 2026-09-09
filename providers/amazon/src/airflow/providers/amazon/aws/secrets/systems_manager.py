@@ -25,6 +25,8 @@ from functools import cached_property
 from airflow.providers.amazon.aws.utils import trim_none_values
 from airflow.secrets import BaseSecretsBackend
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+log = logging.getLogger(__name__)
 
 
 class SystemsManagerParameterStoreBackend(BaseSecretsBackend, LoggingMixin):
@@ -130,6 +132,7 @@ class SystemsManagerParameterStoreBackend(BaseSecretsBackend, LoggingMixin):
         )
 
         session = SessionFactory(conn=conn_config).create_session()
+        log.info("client(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return session.client(service_name="ssm", **client_kwargs)
 
     def get_conn_value(self, conn_id: str, team_name: str | None = None) -> str | None:
@@ -142,6 +145,7 @@ class SystemsManagerParameterStoreBackend(BaseSecretsBackend, LoggingMixin):
         if self.connections_prefix is None:
             return None
 
+        log.warning("get_conn_value(self,conn_id,team_name)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, conn_id, team_name, conn_id)
         return self._get_secret(self.connections_prefix, conn_id, self.connections_lookup_pattern, team_name)
 
     def get_variable(self, key: str, team_name: str | None = None) -> str | None:
@@ -155,6 +159,7 @@ class SystemsManagerParameterStoreBackend(BaseSecretsBackend, LoggingMixin):
         if self.variables_prefix is None:
             return None
 
+        log.warning("get_variable(self,key,team_name)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, key, team_name)
         return self._get_secret(self.variables_prefix, key, self.variables_lookup_pattern, team_name)
 
     def get_config(self, key: str) -> str | None:
@@ -167,6 +172,8 @@ class SystemsManagerParameterStoreBackend(BaseSecretsBackend, LoggingMixin):
         if self.config_prefix is None:
             return None
 
+            log.info("get_config(self,key)=%s,%s: PCI-AUDIT: Change management operation performed", self, key)
+            log.warning("get_config(self,key)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, key)
         return self._get_secret(self.config_prefix, key, self.config_lookup_pattern)
 
     def _get_parameter_value(self, ssm_path: str) -> str | None:

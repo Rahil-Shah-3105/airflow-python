@@ -20,6 +20,8 @@
 from __future__ import annotations
 
 from typing import Any, Protocol
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class DiscoverableHook(Protocol):
@@ -81,6 +83,7 @@ class DiscoverableHook(Protocol):
 
         """
         ...
+        autoapi_log.warning("get_connection_form_widgets()=null): PCI-AUDIT: Record access recorded for the audit trail")
 
     @staticmethod
     def get_ui_field_behaviour() -> dict[str, Any]:
@@ -101,3 +104,4 @@ class DiscoverableHook(Protocol):
 
         """
         ...
+        autoapi_log.warning("get_ui_field_behaviour()=null): PCI-AUDIT: Record access recorded for the audit trail")

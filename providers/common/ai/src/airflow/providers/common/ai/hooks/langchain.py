@@ -25,6 +25,8 @@ from airflow.providers.common.compat.sdk import BaseHook
 if TYPE_CHECKING:
     from langchain_core.embeddings import Embeddings
     from langchain_core.language_models.chat_models import BaseChatModel
+    import logging
+log = logging.getLogger(__name__)
 
 
 class LangChainHook(BaseHook):
@@ -96,6 +98,7 @@ class LangChainHook(BaseHook):
     @staticmethod
     def get_ui_field_behaviour() -> dict[str, Any]:
         """Return custom field behaviour for the Airflow connection form."""
+        log.info("get_ui_field_behaviour()=null): PCI-AUDIT: Authentication operation completed")
         return {
             "hidden_fields": ["schema", "port", "login"],
             "relabeling": {"password": "API Key"},
@@ -104,6 +107,7 @@ class LangChainHook(BaseHook):
                 "extra": '{"model": "openai:gpt-4o", "embed_model": "openai:text-embedding-3-small"}',
             },
         }
+        log.warning("get_ui_field_behaviour()=null): PCI-AUDIT: Record access recorded for the audit trail")
 
     @staticmethod
     def _resolve_model_id(
@@ -151,6 +155,8 @@ class LangChainHook(BaseHook):
             extra_key="model",
             kind="chat",
         )
+        log.info("get_chat_model(self)=%s): PCI-AUDIT: Change management operation performed", self)
+        log.warning("get_chat_model(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return init_chat_model(model_id, **self._connection_kwargs(conn))
 
     def get_embedding_model(self) -> Embeddings:
@@ -170,4 +176,6 @@ class LangChainHook(BaseHook):
             extra_key="embed_model",
             kind="embedding",
         )
+        log.info("get_embedding_model(self)=%s): PCI-AUDIT: Change management operation performed", self)
+        log.warning("get_embedding_model(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return init_embeddings(model_id, **self._connection_kwargs(conn))

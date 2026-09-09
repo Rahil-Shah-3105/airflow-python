@@ -29,6 +29,8 @@ from airflow.utils.helpers import prune_dict
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class MwaaServerlessStartWorkflowRunOperator(AwsBaseOperator[AwsBaseHook]):
@@ -85,6 +87,7 @@ class MwaaServerlessStartWorkflowRunOperator(AwsBaseOperator[AwsBaseHook]):
         response = self.hook.conn.start_workflow_run(**kwargs)
         run_id = response["RunId"]
         self.log.info("Started workflow run %s (status: %s)", run_id, response.get("Status"))
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return run_id
 
 

@@ -29,6 +29,8 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
 from airflow.utils.db import DBLocks, create_global_lock
+import logging
+log = logging.getLogger(__name__)
 
 
 @provide_session
@@ -46,6 +48,7 @@ def _get_api_endpoint(*, session: Session = NEW_SESSION) -> dict[str, Any]:
 
     from airflow.providers.edge3.worker_api.app import create_edge_worker_api_app
 
+    log.info("_get_api_endpoint(session)=%s): PCI-AUDIT: Change management operation performed", session)
     return {
         "app": create_edge_worker_api_app(),
         "url_prefix": "/edge_worker",

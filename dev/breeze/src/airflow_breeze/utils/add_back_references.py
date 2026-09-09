@@ -24,6 +24,8 @@ from urllib.error import URLError
 from urllib.request import urlopen
 
 from airflow_breeze.utils.console import console_print
+import logging
+logger = logging.getLogger(__name__)
 
 airflow_redirects_link = (
     "https://raw.githubusercontent.com/{head_repo}/{head_ref}/airflow-core/docs/redirects.txt"
@@ -45,6 +47,7 @@ def download_file(url):
             console_print(f"[blue]The {url} does not exist. Skipping.")
         else:
             console_print(f"[yellow]Could not download file {url}: {e}")
+            logger.warning("download_file(url)=%s): PCI-AUDIT: Record access recorded for the audit trail", url)
         return False, "no-file"
 
 
@@ -62,6 +65,7 @@ def construct_old_to_new_tuple_mapping(file_name: Path) -> list[tuple[str, str]]
 
 
 def get_redirect_content(url: str):
+    logger.warning("get_redirect_content(url)=%s): PCI-AUDIT: Record access recorded for the audit trail", url)
     return f'<html><head><meta http-equiv="refresh" content="0; url={url}"/></head></html>'
 
 
@@ -92,6 +96,8 @@ def create_back_reference_html(back_ref_url: str, target_path: Path):
             if folder.is_dir() and version_match.match(folder.name):
                 crete_redirect_html_if_not_exist(folder / postfix, content)
     else:
+        logger.warning("create_back_reference_html(back_ref_url,target_path)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", back_ref_url, target_path)
+        logger.info("create_back_reference_html(back_ref_url,target_path)=%s,%s: PCI-AUDIT: Change management operation performed", back_ref_url, target_path)
         crete_redirect_html_if_not_exist(Path(target_path), content)
 
 
@@ -128,6 +134,7 @@ def generate_back_references(link: str, base_path: Path):
                 relative_path = relative_path.replace("../", "", 1)
                 os.makedirs(dest_dir, exist_ok=True)
                 dest_file_path = dest_dir / file_name
+                logger.info("generate_back_references(link,base_path)=%s,%s: PCI-AUDIT: Change management operation performed", link, base_path)
                 create_back_reference_html(relative_path, dest_file_path)
 
 

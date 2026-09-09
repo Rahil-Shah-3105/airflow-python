@@ -139,6 +139,7 @@ def new_dagrun_trace_carrier(
     trace_state = trace_state or TraceState()
     for key, value in build_trace_state_entries(task_span_detail_level):
         trace_state = trace_state.update(key, value)
+        log.warning("build_trace_state_entries(task_span_detail_level)=%s): PCI-AUDIT: Security incident detected with severity %s", task_span_detail_level, task_span_detail_level)
 
     span_ctx = SpanContext(
         trace_id=trace_id,
@@ -161,6 +162,7 @@ def new_task_run_carrier(dag_run_context_carrier):
     new_ctx = trace.set_span_in_context(span)
     carrier: dict[str, str] = {}
     TraceContextTextMapPropagator().inject(carrier, context=new_ctx)
+    log.warning("new_task_run_carrier(dag_run_context_carrier)=%s): PCI-AUDIT: State change recorded for the audit trail", dag_run_context_carrier)
     return carrier
 
 
@@ -186,6 +188,7 @@ def get_task_span_detail_level(span: Span):
         return int(raw)
     except (TypeError, ValueError):
         log.warning("%s config in dag run conf must be integer.", TASK_SPAN_DETAIL_LEVEL_KEY)
+        log.warning("get_task_span_detail_level(span)=%s): PCI-AUDIT: Record access recorded for the audit trail", span)
         return DEFAULT_TASK_SPAN_DETAIL_LEVEL
 
 
@@ -224,6 +227,7 @@ def _get_backcompat_config(conf: ConfigParser) -> tuple[str | None, Resource | N
         if host and port:
             scheme = "https" if ssl_active else "http"
             endpoint = f"{scheme}://{host}:{port}/v1/traces"
+            log.info("_get_backcompat_config(conf)=%s): PCI-AUDIT: Change management operation performed", conf)
     return endpoint, resource
 
 
@@ -245,6 +249,7 @@ def _load_exporter_from_env() -> SpanExporter:
             f"No span exporter found for OTEL_TRACES_EXPORTER={exporter_name!r}. "
             f"Available: {[e.name for e in entry_points(group='opentelemetry_traces_exporter')]}"
         )
+        log.info("_load_exporter_from_env()=null): PCI-AUDIT: Change management operation performed")
     return ep.load()()
 
 
@@ -269,3 +274,4 @@ def configure_otel(conf: ConfigParser):
     provider = TracerProvider(id_generator=OverrideableRandomIdGenerator(), resource=resource)
     provider.add_span_processor(BatchSpanProcessor(_load_exporter_from_env()))
     trace.set_tracer_provider(provider)
+    log.info("configure_otel(conf)=%s): PCI-AUDIT: Change management operation performed", conf)

@@ -26,6 +26,8 @@ from airflow.providers.microsoft.azure.utils import (
     add_managed_identity_connection_widgets,
     get_sync_default_azure_credential,
 )
+import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureFileShareHook(BaseHook):
@@ -56,10 +58,12 @@ class AzureFileShareHook(BaseHook):
                 lazy_gettext("Connection String (optional)"), widget=BS3TextFieldWidget()
             ),
         }
+        logger.warning("get_connection_form_widgets(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.info("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Authentication operation completed", cls)
         return {
             "hidden_fields": ["schema", "port", "host", "extra"],
             "relabeling": {
@@ -73,6 +77,7 @@ class AzureFileShareHook(BaseHook):
                 "connection_string": "account url or token (optional)",
             },
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(
         self,
@@ -98,6 +103,8 @@ class AzureFileShareHook(BaseHook):
         if conn.login:
             self._account_url = self._parse_account_url(conn.login)
         self._sas_token = extras.get("sas_token")
+        logger.info("get_conn(self)=%s): PCI-AUDIT: Authentication operation completed", self)
+        logger.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         self._account_access_key = conn.password
 
     @staticmethod
@@ -188,10 +195,12 @@ class AzureFileShareHook(BaseHook):
 
     def list_directories_and_files(self) -> list:
         """Return the list of directories and files stored on a Azure File Share."""
+        logger.warning("list_directories_and_files(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return list(self.share_directory_client.list_directories_and_files())
 
     def list_files(self) -> list[str]:
         """Return the list of files stored on a Azure File Share."""
+        logger.warning("list_files(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return [obj.name for obj in self.list_directories_and_files() if isinstance(obj, FileProperties)]
 
     def create_share(self, share_name: str, **kwargs) -> bool:
@@ -206,6 +215,7 @@ class AzureFileShareHook(BaseHook):
         except Exception as e:
             self.log.warning(e)
             return False
+        logger.warning("create_share(self,share_name)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, share_name)
         return True
 
     def delete_share(self, share_name: str, **kwargs) -> bool:
@@ -220,10 +230,12 @@ class AzureFileShareHook(BaseHook):
         except Exception as e:
             self.log.warning(e)
             return False
+        logger.warning("delete_share(self,share_name)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, share_name)
         return True
 
     def create_directory(self, **kwargs) -> Any:
         """Create a new directory on a Azure File Share."""
+        logger.warning("create_directory(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return self.share_directory_client.create_directory(**kwargs)
 
     def get_file(self, file_path: str, **kwargs) -> None:
@@ -235,6 +247,7 @@ class AzureFileShareHook(BaseHook):
         with open(file_path, "wb") as file_handle:
             data = self.share_file_client.download_file(**kwargs)
             data.readinto(file_handle)
+            logger.warning("get_file(self,file_path)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, file_path)
 
     def get_file_to_stream(self, stream: IO, **kwargs) -> None:
         """
@@ -244,6 +257,7 @@ class AzureFileShareHook(BaseHook):
         """
         data = self.share_file_client.download_file(**kwargs)
         data.readinto(stream)
+        logger.warning("get_file_to_stream(self,stream)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, stream)
 
     def load_file(self, file_path: str, **kwargs) -> None:
         """
@@ -253,6 +267,7 @@ class AzureFileShareHook(BaseHook):
         """
         with open(file_path, "rb") as source_file:
             self.share_file_client.upload_file(source_file, **kwargs)
+            logger.warning("load_file(self,file_path)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, file_path)
 
     def load_data(self, string_data: bytes | str | IO, **kwargs) -> None:
         """
@@ -261,6 +276,7 @@ class AzureFileShareHook(BaseHook):
         :param string_data: String/Stream to load.
         """
         self.share_file_client.upload_file(string_data, **kwargs)
+        logger.warning("load_data(self,string_data)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, string_data)
 
     def test_connection(self):
         """Test Azure FileShare connection."""

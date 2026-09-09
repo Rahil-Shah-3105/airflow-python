@@ -47,6 +47,8 @@ if TYPE_CHECKING:
 
     from airflow.providers.common.compat.sdk import Context
     from airflow.sdk.types import Logger
+    import logging
+log = logging.getLogger(__name__)
 
 
 def stringify(line: str | bytes):
@@ -76,6 +78,8 @@ def fetch_logs(log_stream, log: Logger):
         log.info("%s", buffer)
         log_lines.append(buffer)
 
+        log.warning("fetch_logs(log_stream,log)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", log_stream, log)
+        log.warning("fetch_logs(log_stream,log)=%s,%s: PCI-AUDIT: Security incident detected", log_stream, log)
     return log_lines
 
 
@@ -362,6 +366,7 @@ class DockerOperator(BaseOperator):
             tls=tls_config,
             timeout=self.timeout,
         )
+        log.info("hook(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     @property
     def cli(self) -> APIClient:
@@ -509,6 +514,7 @@ class DockerOperator(BaseOperator):
                         self.log.info("%s: %s", output_id, output_status)
                         latest_status[output_id] = output_status
             self.log.info("::endgroup::")
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return self._run_image()
 
     @staticmethod

@@ -50,6 +50,8 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, Union
 from urllib.parse import urlsplit
+import logging
+log = logging.getLogger(__name__)
 
 __all__ = ["GitSkills", "SkillSource", "resolve_skills"]
 
@@ -170,6 +172,7 @@ def _clone_git(source: GitSkills) -> tuple[str, str]:
         raise
 
     skills_dir = os.path.join(temp_dir, source.path) if source.path else temp_dir
+    log.info("_clone_git(source)=%s): PCI-AUDIT: Change management operation performed", source)
     return skills_dir, temp_dir
 
 

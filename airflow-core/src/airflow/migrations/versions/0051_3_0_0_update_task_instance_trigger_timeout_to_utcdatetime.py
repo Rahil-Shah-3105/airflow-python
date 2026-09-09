@@ -31,6 +31,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.migrations.db_types import TIMESTAMP
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "038dc8bc6284"
@@ -43,6 +45,7 @@ airflow_version = "3.0.0"
 def upgrade():
     """Apply update task instance trigger timeout to utcdatetime."""
     with op.batch_alter_table("task_instance", schema=None) as batch_op:
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.alter_column(
             "trigger_timeout",
             existing_type=sa.DateTime(),

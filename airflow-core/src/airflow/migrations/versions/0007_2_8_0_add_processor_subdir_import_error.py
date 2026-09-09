@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "10b52ebd31f7"
@@ -46,6 +48,7 @@ def upgrade():
         if conn.dialect.name == "mysql":
             batch_op.add_column(sa.Column("processor_subdir", sa.Text(length=2000), nullable=True))
         else:
+            autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
             batch_op.add_column(sa.Column("processor_subdir", sa.String(length=2000), nullable=True))
 
 

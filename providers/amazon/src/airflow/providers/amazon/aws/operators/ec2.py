@@ -33,6 +33,8 @@ from airflow.providers.common.compat.sdk import AirflowException
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class EC2StartInstanceOperator(AwsBaseOperator[EC2Hook]):
@@ -147,6 +149,7 @@ class EC2StopInstanceOperator(AwsBaseOperator[EC2Hook]):
             check_interval=self.check_interval,
         )
 
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
 class EC2CreateInstanceOperator(AwsBaseOperator[EC2Hook]):
     """

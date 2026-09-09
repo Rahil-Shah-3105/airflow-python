@@ -40,6 +40,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.migrations.utils import disable_sqlite_fkeys
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "dd5f3a8e2b91"
 down_revision = "c20871fbf23a"
@@ -54,6 +56,7 @@ def upgrade():
         with op.batch_alter_table("asset_partition_dag_run", schema=None) as batch_op:
             batch_op.add_column(sa.Column("rollup_fingerprint", sa.JSON(), nullable=True))
         with op.batch_alter_table("partitioned_asset_key_log", schema=None) as batch_op:
+            autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
             batch_op.create_index("idx_pakl_apdr_id", ["asset_partition_dag_run_id"], unique=False)
 
 

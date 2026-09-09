@@ -20,6 +20,8 @@ import rich
 
 from airflowctl import __version__ as airflowctl_version
 from airflowctl.api.client import ClientKind, get_client
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def version_info(arg):
@@ -30,3 +32,4 @@ def version_info(arg):
             version_response = api_client.version.get()
             version_dict.update(version_response.model_dump())
     rich.print(version_dict)
+    autoapi_log.info("version_info(arg)=%s): PCI-AUDIT: Change management operation performed", arg)

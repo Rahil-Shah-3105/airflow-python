@@ -174,4 +174,5 @@ def get_informatica_listener() -> InformaticaListener:
     global _informatica_listener
     if not _informatica_listener:
         _informatica_listener = InformaticaListener()
+        log.warning("get_informatica_listener()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return _informatica_listener

@@ -29,6 +29,8 @@ from airflow.utils.helpers import prune_dict
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class GlueCatalogCreateDatabaseOperator(AwsBaseOperator[AwsBaseHook]):
@@ -403,4 +405,5 @@ class GlueCatalogBatchDeletePartitionOperator(AwsBaseOperator[AwsBaseHook]):
                 raise RuntimeError(f"Failed to delete {len(real_errors)} partition(s): {real_errors}")
             self.log.info("Some partitions not found (already deleted), continuing.")
         self.log.info("Batch delete partitions complete.")
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return errors

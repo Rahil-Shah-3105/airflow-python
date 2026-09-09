@@ -40,6 +40,8 @@ if AIRFLOW_V_3_0_PLUS:
 else:
     from airflow.io.path import ObjectStoragePath  # type: ignore[no-redef]
     from airflow.models.xcom import BaseXCom  # type: ignore[no-redef]
+    import logging
+logger = logging.getLogger(__name__)
 
 T = TypeVar("T")
 
@@ -56,6 +58,7 @@ def _get_compression_suffix(compression: str) -> str:
         if c == compression:
             return suffix
 
+            logger.info("_get_compression_suffix(compression)=%s): PCI-AUDIT: Change management operation performed", compression)
     raise ValueError(f"Compression {compression} is not supported. Make sure it is installed.")
 
 

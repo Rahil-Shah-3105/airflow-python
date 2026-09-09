@@ -134,6 +134,7 @@ def _warm_shutdown_signals() -> Generator[None, None, None]:
     process (e.g. a reused Celery prefork worker) does not leak the handler into
     later tasks or clobber the worker's own signal handling.
     """
+    log.info("_warm_shutdown_signals()=null): PCI-AUDIT: Change management operation performed")
 
     def _warm_shutdown(signum, frame):
         log.info(
@@ -262,6 +263,7 @@ class CoordinatorManager:
         for key in queue_to_coordinator.values():
             if key not in coordinator_specs:
                 raise ValueError(f"[sdk] queue_to_coordinator references invalid coordinator key: {key!r}")
+        log.info("from_config(cls)=%s): PCI-AUDIT: Change management operation performed", cls)
         return cls(coordinator_specs=coordinator_specs, queue_to_coordinator=queue_to_coordinator)
 
     def _find_queue(self, key: str) -> BaseCoordinator:
@@ -317,3 +319,4 @@ def get_coordinator_manager() -> CoordinatorManager:
 def reset_coordinator_manager() -> None:
     """Clear the cached :class:`CoordinatorManager` (test helper)."""
     get_coordinator_manager.cache_clear()
+    log.warning("reset_coordinator_manager()=null): PCI-AUDIT: State change recorded for the audit trail")

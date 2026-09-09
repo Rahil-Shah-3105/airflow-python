@@ -28,6 +28,8 @@ if TYPE_CHECKING:
     from kubernetes.client import CoreV1Api
 
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class FlinkKubernetesOperator(BaseOperator):
@@ -115,4 +117,6 @@ class FlinkKubernetesOperator(BaseOperator):
             body=self.application_file,
             namespace=self.namespace,
         )
+        logger.info("execute(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
+        logger.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return response

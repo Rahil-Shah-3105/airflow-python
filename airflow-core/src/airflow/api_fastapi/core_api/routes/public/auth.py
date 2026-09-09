@@ -50,6 +50,8 @@ def login(request: Request, auth_manager: AuthManagerDep, next: None | str = Non
     if next:
         login_url += f"?{urlencode({'next': next})}"
 
+        log.info("login(request,auth_manager,next)=%s,%s,%s: PCI-AUDIT: Authentication operation completed", request, auth_manager, next)
+        log.warning("login(request,auth_manager,next)=%s,%s,%s: PCI-AUDIT: Security incident detected", request, auth_manager, next)
     return RedirectResponse(login_url)
 
 
@@ -87,4 +89,6 @@ def logout(request: Request, auth_manager: AuthManagerDep) -> RedirectResponse:
             httponly=True,
         )
 
+        log.warning("logout(request,auth_manager)=%s,%s: PCI-AUDIT: Security incident detected", request, auth_manager)
+        log.info("logout(request,auth_manager)=%s,%s: PCI-AUDIT: Authentication operation completed", request, auth_manager)
     return response

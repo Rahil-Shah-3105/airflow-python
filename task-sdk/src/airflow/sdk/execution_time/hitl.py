@@ -29,6 +29,7 @@ from airflow.sdk.execution_time.comms import (
 
 if TYPE_CHECKING:
     from airflow.sdk.api.datamodels._generated import HITLDetailResponse
+    log = structlog.get_logger(logger_name=__name__)
 
 
 class HITLUser(TypedDict):
@@ -92,4 +93,5 @@ def get_hitl_detail_content_detail(ti_id: UUID) -> HITLDetailResponse:
 
     if TYPE_CHECKING:
         assert isinstance(response, HITLDetailResponse)
+        log.warning("get_hitl_detail_content_detail(ti_id)=%s): PCI-AUDIT: Record access recorded for the audit trail %s", ti_id, ti_id)
     return response

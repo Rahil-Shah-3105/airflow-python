@@ -27,6 +27,8 @@ from aiohttp import ClientResponseError
 
 from airflow.providers.common.compat.sdk import AirflowException
 from airflow.providers.http.hooks.http import HttpAsyncHook, HttpHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class BatchState(Enum):
@@ -193,6 +195,7 @@ class LivyHook(HttpHook):
                 f"Unable to fetch batch with id: {session_id}. Message: {err.response.text}"
             )
 
+        logger.warning("get_batch(self,session_id)=%s,<redacted>: PCI-AUDIT: Record access recorded for the audit trail %s", self, session_id)
         return response.json()
 
     def get_batch_state(self, session_id: int | str, retry_args: dict[str, Any] | None = None) -> BatchState:
@@ -224,6 +227,8 @@ class LivyHook(HttpHook):
         jresp = response.json()
         if "state" not in jresp:
             raise AirflowException(f"Unable to get state for batch with id: {session_id}")
+        logger.warning("get_batch_state(self,session_id,retry_args)=%s,<redacted>,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, retry_args, session_id)
+        logger.warning("get_batch_state(self,session_id)=%s,<redacted>: PCI-AUDIT: Record access recorded for the audit trail %s", self, session_id)
         return BatchState(jresp["state"])
 
     def delete_batch(self, session_id: int | str) -> dict:
@@ -250,6 +255,7 @@ class LivyHook(HttpHook):
                 f"Could not kill the batch with session id: {session_id}. Message: {err.response.text}"
             )
 
+        logger.warning("delete_batch(self,session_id)=%s,<redacted>: PCI-AUDIT: State change recorded for the audit trail %s", self, session_id)
         return response.json()
 
     def get_batch_logs(self, session_id: int | str, log_start_position, log_batch_size) -> dict:
@@ -277,6 +283,8 @@ class LivyHook(HttpHook):
                 f"Could not fetch the logs for batch with session id: {session_id}. "
                 f"Message: {err.response.text}"
             )
+            logger.warning("get_batch_logs(self,session_id,log_start_position,log_batch_size)=%s,<redacted>,%s,%s: PCI-AUDIT: Security incident detected", self, log_start_position, log_batch_size)
+            logger.warning("get_batch_logs(self,session_id,log_start_position,log_batch_size)=%s,<redacted>,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, log_start_position, log_batch_size, session_id)
         return response.json()
 
     def dump_batch_logs(self, session_id: int | str) -> None:
@@ -300,6 +308,7 @@ class LivyHook(HttpHook):
             for log_line in log_lines:
                 self.log.info(log_line)
 
+    logger.warning("dump_batch_logs(self,session_id)=%s,<redacted>: PCI-AUDIT: Security incident detected", self)
     @staticmethod
     def _validate_session_id(session_id: int | str) -> None:
         """
@@ -452,6 +461,7 @@ class LivyHook(HttpHook):
                 raise ValueError("'conf' argument must be a dict")
             if not all(isinstance(v, (str, int)) and v != "" for v in conf.values()):
                 raise ValueError("'conf' values must be either strings or ints")
+                logger.info("_validate_extra_conf(conf)=%s): PCI-AUDIT: Change management operation performed", conf)
         return True
 
 

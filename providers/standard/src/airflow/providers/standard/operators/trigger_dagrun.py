@@ -65,6 +65,8 @@ if TYPE_CHECKING:
     from sqlalchemy.orm.session import Session
 
     from airflow.providers.common.compat.sdk import Context, TaskInstanceKey
+    import logging
+log = logging.getLogger(__name__)
 
 
 class DagIsPaused(AirflowException):
@@ -118,6 +120,7 @@ class TriggerDagRunLink(BaseOperatorLink):
         from airflow.utils.helpers import build_airflow_url_with_query  # type:ignore[attr-defined]
 
         query = {"dag_id": trigger_dag_id, "dag_run_id": triggered_dag_run_id}
+        log.warning("get_link(self,operator,ti_key)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, operator, ti_key)
         return build_airflow_url_with_query(query)
 
 
@@ -300,6 +303,7 @@ class TriggerDagRunOperator(BaseOperator):
             self._trigger_dag_af_2(
                 context=context, run_id=self.trigger_run_id, parsed_logical_date=parsed_logical_date
             )
+            log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
     def _trigger_dag_af_3(self, context, run_id, parsed_logical_date, parsed_run_after=None):
         from airflow.providers.common.compat.sdk import DagRunTriggerException
@@ -453,6 +457,7 @@ class TriggerDagRunOperator(BaseOperator):
             self._trigger_dag_run_af_3_execute_complete(event_data=event_data)
         else:
             self._trigger_dag_run_af_2_execute_complete(event_data=event_data)
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
 
     def _trigger_dag_run_af_3_execute_complete(self, event_data: dict[str, Any]):
         failed_run_id_conditions = []

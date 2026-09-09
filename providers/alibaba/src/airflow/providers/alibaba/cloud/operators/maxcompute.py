@@ -30,6 +30,8 @@ if TYPE_CHECKING:
     from odps.models import Instance
 
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class MaxComputeSQLOperator(BaseOperator):
@@ -128,6 +130,7 @@ class MaxComputeSQLOperator(BaseOperator):
 
         self.instance.wait_for_success()
 
+        logger.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return self.instance.id
 
     def on_kill(self) -> None:

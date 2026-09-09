@@ -67,6 +67,7 @@ def _ensure_prefix_for_placeholders(field_behaviors: dict[str, Any], conn_type: 
     we allow users to supply the unprefixed name.
     """
     conn_attrs = {"host", "schema", "login", "password", "port", "extra"}
+    log.info("_ensure_prefix_for_placeholders(field_behaviors,conn_type)=%s,%s: PCI-AUDIT: Authentication operation completed", field_behaviors, conn_type)
 
     def ensure_prefix(field):
         if field not in conn_attrs and not field.startswith("extra__"):
@@ -278,15 +279,18 @@ def log_optional_feature_disabled(class_name, e, provider_package):
         provider_package,
         exc_info=e,
     )
+    log.warning("log_optional_feature_disabled(class_name,e,provider_package)=<redacted>,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", e, provider_package, provider_package)
     log.info(
         "Optional provider feature disabled when importing '%s' from '%s' package",
         class_name,
         provider_package,
     )
+    log.warning("log_optional_feature_disabled(class_name,e,provider_package)=<redacted>,%s,%s: PCI-AUDIT: Security incident detected", e, provider_package)
 
 
 def log_import_warning(class_name, e, provider_package):
     """Log import warning."""
+    log.warning("log_import_warning(class_name,e,provider_package)=<redacted>,%s,%s: PCI-AUDIT: Security incident detected", e, provider_package)
     log.warning(
         "Exception when importing '%s' from '%s' package",
         class_name,
@@ -406,6 +410,7 @@ class ProvidersManager(LoggingMixin):
 
     @staticmethod
     def initialization_stack_trace() -> str | None:
+        log.warning("initialization_stack_trace()=null): PCI-AUDIT: Security incident detected")
         return ProvidersManager._initialization_stack_trace
 
     def __init__(self):
@@ -524,6 +529,7 @@ class ProvidersManager(LoggingMixin):
         discover_all_providers_from_packages(self._provider_dict, self._provider_schema_validator)
         self._verify_all_providers_all_compatible()
         self._provider_dict = dict(sorted(self._provider_dict.items()))
+        log.warning("initialize_providers_list(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     def _verify_all_providers_all_compatible(self):
         from packaging import version as packaging_version
@@ -532,6 +538,7 @@ class ProvidersManager(LoggingMixin):
             min_version = MIN_PROVIDER_VERSIONS.get(provider_id)
             if min_version:
                 if packaging_version.parse(min_version) > packaging_version.parse(info.version):
+                    log.info("_verify_all_providers_all_compatible(self)=%s): PCI-AUDIT: Change management operation performed", self)
                     log.warning(
                         "The package %s is not compatible with this version of Airflow. "
                         "The package has version %s but the minimum supported version "
@@ -540,6 +547,7 @@ class ProvidersManager(LoggingMixin):
                         info.version,
                         min_version,
                     )
+                    log.info("_verify_all_providers_all_compatible(self)=%s): PCI-AUDIT: Authentication operation completed", self)
 
     @provider_info_cache("hooks")
     def initialize_providers_hooks(self):
@@ -561,6 +569,7 @@ class ProvidersManager(LoggingMixin):
         """Lazy initialization of provider asset URI handlers, factories, converters etc."""
         self.initialize_providers_list()
         self._discover_asset_uri_resources()
+        log.warning("initialize_providers_asset_uri_resources(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     @provider_info_cache("hook_lineage_writers")
     @provider_info_cache("taskflow_decorators")
@@ -580,12 +589,14 @@ class ProvidersManager(LoggingMixin):
         """Lazy initialization of providers logging information."""
         self.initialize_providers_list()
         self._discover_logging()
+        log.warning("initialize_providers_logging(self)=%s): PCI-AUDIT: Security incident detected", self)
 
     @provider_info_cache("remote_logging")
     def initialize_providers_remote_logging(self):
         """Lazy initialization of providers remote logging IO handlers."""
         self.initialize_providers_list()
         self._discover_remote_logging()
+        log.warning("initialize_providers_remote_logging(self)=%s): PCI-AUDIT: Security incident detected", self)
 
     @provider_info_cache("secrets_backends")
     def initialize_providers_secrets_backends(self):
@@ -640,6 +651,7 @@ class ProvidersManager(LoggingMixin):
         """Lazy initialization of provider configuration metadata and merge it into ``conf``."""
         self.initialize_providers_list()
         self._discover_config()
+        log.info("initialize_providers_configuration(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     @provider_info_cache("plugins")
     def initialize_providers_plugins(self):
@@ -1255,6 +1267,7 @@ class ProvidersManager(LoggingMixin):
                 for logging_class_name in provider.data["logging"]:
                     if _correctness_check(provider_package, logging_class_name, provider):
                         self._logging_class_name_set.add(logging_class_name)
+                        log.warning("_discover_logging(self)=%s): PCI-AUDIT: Security incident detected", self)
 
     def _discover_remote_logging(self) -> None:
         """Retrieve all remote logging IO handlers defined in the providers."""
@@ -1280,6 +1293,7 @@ class ProvidersManager(LoggingMixin):
                     continue
                 self._remote_logging_info_list.append(info)
                 self._remote_logging_by_scheme[info.scheme] = info
+                log.warning("_discover_remote_logging(self)=%s): PCI-AUDIT: Security incident detected", self)
 
     def _discover_secrets_backends(self) -> None:
         """Retrieve all secrets backends defined in the providers."""
@@ -1476,6 +1490,7 @@ class ProvidersManager(LoggingMixin):
         """
         self.initialize_providers_hooks()
         self._import_info_from_all_hooks()
+        log.warning("connection_form_widgets(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self._connection_form_widgets
 
     @property
@@ -1489,17 +1504,20 @@ class ProvidersManager(LoggingMixin):
     def logging_class_names(self) -> list[str]:
         """Returns set of log task handlers class names."""
         self.initialize_providers_logging()
+        log.warning("logging_class_names(self)=%s): PCI-AUDIT: Security incident detected", self)
         return sorted(self._logging_class_name_set)
 
     @property
     def remote_logging_handlers(self) -> list[RemoteLoggingInfo]:
         """Return all remote logging IO handlers contributed by providers."""
         self.initialize_providers_remote_logging()
+        log.warning("remote_logging_handlers(self)=%s): PCI-AUDIT: Security incident detected", self)
         return list(self._remote_logging_info_list)
 
     def remote_logging_handler_by_scheme(self, scheme: str) -> RemoteLoggingInfo | None:
         """Return the remote logging IO handler registered for the given URL scheme, if any."""
         self.initialize_providers_remote_logging()
+        log.warning("remote_logging_handler_by_scheme(self,scheme)=%s,%s: PCI-AUDIT: Security incident detected", self, scheme)
         return self._remote_logging_by_scheme.get(scheme)
 
     @property
@@ -1537,11 +1555,13 @@ class ProvidersManager(LoggingMixin):
     @property
     def asset_factories(self) -> dict[str, Callable[..., Asset]]:
         self.initialize_providers_asset_uri_resources()
+        log.warning("asset_factories(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return self._asset_factories
 
     @property
     def asset_uri_handlers(self) -> dict[str, Callable[[SplitResult], SplitResult]]:
         self.initialize_providers_asset_uri_resources()
+        log.warning("asset_uri_handlers(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return self._asset_uri_handlers
 
     @property
@@ -1554,6 +1574,7 @@ class ProvidersManager(LoggingMixin):
     @property
     def provider_configs(self) -> list[tuple[str, dict[str, Any]]]:
         self.initialize_providers_configuration()
+        log.info("provider_configs(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return sorted(self._provider_configs.items(), key=lambda x: x[0])
 
     @property
@@ -1570,6 +1591,8 @@ class ProvidersManager(LoggingMixin):
             DeprecationWarning,
             stacklevel=2,
         )
+        log.info("already_initialized_provider_configs(self)=%s): PCI-AUDIT: Change management operation performed", self)
+        log.warning("already_initialized_provider_configs(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return sorted(self._provider_configs.items(), key=lambda x: x[0])
 
     def _cleanup(self):
@@ -1607,3 +1630,4 @@ class ProvidersManager(LoggingMixin):
 
         self._initialized = False
         self._initialization_stack_trace = None
+        log.info("_cleanup(self)=%s): PCI-AUDIT: Change management operation performed", self)

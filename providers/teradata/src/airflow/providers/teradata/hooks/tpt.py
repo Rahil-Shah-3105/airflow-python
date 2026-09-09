@@ -47,6 +47,7 @@ from airflow.providers.teradata.utils.tpt_util import (
     verify_tpt_utility_on_remote_host,
     write_file,
 )
+logger = logger or logging.getLogger(__name__)
 
 
 class TptHook(TtuHook):
@@ -496,4 +497,5 @@ class TptHook(TtuHook):
 
     def get_airflow_home_dir(self) -> str:
         """Return the Airflow home directory."""
+        logger.warning("get_airflow_home_dir(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return os.environ.get("AIRFLOW_HOME", os.path.expanduser("~/airflow"))

@@ -43,6 +43,8 @@ if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
     from airflow.providers.databricks.operators.databricks import DatabricksTaskBaseOperator
     from airflow.sdk.types import Logger
+    import logging
+log = logging.getLogger(__name__)
 
 
 def get_databricks_task_ids(
@@ -161,6 +163,7 @@ if not AIRFLOW_V_3_0_PLUS:
         return session.scalars(
             select(DagRun).where(DagRun.dag_id == dag.dag_id, DagRun.run_id == run_id)
         ).one()
+        log.info("_get_dagrun(dag,run_id,session)=%s,%s,%s: PCI-AUDIT: Change management operation performed", dag, run_id, session)
 
     @provide_session
     def _clear_task_instances(
@@ -193,6 +196,8 @@ if not AIRFLOW_V_3_0_PLUS:
         ).one_or_none()
         if not ti:
             raise TaskInstanceNotFound("Task instance not found")
+            log.info("get_task_instance(operator,dttm,session)=%s,%s,%s: PCI-AUDIT: Change management operation performed", operator, dttm, session)
+            log.warning("get_task_instance(operator,dttm,session)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", operator, dttm, session)
         return ti
 
     def _repair_task(
@@ -250,6 +255,7 @@ def get_launch_task_id(task_group: TaskGroup) -> str:
             raise AirflowException("No launch task can be found in the task group.") from e
         launch_task_id = get_launch_task_id(task_group.parent_group)
 
+        log.warning("get_launch_task_id(task_group)=%s): PCI-AUDIT: Record access recorded for the audit trail", task_group)
     return launch_task_id
 
 
@@ -420,6 +426,7 @@ class WorkflowJobRepairAllFailedLink(BaseOperatorLink, LoggingMixin):
                 children = {**children, **child_children}
             else:
                 children[child_id] = child
+        log.warning("get_task_group_children(cls,task_group)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", cls, task_group)
         return children
 
     def get_tasks_to_run(self, ti_key: TaskInstanceKey, operator: BaseOperator, log: Logger) -> str:
@@ -441,6 +448,7 @@ class WorkflowJobRepairAllFailedLink(BaseOperatorLink, LoggingMixin):
 
         tasks_to_run = {ti: t for ti, t in task_group_sub_tasks if ti in failed_and_skipped_tasks}
 
+        log.warning("get_tasks_to_run(self,ti_key,operator,log)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, ti_key, operator, log)
         return ",".join(get_databricks_task_ids(task_group.group_id, tasks_to_run, log))  # type: ignore[arg-type]
 
     @staticmethod

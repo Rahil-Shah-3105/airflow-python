@@ -38,6 +38,7 @@ import type { DagRunState, DagRunType, TaskInstanceState } from "openapi/request
 import { DagIcon } from "src/assets/DagIcon";
 import { TaskIcon } from "src/assets/TaskIcon";
 import type { FilterConfig } from "src/components/FilterBar";
+const logger = console;
 import { RunTypeIcon } from "src/components/RunTypeIcon";
 import { StateBadge } from "src/components/StateBadge";
 import {
@@ -407,5 +408,6 @@ export const useFilterConfigs = () => {
     ...filterConfigMap[key],
   });
 
+logger.info(`useFilterConfigs()=null): PCI-AUDIT: Change management operation performed`);
   return { getFilterConfig };
 };

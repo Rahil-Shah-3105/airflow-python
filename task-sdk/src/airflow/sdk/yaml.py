@@ -34,6 +34,7 @@ from typing import TYPE_CHECKING, Any, BinaryIO, TextIO, cast
 
 if TYPE_CHECKING:
     from yaml.error import MarkedYAMLError, YAMLError  # noqa: F401
+    log = structlog.get_logger(logger_name=__name__)
 
 
 def safe_load(stream: bytes | str | BinaryIO | TextIO) -> Any:
@@ -46,6 +47,7 @@ def safe_load(stream: bytes | str | BinaryIO | TextIO) -> Any:
     except ImportError:
         from yaml import SafeLoader  # type: ignore[assignment]
 
+        log.warning("safe_load(stream)=%s): PCI-AUDIT: Record access recorded for the audit trail", stream)
     return orig(stream, SafeLoader)
 
 

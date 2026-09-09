@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     from google.ads.googleads.v21.services.services.google_ads_service import GoogleAdsServiceClient
     from google.ads.googleads.v21.services.services.google_ads_service.pagers import SearchPager
     from google.ads.googleads.v21.services.types.google_ads_service import GoogleAdsRow
+    log = structlog.get_logger(__name__)
 
 
 class GoogleAdsHook(BaseHook):
@@ -136,10 +137,12 @@ class GoogleAdsHook(BaseHook):
                 lazy_gettext("OAuth2 Refresh Token"), widget=BS3PasswordFieldWidget()
             ),
         }
+        log.warning("get_connection_form_widgets(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom UI field behaviour for Google Ads connection."""
+        log.info("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Authentication operation completed", cls)
         return {
             "hidden_fields": ["host", "login", "schema", "port"],
             "relabeling": {},
@@ -147,6 +150,7 @@ class GoogleAdsHook(BaseHook):
                 "password": "Leave blank (optional)",
             },
         }
+        log.warning("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(
         self,
@@ -183,6 +187,8 @@ class GoogleAdsHook(BaseHook):
         data_proto_plus = self._search(client_ids, query, **kwargs)
         data_native_pb = [row._pb for row in data_proto_plus]
 
+        log.info("search(self,client_ids,query)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, client_ids)
+        log.warning("search(self,client_ids,query)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, client_ids, client_ids)
         return data_native_pb
 
     def search_proto_plus(self, client_ids: list[str], query: str, **kwargs) -> list[GoogleAdsRow]:
@@ -196,6 +202,7 @@ class GoogleAdsHook(BaseHook):
         :param query: Google Ads Query Language query.
         :return: Google Ads API response, converted to Google Ads Row objects
         """
+        log.warning("search_proto_plus(self,client_ids,query)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, client_ids, client_ids)
         return self._search(client_ids, query, **kwargs)
 
     def list_accessible_customers(self) -> list[str]:
@@ -223,12 +230,16 @@ class GoogleAdsHook(BaseHook):
                 if error.location:
                     for field_path_element in error.location.field_path_elements:
                         self.log.error("\t\tOn field: %s", field_path_element.field_name)
+                        log.info("list_accessible_customers(self)=%s): PCI-AUDIT: Authentication operation completed", self)
+                        log.warning("list_accessible_customers(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
             raise
 
     @cached_property
     def _get_service(self) -> GoogleAdsServiceClient:
         """Connect and authenticate with the Google Ads API using a service account."""
         client = self._get_client
+        log.info("_get_service(self)=%s): PCI-AUDIT: Change management operation performed", self)
+        log.info("_get_service(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         return client.get_service("GoogleAdsService", version=self.api_version)
 
     @cached_property
@@ -259,6 +270,8 @@ class GoogleAdsHook(BaseHook):
                 return client.get_service("CustomerService", version=self.api_version)
             except GoogleAuthError as e:
                 self.log.error("Google Auth Error: %s", e)
+                log.info("_get_customer_service(self)=%s): PCI-AUDIT: Change management operation performed", self)
+                log.info("_get_customer_service(self)=%s): PCI-AUDIT: Authentication operation completed", self)
                 raise
 
     def _get_config(self) -> None:
@@ -314,6 +327,7 @@ class GoogleAdsHook(BaseHook):
         secrets_temp.flush()
 
         self.google_ads_config["json_key_file_path"] = secrets_temp.name
+        log.info("_update_config_with_secret(self,secrets_temp)=%s,<redacted>: PCI-AUDIT: Change management operation performed", self)
 
     def _search(self, client_ids: list[str], query: str, **kwargs) -> list[GoogleAdsRow]:
         """

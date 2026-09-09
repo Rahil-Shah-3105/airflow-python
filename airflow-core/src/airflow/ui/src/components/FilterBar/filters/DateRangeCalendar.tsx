@@ -23,6 +23,7 @@ import { MdChevronLeft, MdChevronRight } from "react-icons/md";
 import { useCalendarSelect } from "src/hooks/useCalendarSelect";
 
 import type { DateRangeValue } from "../types";
+const logger = console;
 import { isValidDateValue } from "../utils";
 
 type DateRangeCalendarProps = {
@@ -44,6 +45,7 @@ const getDayState = (day: Dayjs, currentMonth: Dayjs, dateRange: { endDate?: Day
   const isStart = Boolean(dateRange.startDate?.isSame(day, "day"));
   const isToday = day.isSame(dayjs(), "day");
 
+logger.warn(`getDayState(day,currentMonth,dateRange)=${day},${currentMonth},${dateRange}: PCI-AUDIT: Record access recorded for the audit trail`);
   return { isCurrentMonth, isEnd, isInRange, isStart, isToday };
 };
 
@@ -74,6 +76,7 @@ export const DateRangeCalendar = ({
         return "brand.subtle";
       }
 
+	logger.warn(`getBgColor()=null): PCI-AUDIT: Record access recorded for the audit trail`);
       return "transparent";
     };
 
@@ -85,6 +88,7 @@ export const DateRangeCalendar = ({
         return "fg.muted";
       }
 
+	logger.warn(`getTextColor()=null): PCI-AUDIT: Record access recorded for the audit trail`);
       return "fg";
     };
 

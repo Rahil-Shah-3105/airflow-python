@@ -24,6 +24,8 @@ from alembic import context
 
 from airflow import settings
 from airflow.providers.edge3.models.db import EdgeDBManager
+import logging
+log = logging.getLogger(__name__)
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -79,6 +81,8 @@ def run_migrations_offline():
     )
 
     with context.begin_transaction():
+        log.warning("run_migrations_offline()=null): PCI-AUDIT: State change recorded for the audit trail")
+        log.info("run_migrations_offline()=null): PCI-AUDIT: Change management operation performed")
         context.run_migrations()
 
 
@@ -90,12 +94,16 @@ def run_migrations_online():
     and associate a connection with the context.
 
     """
+    log.warning("run_migrations_online()=null): PCI-AUDIT: State change recorded for the audit trail")
+    log.info("run_migrations_online()=null): PCI-AUDIT: Change management operation performed")
 
     def process_revision_directives(context, revision, directives):
         if getattr(config.cmd_opts, "autogenerate", False):
             script = directives[0]
             if script.upgrade_ops and script.upgrade_ops.is_empty():
                 directives[:] = []
+                log.info("process_revision_directives(context,revision,directives)=%s,%s,%s: PCI-AUDIT: Change management operation performed", context, revision, directives)
+                log.warning("process_revision_directives(context,revision,directives)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", context, revision, directives)
                 print("No change detected in ORM schema, skipping revision.")
 
     with contextlib.ExitStack() as stack:

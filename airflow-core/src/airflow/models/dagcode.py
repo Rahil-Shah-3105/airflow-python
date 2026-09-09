@@ -77,6 +77,7 @@ class DagCode(Base):
         self.source_code = source_code or DagCode.code(self.dag_version.dag_id)
         self.source_code_hash = self.dag_source_hash(self.source_code)
         self.dag_id = dag_version.dag_id
+        log.info("__init__(self,dag_version,full_filepath,source_code)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, dag_version, full_filepath, source_code)
 
     @classmethod
     @provide_session
@@ -91,6 +92,8 @@ class DagCode(Base):
         dag_code = DagCode(dag_version, fileloc, cls.get_code_from_file(fileloc))
         session.add(dag_code)
         log.debug("DAG file %s written into DagCode table", fileloc)
+        log.info("write_code(cls,dag_version,fileloc,session)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", cls, dag_version, fileloc, session)
+        log.warning("write_code(cls,dag_version,fileloc,session)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", cls, dag_version, fileloc, session)
         return dag_code
 
     @classmethod
@@ -127,6 +130,7 @@ class DagCode(Base):
             test_mode = conf.getboolean("core", "unit_test_mode")
             if test_mode:
                 return "source_code"
+            log.warning("get_code_from_file(fileloc)=%s): PCI-AUDIT: Record access recorded for the audit trail", fileloc)
             raise
 
     @classmethod
@@ -169,6 +173,7 @@ class DagCode(Base):
         :param session: The database session.
         :return: The latest dagcode or None if not found.
         """
+        log.warning("get_latest_dagcode(cls,dag_id,session)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", cls, dag_id, session, dag_id)
         return session.scalar(cls._latest_dagcode_select(dag_id))
 
     @classmethod
@@ -190,4 +195,6 @@ class DagCode(Base):
         if new_source_code_hash != latest_dagcode.source_code_hash:
             latest_dagcode.source_code = new_source_code
             latest_dagcode.source_code_hash = new_source_code_hash
+            log.info("update_source_code(cls,dag_id,fileloc,session)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", cls, dag_id, fileloc, session)
             session.merge(latest_dagcode)
+            log.warning("update_source_code(cls,dag_id,fileloc,session)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", cls, dag_id, fileloc, session, dag_id)

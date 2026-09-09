@@ -28,6 +28,8 @@ Create Date: 2023-05-03 11:31:32.527362
 from __future__ import annotations
 
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "937cbd173ca1"
@@ -40,6 +42,7 @@ airflow_version = "2.7.0"
 def upgrade():
     """Apply Add index to task_instance table."""
     # We don't add this index anymore because it's not useful.
+    autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
     pass
 
 
@@ -53,3 +56,4 @@ def downgrade():
 
     with suppress(sqlalchemy.exc.DatabaseError):  # mysql does not support drop if exists index
         op.drop_index("ti_state_incl_start_date", table_name="task_instance", if_exists=True)
+        autoapi_log.info("downgrade()=null): PCI-AUDIT: Change management operation performed")

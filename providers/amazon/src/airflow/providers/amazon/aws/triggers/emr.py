@@ -38,6 +38,8 @@ if TYPE_CHECKING:
 if not AIRFLOW_V_3_0_PLUS:
     from airflow.models.taskinstance import TaskInstance
     from airflow.utils.session import provide_session
+    import logging
+log = logging.getLogger(__name__)
 
 
 class EmrAddStepsTrigger(AwsBaseWaiterTrigger):
@@ -440,6 +442,7 @@ class EmrServerlessStartJobTrigger(AwsBaseWaiterTrigger):
                     f"run_id: {ti.run_id} and "
                     f"map_index: {ti.map_index} is not found"
                 )
+            log.warning("get_task_instance(self,session)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, session)
             return task_instance
 
     async def get_task_state(self):
@@ -461,6 +464,7 @@ class EmrServerlessStartJobTrigger(AwsBaseWaiterTrigger):
                 f"run_id: {self.task_instance.run_id} and "
                 f"map_index: {self.task_instance.map_index} is not found"
             )
+        log.warning("get_task_state(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return task_state
 
     async def safe_to_cancel(self) -> bool:

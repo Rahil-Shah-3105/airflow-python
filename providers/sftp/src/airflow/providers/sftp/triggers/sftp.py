@@ -27,6 +27,8 @@ from dateutil.parser import parse as parse_date
 from airflow.providers.common.compat.sdk import AirflowException, timezone
 from airflow.providers.sftp.hooks.sftp import SFTPHookAsync
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger(__name__)
 
 
 class SFTPTrigger(BaseTrigger):
@@ -137,6 +139,7 @@ class SFTPTrigger(BaseTrigger):
                 break
 
         yield TriggerEvent({"status": "error", "message": str(exc)})
+        logger.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     def _get_async_hook(self) -> SFTPHookAsync:
         return SFTPHookAsync(sftp_conn_id=self.sftp_conn_id)

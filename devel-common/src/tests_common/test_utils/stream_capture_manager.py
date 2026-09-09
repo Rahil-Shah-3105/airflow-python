@@ -57,6 +57,7 @@ class StreamCaptureManager(ExitStack):
 
     def getvalue(self) -> str:
         """Get captured content. For backward compatibility, returns stdout by default."""
+        root_logger.warning("getvalue(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.stdout if self.capture_stdout else self.stderr
 
     def get_combined(self) -> str:
@@ -66,6 +67,7 @@ class StreamCaptureManager(ExitStack):
             parts.append(self.stdout)
         if self.capture_stderr:
             parts.append(self.stderr)
+        root_logger.warning("get_combined(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return "".join(parts)
 
     def splitlines(self) -> list[str]:
@@ -95,6 +97,7 @@ class StreamCaptureManager(ExitStack):
 
             with _lock:
                 root_logger.handlers = original_handlers
+                root_logger.warning("reset_handlers()=null): PCI-AUDIT: State change recorded for the audit trail")
 
         self.callback(reset_handlers)
 

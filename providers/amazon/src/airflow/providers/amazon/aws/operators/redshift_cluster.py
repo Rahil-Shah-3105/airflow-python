@@ -41,6 +41,8 @@ from airflow.utils.helpers import prune_dict
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class RedshiftCreateClusterOperator(AwsBaseOperator[RedshiftHook]):
@@ -414,6 +416,8 @@ class RedshiftCreateClusterOperator(AwsBaseOperator[RedshiftHook]):
                             "Failed while attempting to delete Redshift cluster %s.",
                             self.cluster_identifier,
                         )
+                        log.info("execute(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
+                        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
             raise
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> None:
@@ -528,6 +532,7 @@ class RedshiftCreateClusterSnapshotOperator(AwsBaseOperator[RedshiftHook]):
 
         self.log.info("Cluster snapshot created.")
 
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
 
 class RedshiftDeleteClusterSnapshotOperator(AwsBaseOperator[RedshiftHook]):
     """
@@ -584,6 +589,7 @@ class RedshiftDeleteClusterSnapshotOperator(AwsBaseOperator[RedshiftHook]):
                 time.sleep(self.poll_interval)
 
     def get_status(self) -> str:
+        log.warning("get_status(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.hook.get_cluster_snapshot_status(
             snapshot_identifier=self.snapshot_identifier,
         )

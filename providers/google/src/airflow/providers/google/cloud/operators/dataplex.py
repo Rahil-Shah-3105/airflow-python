@@ -74,6 +74,7 @@ from airflow.providers.google.cloud.links.dataplex import (
     DataplexTasksLink,
 )
 from airflow.providers.google.cloud.operators.cloud_base import GoogleCloudBaseOperator
+log = structlog.get_logger(__name__)
 
 
 class DataplexCreateTaskOperator(GoogleCloudBaseOperator):
@@ -789,6 +790,7 @@ class DataplexCreateOrUpdateDataQualityScanOperator(GoogleCloudBaseOperator):
             metadata=self.metadata,
         )
         hook.wait_for_operation(timeout=self.timeout, operation=operation)
+        log.info("_update_data_scan(self,hook)=%s,%s: PCI-AUDIT: Change management operation performed", self, hook)
         self.log.info("Dataplex Data Quality scan %s updated successfully!", self.data_scan_id)
 
 
@@ -1071,6 +1073,8 @@ class DataplexRunDataQualityScanOperator(GoogleCloudBaseOperator):
             else:
                 self.log.info("Data Quality job execution returned status: %s", job.status)
 
+        log.info("execute(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return job_id
 
     def execute_complete(self, context, event=None) -> None:
@@ -1096,6 +1100,7 @@ class DataplexRunDataQualityScanOperator(GoogleCloudBaseOperator):
                     )
             else:
                 self.log.info("Data Quality job executed successfully.")
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
         return job_id
 
 
@@ -3556,6 +3561,7 @@ class DataplexCatalogCreateEntryOperator(DataplexCatalogBaseOperator):
             raise AirflowException(
                 f"Missing required fields in Entry configuration: {', '.join(missing_fields)}. "
             )
+            log.info("_validate_fields(self,entry_configuration)=%s,%s: PCI-AUDIT: Change management operation performed", self, entry_configuration)
 
     @property
     def extra_links_params(self) -> dict[str, Any]:

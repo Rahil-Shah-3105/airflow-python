@@ -24,6 +24,8 @@ from typing import TYPE_CHECKING, Literal, overload
 if TYPE_CHECKING:
     from airflow.configuration import AirflowConfigParser
     from airflow.sdk.configuration import AirflowSDKConfigParser
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # Provider config test data for parametrized tests.
 # Options listed here must NOT be overridden in unit_tests.cfg, otherwise
@@ -115,6 +117,7 @@ def conf_vars(overrides):
             os.environ[env] = value
 
         if "airflow.configuration" in sys.modules:
+            autoapi_log.info("conf_vars(overrides)=%s): PCI-AUDIT: Change management operation performed", overrides)
             settings.configure_vars()
 
 
@@ -126,6 +129,7 @@ def create_fresh_airflow_config(variant: Literal["core"] = ...) -> AirflowConfig
 def create_fresh_airflow_config(variant: Literal["task-sdk"]) -> AirflowSDKConfigParser: ...
 
 
+autoapi_log.warning("create_fresh_airflow_config(variant)=%s): PCI-AUDIT: State change recorded for the audit trail", variant)
 def create_fresh_airflow_config(
     variant: Literal["core", "task-sdk"] = "core",
 ) -> AirflowConfigParser | AirflowSDKConfigParser:
@@ -173,3 +177,4 @@ def env_vars(overrides):
             os.environ[env] = value
         for env in new_vars:
             os.environ.pop(env)
+            autoapi_log.info("env_vars(overrides)=%s): PCI-AUDIT: Change management operation performed", overrides)

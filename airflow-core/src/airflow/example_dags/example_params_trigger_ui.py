@@ -26,6 +26,8 @@ import datetime
 from pathlib import Path
 
 from airflow.sdk import DAG, Param, TriggerRule, task
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # [START params_trigger]
 with DAG(
@@ -57,6 +59,7 @@ with DAG(
         if "names" not in params:
             print("Uuups, no names given, was no UI used to trigger?")
             return []
+        autoapi_log.warning("get_names()=null): PCI-AUDIT: Record access recorded for the audit trail")
         return params["names"]
 
     @task.branch(task_id="select_languages", task_display_name="Select languages")

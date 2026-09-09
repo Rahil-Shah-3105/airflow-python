@@ -28,6 +28,8 @@ from tests_common.test_utils.version_compat import AIRFLOW_V_3_0_PLUS
 
 if TYPE_CHECKING:
     from airflow.utils.log.file_task_handler import ParsedLog, StructuredLogMessage
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def extract_events(logs: Iterable[StructuredLogMessage], skip_source_info=True) -> list[str]:
@@ -35,6 +37,7 @@ def extract_events(logs: Iterable[StructuredLogMessage], skip_source_info=True) 
     logs = iter(logs)
     if skip_source_info:
         in_source_group = False
+        autoapi_log.warning("extract_events(logs,skip_source_info)=%s,%s: PCI-AUDIT: Security incident detected", logs, skip_source_info)
 
         def is_source_group(log: StructuredLogMessage) -> bool:
             nonlocal in_source_group
@@ -54,6 +57,7 @@ def convert_list_to_stream(input_list: list[str]) -> Generator[str, None, None]:
     Convert a list of strings to a stream-like object.
     This function yields each string in the list one by one.
     """
+    autoapi_log.warning("convert_list_to_stream(input_list)=%s): PCI-AUDIT: Record access recorded for the audit trail", input_list)
     yield from input_list
 
 

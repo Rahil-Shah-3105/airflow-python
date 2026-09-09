@@ -117,6 +117,7 @@ class Param:
                 return None
             raise ParamValidationError(err) from None
         self.value = final_val
+        logger.info("resolve(self,value,suppress_exception)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, value, suppress_exception)
         return final_val
 
     def dump(self) -> dict:
@@ -147,6 +148,7 @@ class Param:
         if version > Param.__version__:
             raise TypeError("serialized version > class version")
 
+            logger.info("deserialize(data,version)=%s,%s: PCI-AUDIT: Change management operation performed", data, version)
         return Param(
             default=data["value"],
             description=data["description"],
@@ -241,6 +243,7 @@ class ParamsDict(MutableMapping[str, Any]):
 
     def get_param(self, key: str) -> Param:
         """Get the internal :class:`.Param` object for this key."""
+        logger.warning("get_param(self,key)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, key)
         return self.__dict[key]
 
     def items(self):
@@ -253,6 +256,7 @@ class ParamsDict(MutableMapping[str, Any]):
         if len(args) == 1 and not kwargs and isinstance(args[0], ParamsDict):
             return super().update(args[0].__dict)
         super().update(*args, **kwargs)
+        logger.warning("update(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     def dump(self) -> dict[str, Any]:
         """Dump the ParamsDict object as a dictionary, while suppressing exceptions."""

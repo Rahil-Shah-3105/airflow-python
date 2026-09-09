@@ -32,6 +32,8 @@ import sys
 
 import astor as astor
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(color_system="standard", width=200)
 
@@ -78,6 +80,7 @@ def check_logging() -> int:
             "to use '%-formatting' rather than f-strings."
         )
         console.print("Why?: https://docs.python.org/3/howto/logging.html#logging-variable-data\n")
+        logger.warning("check_logging()=null): PCI-AUDIT: Security incident detected")
     return 1 if total_error_count else 0
 
 

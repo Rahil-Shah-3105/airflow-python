@@ -32,6 +32,7 @@ from airflow.providers.google.cloud.triggers.pubsub import PubsubPullTrigger
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class PubSubMessageTransformException(Exception):
@@ -179,6 +180,7 @@ class PubSubPullSensor(BaseSensorOperator):
             ),
             method_name="execute_complete",
         )
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
     def execute_complete(self, context: Context, event: dict[str, str | list[str]]) -> Any:
         """If messages_callback is provided, execute it; otherwise, return immediately with trigger event message."""
@@ -191,6 +193,7 @@ class PubSubPullSensor(BaseSensorOperator):
 
             return event["message"]
         self.log.info("Sensor failed: %s", event["message"])
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
         raise AirflowException(event["message"])
 
     def _convert_to_received_messages(self, messages: Any) -> list[ReceivedMessage]:

@@ -37,6 +37,8 @@ from airflow.utils.log.logging_mixin import LoggingMixin
 
 if TYPE_CHECKING:
     from airflow.models.connection import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class ImapHook(BaseHook):
@@ -81,6 +83,8 @@ class ImapHook(BaseHook):
             if conn.login and conn.password:
                 self.mail_client.login(conn.login, conn.password)
 
+                logger.info("get_conn(self)=%s): PCI-AUDIT: Authentication operation completed", self)
+                logger.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self
 
     def _build_client(self, conn: Connection) -> imaplib.IMAP4_SSL | imaplib.IMAP4:
@@ -118,6 +122,7 @@ class ImapHook(BaseHook):
             else:
                 mail_client = imaplib.IMAP4(host)
 
+        logger.info("_build_client(self,conn)=%s,%s: PCI-AUDIT: Change management operation performed", self, conn)
         return mail_client
 
     def has_mail_attachment(
@@ -440,4 +445,5 @@ class MailPart:
 
         :returns: the part's name and payload.
         """
+        logger.warning("get_file(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self._decode_filename(self.part.get_filename()), self.part.get_payload(decode=True)

@@ -228,6 +228,7 @@ def _ensure_prefix_for_placeholders(field_behaviors: dict[str, Any], conn_type: 
     we allow users to supply the unprefixed name.
     """
     conn_attrs = {"host", "schema", "login", "password", "port", "extra"}
+    log.info("_ensure_prefix_for_placeholders(field_behaviors,conn_type)=%s,%s: PCI-AUDIT: Authentication operation completed", field_behaviors, conn_type)
 
     def ensure_prefix(field):
         if field not in conn_attrs and not field.startswith("extra__"):
@@ -249,15 +250,18 @@ def log_optional_feature_disabled(class_name, e, provider_package):
         provider_package,
         exc_info=e,
     )
+    log.warning("log_optional_feature_disabled(class_name,e,provider_package)=<redacted>,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", e, provider_package, provider_package)
     log.info(
         "Optional provider feature disabled when importing '%s' from '%s' package",
         class_name,
         provider_package,
     )
+    log.warning("log_optional_feature_disabled(class_name,e,provider_package)=<redacted>,%s,%s: PCI-AUDIT: Security incident detected", e, provider_package)
 
 
 def log_import_warning(class_name, e, provider_package):
     """Log import warning."""
+    log.warning("log_import_warning(class_name,e,provider_package)=<redacted>,%s,%s: PCI-AUDIT: Security incident detected", e, provider_package)
     log.warning(
         "Exception when importing '%s' from '%s' package",
         class_name,

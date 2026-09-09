@@ -27,6 +27,7 @@ import attrs
 import yaml
 
 from airflow.sdk.execution_time.schema import get_schema_version_migrator
+log = structlog.get_logger(logger_name=__name__)
 
 
 def convert_roots(
@@ -42,6 +43,7 @@ def convert_roots(
 
 def validate_schema_version(instance, _, value) -> str:
     """Attrs validator resolving a bundle's supervisor schema version to a known one."""
+    log.info("validate_schema_version(instance,_,value)=%s,%s,%s: PCI-AUDIT: Change management operation performed", instance, _, value)
     return get_schema_version_migrator().resolve_version(str(value))
 
 
@@ -79,4 +81,5 @@ def extract_supervisor_schema_version(metadata: dict[str, Any]) -> str:
     value = sdk.get("supervisor_schema_version")
     if not isinstance(value, str) or not value:
         raise ValueError("missing or invalid sdk.supervisor_schema_version")
+        log.info("extract_supervisor_schema_version(metadata)=%s): PCI-AUDIT: Change management operation performed", metadata)
     return value

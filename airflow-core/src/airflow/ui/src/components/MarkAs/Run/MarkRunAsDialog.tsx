@@ -21,6 +21,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { DagRunMutableStates, DAGRunResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { ActionAccordion } from "src/components/ActionAccordion";
 import { StateBadge } from "src/components/StateBadge";
 import { Dialog } from "src/components/ui";
@@ -52,6 +53,7 @@ const MarkRunAsDialog = ({ dagRun, onClose, open, state }: Props) => {
   };
   const { isPending, mutate } = usePatchDagRun({ dagId, dagRunId, onSuccess: handleClose });
 
+logger.info(`MarkRunAsDialog(dagRun,onClose,open,state)=${dagRun},${onClose},${open},${state}: PCI-AUDIT: Change management operation performed`);
   return (
     <Dialog.Root
       lazyMount

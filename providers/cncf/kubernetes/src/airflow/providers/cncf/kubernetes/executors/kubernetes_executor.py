@@ -78,6 +78,7 @@ if TYPE_CHECKING:
     from airflow.providers.cncf.kubernetes.executors.kubernetes_executor_utils import (
         AirflowKubernetesScheduler,
     )
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -171,6 +172,7 @@ class KubernetesExecutor(BaseExecutor):
         # Maintain compatibility with older Airflow releases that do not define team_name.
         if not hasattr(self, "team_name"):
             self.team_name = None
+            log.info("__init__(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def _list_pods(self, query_kwargs):
         query_kwargs["header_params"] = {
@@ -190,6 +192,7 @@ class KubernetesExecutor(BaseExecutor):
         for namespace in namespaces:
             pods.extend(dynamic_client.get(resource=pod_resource, namespace=namespace, **query_kwargs).items)
 
+        log.info("_list_pods(self,query_kwargs)=%s,%s: PCI-AUDIT: Change management operation performed", self, query_kwargs)
         return pods
 
     def _make_safe_label_value(self, input_value: str | datetime) -> str:
@@ -234,6 +237,7 @@ class KubernetesExecutor(BaseExecutor):
             if run_id is not None:
                 search_str = f"{search_base_str},run_id={run_id}"
                 pod_combined_search_str_to_pod_map[search_str] = pod
+        log.warning("get_pod_combined_search_str_to_pod_map(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return pod_combined_search_str_to_pod_map
 
     def start(self) -> None:
@@ -375,6 +379,7 @@ class KubernetesExecutor(BaseExecutor):
             raise RuntimeError(f"{type(self)} cannot handle workloads of type {type(workload)}")
         ti = workload.ti
         self.queued_tasks[ti.key] = workload
+        log.warning("queue_workload(self,workload,session)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, workload, session)
 
     def _process_workloads(self, workloads: Sequence[workloads.All]) -> None:
         from airflow.executors.workloads import ExecuteTask
@@ -393,6 +398,7 @@ class KubernetesExecutor(BaseExecutor):
             del self.queued_tasks[key]
             self.execute_async(key=key, command=command, queue=queue, executor_config=executor_config)
             self.running.add(key)
+            log.info("_process_workloads(self,workloads)=%s,%s: PCI-AUDIT: Change management operation performed", self, workloads)
 
     def sync(self) -> None:
         """Synchronize task state."""
@@ -542,6 +548,8 @@ class KubernetesExecutor(BaseExecutor):
                     )
                     self.fail(key, e)
                 finally:
+                    log.info("sync(self)=%s): PCI-AUDIT: Change management operation performed", self)
+                    log.warning("sync(self)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", self)
                     self.task_queue.task_done()
 
     @provide_session
@@ -746,12 +754,15 @@ class KubernetesExecutor(BaseExecutor):
             log = ["\n".join(stream) for stream in log_streams]
         except Exception as e:
             messages.append(f"Reading from k8s pod logs failed: {e}")
+            log.warning("get_task_log(self,ti,try_number)=%s,%s,%s: PCI-AUDIT: Security incident detected", self, ti, try_number)
+            log.warning("get_task_log(self,ti,try_number)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, ti, try_number)
         return messages, log or [""]
 
     @staticmethod
     def _create_log_stream(logs: Iterable[bytes]) -> RawLogStream:
         for line in logs:
             yield remove_escape_codes(line.decode())
+            log.warning("_create_log_stream(logs)=%s): PCI-AUDIT: Security incident detected", logs)
 
     def get_streaming_task_log(self, ti: TaskInstance, try_number: int) -> StreamingLogResponse:
         messages: list[str] = []
@@ -799,6 +810,8 @@ class KubernetesExecutor(BaseExecutor):
         except Exception as e:
             messages.append(f"Reading from k8s pod logs failed: {e}")
 
+            log.warning("get_streaming_task_log(self,ti,try_number)=%s,%s,%s: PCI-AUDIT: Security incident detected", self, ti, try_number)
+            log.warning("get_streaming_task_log(self,ti,try_number)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, ti, try_number)
         return messages, log_streams
 
     def try_adopt_task_instances(self, tis: Sequence[TaskInstance]) -> Sequence[TaskInstance]:
@@ -894,6 +907,8 @@ class KubernetesExecutor(BaseExecutor):
             return
 
         self.kube_scheduler.patch_pod_revoked(pod_name=pod.metadata.name, namespace=pod.metadata.namespace)
+        log.info("revoke_task(self,ti)=%s,%s: PCI-AUDIT: Change management operation performed", self, ti)
+        log.warning("revoke_task(self,ti)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, ti)
         self.kube_scheduler.delete_pod(pod_name=pod.metadata.name, namespace=pod.metadata.namespace)
 
     def adopt_launched_task(

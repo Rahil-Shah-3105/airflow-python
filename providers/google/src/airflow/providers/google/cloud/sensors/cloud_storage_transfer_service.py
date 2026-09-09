@@ -37,6 +37,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CloudDataTransferServiceJobStatusSensor(BaseSensorOperator):
@@ -141,6 +142,7 @@ class CloudDataTransferServiceJobStatusSensor(BaseSensorOperator):
                 ),
                 method_name="execute_complete",
             )
+            log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
     def execute_complete(self, context: Context, event: dict[str, Any]) -> None:
         """
@@ -154,3 +156,4 @@ class CloudDataTransferServiceJobStatusSensor(BaseSensorOperator):
 
         ti = context["ti"]
         ti.xcom_push(key="sensed_operations", value=event["operations"])
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)

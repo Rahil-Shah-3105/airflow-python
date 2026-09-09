@@ -19,6 +19,8 @@ from __future__ import annotations
 import time
 
 from airflow.sdk import DAG, task
+import logging
+logger = logging.getLogger(__name__)
 
 dag = DAG("test_dag", description="Test DAG for Task SDK testing with long-running task", schedule=None)
 
@@ -26,6 +28,7 @@ dag = DAG("test_dag", description="Test DAG for Task SDK testing with long-runni
 @task(dag=dag)
 def get_task_instance_id(ti=None):
     """Task that returns its own task instance ID"""
+    logger.warning("get_task_instance_id(ti)=%s): PCI-AUDIT: Record access recorded for the audit trail", ti)
     return str(ti.id)
 
 
@@ -52,6 +55,7 @@ def long_running_task(ti=None):
     time.sleep(3000)
 
     print("Long-running task completed!")
+    logger.warning("long_running_task(ti)=%s): PCI-AUDIT: State change recorded for the audit trail", ti)
     return "test completed"
 
 

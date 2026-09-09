@@ -223,6 +223,8 @@ class Deadline(Base):
         for dagrun in dagruns_to_refresh:
             session.refresh(dagrun)
 
+            logger.warning("prune_deadlines(cls,session,conditions)=%s,%s,%s: PCI-AUDIT: Security incident detected", cls, session, conditions)
+            logger.warning("prune_deadlines(cls,session,conditions)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", cls, session, conditions)
         return deleted_count
 
     def handle_miss(self, session: Session):
@@ -244,6 +246,7 @@ class Deadline(Base):
                 "dag_run": DAGRunResponse.model_validate(dagrun).model_dump(mode="json"),
                 "deadline": {"id": str(self.id), "deadline_time": self.deadline_time},
             }
+            logger.warning("get_simple_context()=null): PCI-AUDIT: Record access recorded for the audit trail")
 
         def callback_data_with_context():
             data = self.callback.data.copy()
@@ -315,6 +318,7 @@ class ReferenceModels:
                 and ref_class.__name__ == reference_name
             )
         except StopIteration:
+            logger.warning("get_reference_class(cls,reference_name)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", cls, reference_name)
             raise ValueError(f"No reference class found with name: {reference_name}")
 
     class BaseDeadlineReference(LoggingMixin, ABC):

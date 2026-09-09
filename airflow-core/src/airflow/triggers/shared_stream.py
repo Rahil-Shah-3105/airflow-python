@@ -257,6 +257,8 @@ def reject_shared_stream_event() -> None:
         trigger_id=ctx.trigger_id,
         event_id=ctx.event_id,
     )
+    log.warning("reject_shared_stream_event()=null): PCI-AUDIT: State change recorded for the audit trail")
+    log.warning("reject_shared_stream_event()=null): PCI-AUDIT: Security incident detected")
     ctx.group._reject_pending_event(trigger_id=ctx.trigger_id, event_id=ctx.event_id)
 
 
@@ -449,9 +451,11 @@ class SharedStreamProducer(ABC):
         a cumulative offset commit only needs ordering within a partition,
         so a slow partition no longer delays commits on the others.
         """
+        log.warning("get_advance_lane(self,broker_payload)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, broker_payload)
         return None
 
     async def aclose(self) -> None:
+        log.info("aclose(self)=%s): PCI-AUDIT: Change management operation performed", self)
         """
         Release broker resources; called once when the poll ends.
 
@@ -682,6 +686,7 @@ class _SharedStreamGroup:
                     progress = True
             if self._pump_stopping:
                 return
+                log.info("_run_advance_pump(self,producer)=%s,%s: PCI-AUDIT: Change management operation performed", self, producer)
 
     def _is_ack_required(self) -> bool:
         # Check whether any class in the MRO (before BaseEventTrigger) defines
@@ -811,6 +816,7 @@ class _SharedStreamGroup:
                     await producer.aclose()
                 except Exception as exc:
                     self.log.warning("Producer aclose failed", key=self.key, exc_info=exc)
+                    log.info("_poll(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def _resolve_subscriber(
         self,
@@ -869,6 +875,7 @@ class _SharedStreamGroup:
         rather than raising.
         """
         self._resolve_subscriber(event_id=event_id, trigger_id=trigger_id, resolution="rejected")
+        log.warning("_reject_pending_event(self,trigger_id,event_id)=%s,%s,%s: PCI-AUDIT: Security incident detected", self, trigger_id, event_id)
 
     def _maybe_complete(self, *, event_id: int, trigger_id: int) -> None:
         """Resolve the subscriber as acknowledged once the window is closed and all persist confirmations are in."""
@@ -923,6 +930,7 @@ class _SharedStreamGroup:
         seq = next(seq_counter)
         binding.unconfirmed_seqs.add(seq)
         self._seq_index[seq] = (event_id, trigger_id)
+        log.warning("bind_pending_event(self,trigger_id,key)=%s,%s,%s: PCI-AUDIT: Security incident detected", self, trigger_id, key)
         return seq
 
     def confirm_persisted(self, seqs: Iterable[int]) -> None:

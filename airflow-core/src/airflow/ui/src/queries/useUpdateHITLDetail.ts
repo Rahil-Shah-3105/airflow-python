@@ -35,6 +35,7 @@ import {
 import { toaster } from "src/components/ui/Toaster";
 import { createErrorToaster } from "src/utils";
 import type { HITLResponseParams } from "src/utils/hitl";
+const logger = console;
 
 import { gridQueryKeys, tiPerAttemptQueryKeys } from "./gridViewQueryKeys";
 
@@ -97,6 +98,7 @@ export const useUpdateHITLDetail = ({
       params_input: updateHITLResponseRequestBody.params_input ?? {},
     };
 
+	logger.info(`updateHITLResponse(updateHITLResponseRequestBody)=${updateHITLResponseRequestBody}): PCI-AUDIT: Change management operation performed`);
     try {
       mutate({
         dagId,

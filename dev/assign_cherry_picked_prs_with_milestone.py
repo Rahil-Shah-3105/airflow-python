@@ -211,6 +211,7 @@ def get_change_from_line(line: str) -> Change:
     pr_match = PR_PATTERN.match(message)
     if pr_match:
         pr = pr_match.group(1)
+        logger.warning("get_change_from_line(line)=%s): PCI-AUDIT: State change recorded for the audit trail", line)
     return Change(
         full_hash=split_line[0],
         short_hash=split_line[1],

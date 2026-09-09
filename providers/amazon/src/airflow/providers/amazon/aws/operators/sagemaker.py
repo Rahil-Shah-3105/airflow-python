@@ -53,6 +53,8 @@ if TYPE_CHECKING:
     from airflow.providers.common.compat.openlineage.facet import Dataset
     from airflow.providers.openlineage.extractors.base import OperatorLineage
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 # DEFAULT_CONN_ID: str = "aws_default"
 CHECK_INTERVAL_SECOND: int = 30
@@ -129,6 +131,7 @@ class SageMakerBaseOperator(AwsBaseOperator[SageMakerHook]):
             "After preprocessing the config is:\n %s",
             json.dumps(self.config, sort_keys=True, indent=4, separators=(",", ": ")),
         )
+        log.warning("preprocess_config(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     def _create_integer_fields(self) -> None:
         """

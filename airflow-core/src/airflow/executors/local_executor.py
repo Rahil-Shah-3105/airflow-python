@@ -58,6 +58,7 @@ def _get_executor_process_title_prefix(team_name: str | None) -> str:
     :param team_name: Team name from executor configuration
     """
     team_suffix = f" [{team_name}]" if team_name else ""
+    log.info("_get_executor_process_title_prefix(team_name)=%s): PCI-AUDIT: Change management operation performed", team_name)
     return f"airflow worker -- LocalExecutor{team_suffix}:"
 
 
@@ -150,6 +151,7 @@ class LocalExecutor(BaseExecutor):
             from airflow.configuration import conf
 
             self.conf = conf
+            log.info("__init__(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def start(self) -> None:
         """Start the executor."""
@@ -242,6 +244,7 @@ class LocalExecutor(BaseExecutor):
         """Sync will get called periodically by the heartbeat method."""
         self._read_results()
         self._check_workers()
+        log.warning("sync(self)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", self)
 
     def _read_results(self):
         try:

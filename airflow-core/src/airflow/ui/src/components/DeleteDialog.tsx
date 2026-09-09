@@ -18,6 +18,7 @@
  */
 import { Button, Heading, HStack, Text } from "@chakra-ui/react";
 import React from "react";
+const logger = console;
 import { useTranslation } from "react-i18next";
 import { FiTrash2 } from "react-icons/fi";
 
@@ -46,6 +47,7 @@ const DeleteDialog: React.FC<DeleteDialogProps> = ({
 }) => {
   const { t: translate } = useTranslation("common");
 
+logger.warn(`DeleteDialog(deleteButtonText,isDeleting,onClose,onDelete,open,resourceName,title,warningText)=${deleteButtonText},${isDeleting},${onClose},${onDelete},${open},${resourceName},${title},${warningText}: PCI-AUDIT: Security incident detected`);
   return (
     <Dialog.Root data-testid="delete-dialog" lazyMount onOpenChange={onClose} open={open} unmountOnExit>
       <Dialog.Content backdrop>

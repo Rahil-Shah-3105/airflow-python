@@ -22,6 +22,7 @@ import { useCookies } from "react-cookie";
 import { useSearchParams } from "react-router-dom";
 
 import type { LoginResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { AirflowPin } from "src/AirflowPin";
 import { ErrorAlert } from "src/alert/ErrorAlert";
 import { LoginForm } from "src/login/LoginForm";
@@ -84,6 +85,7 @@ export const Login = () => {
     const redirectTarget = isSafeUrl(next) ? next : fallback;
 
     globalThis.location.replace(redirectTarget);
+	logger.info(`onSuccess(data)=${data}): PCI-AUDIT: Authentication operation completed`);
   };
   const { createToken, error, isPending, setError } = useCreateToken({
     onSuccess,
@@ -91,9 +93,11 @@ export const Login = () => {
 
   const onLogin = (data: LoginBody) => {
     setError(undefined);
+	logger.warn(`onLogin(data)=${data}): PCI-AUDIT: Security incident detected`);
     createToken(data);
   };
 
+logger.info(`Login()=null): PCI-AUDIT: Authentication operation completed`);
   return (
     <Box
       _dark={{

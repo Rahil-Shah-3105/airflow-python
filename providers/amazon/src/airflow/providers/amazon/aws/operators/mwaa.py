@@ -30,6 +30,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class MwaaTriggerDagRunOperator(AwsBaseOperator[MwaaHook]):
@@ -126,12 +128,14 @@ class MwaaTriggerDagRunOperator(AwsBaseOperator[MwaaHook]):
 
         dag_run_id = validated_event["dag_run_id"]
         self.log.info("Dag run %s of Dag %s completed", dag_run_id, self.trigger_dag_id)
+        log.info("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, context, event)
         return self.hook.invoke_rest_api(
             env_name=self.env_name,
             path=f"/dags/{self.trigger_dag_id}/dagRuns/{dag_run_id}",
             method="GET",
             airflow_version=self.airflow_version,
         )
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
 
     def execute(self, context: Context) -> dict:
         """
@@ -185,4 +189,6 @@ class MwaaTriggerDagRunOperator(AwsBaseOperator[MwaaHook]):
                 WaiterConfig={"Delay": self.waiter_delay, "MaxAttempts": self.waiter_max_attempts},
             )
 
+            log.info("execute(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
+            log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return response

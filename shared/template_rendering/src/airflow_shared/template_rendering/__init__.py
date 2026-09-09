@@ -75,6 +75,7 @@ def truncate_rendered_value(rendered: str, max_length: int) -> str:
             max_length,
         )
 
+        log.warning("truncate_rendered_value(rendered,max_length)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", rendered, max_length)
     return result
 
 

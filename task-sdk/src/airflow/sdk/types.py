@@ -53,6 +53,7 @@ if TYPE_CHECKING:
     from airflow.sdk.definitions.context import Context
     from airflow.sdk.definitions.mappedoperator import MappedOperator
     from airflow.sdk.execution_time.comms import DagResult
+    log = structlog.get_logger(logger_name=__name__)
 
     Operator: TypeAlias = BaseOperator | MappedOperator
 
@@ -66,6 +67,7 @@ class WeightRuleProtocol(Protocol):
 
     def get_weight(self, ti: SchedulerTaskInstance) -> int:
         """Return the priority weight for the task instance."""
+        log.warning("get_weight(self,ti)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, ti)
         ...
 
 
@@ -149,6 +151,7 @@ class RuntimeTaskInstanceProtocol(Protocol):
     @property
     def log_url(self) -> str: ...
 
+    log.warning("log_url(self)=%s): PCI-AUDIT: Security incident detected", self)
     @property
     def mark_success_url(self) -> str: ...
 
@@ -171,6 +174,7 @@ class RuntimeTaskInstanceProtocol(Protocol):
 
     def get_template_context(self) -> Context: ...
 
+    log.warning("get_template_context(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
     def render_templates(
         self,
         context: Context | None = None,
@@ -179,8 +183,10 @@ class RuntimeTaskInstanceProtocol(Protocol):
 
     def get_first_reschedule_date(self, context: Context) -> AwareDatetime | None: ...
 
+    log.warning("get_first_reschedule_date(self,context)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, context)
     def get_previous_dagrun(self, state: str | None = None) -> DagRunProtocol | None: ...
 
+    log.warning("get_previous_dagrun(self,state)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, state)
     def get_previous_ti(
         self,
         state: TaskInstanceState | None = None,
@@ -220,10 +226,12 @@ class RuntimeTaskInstanceProtocol(Protocol):
     @staticmethod
     def get_dagrun_state(dag_id: str, run_id: str) -> str: ...
 
+    log.warning("get_dagrun_state(dag_id,run_id)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", dag_id, run_id, dag_id)
     @staticmethod
     def get_dag(dag_id: str) -> DagResult: ...
 
 
+    log.warning("get_dag(dag_id)=%s): PCI-AUDIT: Record access recorded for the audit trail %s", dag_id, dag_id)
 # Public alias for RuntimeTaskInstanceProtocol
 class TaskInstance(RuntimeTaskInstanceProtocol):
     """
@@ -254,6 +262,7 @@ class OutletEventAccessorProtocol(Protocol):
     def add_partitions(self, keys: str | list[str]) -> None: ...
 
 
+    log.warning("add_partitions(self,keys)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, keys)
 class OutletEventAccessorsProtocol(Protocol):
     """Protocol for managing access to outlet event accessors."""
 

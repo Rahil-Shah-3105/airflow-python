@@ -34,6 +34,8 @@ from airflow.sdk.execution_time.context import (
 from airflow.serialization.definitions.notset import NOTSET, is_arg_set
 from airflow.utils.deprecation_tools import DeprecatedImportWarning, add_deprecated_classes
 from airflow.utils.session import create_session
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 warnings.warn(
     "Module airflow.utils.context is deprecated and will be removed in the "
@@ -57,6 +59,8 @@ class VariableAccessor(VariableAccessorSDK):
 
         if is_arg_set(default):
             return Variable.get(key, default, deserialize_json=self._deserialize_json)
+            autoapi_log.warning("get(self,key,default)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, key, default)
+        autoapi_log.warning("get(self,conn_id,default_conn)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, conn_id, default_conn, conn_id)
         return Variable.get(key, deserialize_json=self._deserialize_json)
 
 

@@ -33,6 +33,8 @@ from airflow.models.variable import Variable
 from airflow.utils import cli as cli_utils
 from airflow.utils.providers_configuration_loader import providers_configuration_loaded
 from airflow.utils.session import NEW_SESSION, provide_session
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 NO_TEAMS_LIST_MSG = "No teams found."
 
@@ -78,6 +80,8 @@ def team_create(args, *, session=NEW_SESSION):
         print(f"Team '{team_name}' created successfully.")
     except IntegrityError as e:
         session.rollback()
+        autoapi_log.warning("team_create(args,session)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", args, session)
+        autoapi_log.info("team_create(args,session)=%s,%s: PCI-AUDIT: Change management operation performed", args, session)
         raise SystemExit(f"Failed to create team '{team_name}': {e}")
 
 
@@ -143,6 +147,8 @@ def team_delete(args, *, session=NEW_SESSION):
         print(f"Team '{team_name}' deleted successfully")
     except Exception as e:
         session.rollback()
+        autoapi_log.warning("team_delete(args,session)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", args, session)
+        autoapi_log.info("team_delete(args,session)=%s,%s: PCI-AUDIT: Change management operation performed", args, session)
         raise SystemExit(f"Failed to delete team '{team_name}': {e}")
 
 
@@ -155,6 +161,7 @@ def team_list(args, *, session=NEW_SESSION):
     if not teams:
         print(NO_TEAMS_LIST_MSG)
     else:
+        autoapi_log.warning("team_list(args,session)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", args, session)
         _show_teams(teams=teams, output=args.output)
 
 
@@ -182,4 +189,6 @@ def team_sync(args, *, session=NEW_SESSION):
         raise SystemExit(f"Failed to sync teams: {e}")
 
     if teams_added > 0:
+        autoapi_log.info("team_sync(args,session)=%s,%s: PCI-AUDIT: Change management operation performed", args, session)
         print(f"{teams_added} teams added.")
+        autoapi_log.warning("team_sync(args,session)=%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail", args, session)

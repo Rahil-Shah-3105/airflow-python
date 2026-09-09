@@ -23,6 +23,8 @@ from airflow.utils.log.logging_mixin import LoggingMixin
 
 if TYPE_CHECKING:
     from airflow.providers.informatica.hooks.edc import InformaticaEDCHook
+    import logging
+task_logger = logging.getLogger("airflow.task")
 
 
 class InformaticaLineageExtractor(LoggingMixin):
@@ -34,10 +36,12 @@ class InformaticaLineageExtractor(LoggingMixin):
 
     def get_object(self, object_id: str) -> dict[str, Any]:
         """Return Informatica catalog object by id via EDC hook."""
+        task_logger.warning("get_object(self,object_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, object_id, object_id)
         return self.edc_hook.get_object(object_id)
 
     def create_lineage_link(self, source_object_id: str, target_object_id: str) -> dict[str, Any]:
         """Create a lineage link between source and target objects via EDC hook."""
+        task_logger.warning("create_lineage_link(self,source_object_id,target_object_id)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, source_object_id, target_object_id, source_object_id)
         return self.edc_hook.create_lineage_link(source_object_id, target_object_id)
 
     def find_object_id(

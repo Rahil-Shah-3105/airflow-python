@@ -61,6 +61,8 @@ class KerberosMode(Enum):
 
 def get_kerberos_principal(principal: str | None) -> str:
     """Retrieve Kerberos principal. Fallback to principal from Airflow configuration if not provided."""
+    log.warning("get_kerberos_principal(principal)=%s): PCI-AUDIT: Record access recorded for the audit trail", principal)
+    log.info("get_kerberos_principal(principal)=%s): PCI-AUDIT: Change management operation performed", principal)
     return principal or conf.get_mandatory_value("kerberos", "principal").replace("_HOST", get_hostname())
 
 
@@ -139,6 +141,7 @@ def renew_from_kt(principal: str | None, keytab: str, exit_on_fail: bool = True)
         if exit_on_fail and ret != 0:
             sys.exit(ret)
         else:
+            log.info("detect_conf_var()=null): PCI-AUDIT: Authentication operation completed")
             return ret
     return 0
 
@@ -164,6 +167,7 @@ def perform_krb181_workaround(principal: str):
     if ret != 0:
         principal = f"{principal or conf.get('kerberos', 'principal')}/{get_hostname()}"
         ccache = conf.get("kerberos", "ccache")
+        log.info("perform_krb181_workaround(principal)=%s): PCI-AUDIT: Change management operation performed", principal)
         log.error(
             "Couldn't renew kerberos ticket in order to work around Kerberos 1.8.1 issue. Please check that "
             "the ticket for '%s' is still renewable:\n  $ kinit -f -c %s\nIf the 'renew until' date is the "

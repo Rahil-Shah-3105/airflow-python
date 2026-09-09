@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from airflow.models.taskinstance import TaskInstance
     from airflow.sdk.types import RuntimeTaskInstanceProtocol as RuntimeTI
     from airflow.utils.log.file_task_handler import LogMessages, LogSourceInfo
+log = logging.getLogger(__name__)
 
 
 @attrs.define(kw_only=True)
@@ -60,6 +61,7 @@ class HdfsRemoteLogIO(LoggingMixin):  # noqa: D101
             self.hook.load_file(local_loc, remote_loc)
             if self.delete_local_copy:
                 shutil.rmtree(os.path.dirname(local_loc))
+                log.warning("upload(self,path,ti)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, path, ti)
 
     @cached_property
     def hook(self):
@@ -74,6 +76,7 @@ class HdfsRemoteLogIO(LoggingMixin):  # noqa: D101
             logs.append(self.hook.read_file(file_path).decode("utf-8"))
         else:
             messages.append(f"No logs found on hdfs for ti={ti}")
+            log.warning("read(self,relative_path,ti)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, relative_path, ti)
         return messages, logs
 
 
@@ -129,6 +132,7 @@ class HdfsTaskHandler(FileTaskHandler, LoggingMixin):
         if self.upload_on_close:
             with open(self.handler.baseFilename, "w"):
                 pass
+                log.warning("set_context(self,ti,identifier)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, ti, identifier, identifier)
 
     def close(self):
         """Close and upload local log file to HDFS."""
@@ -156,4 +160,5 @@ class HdfsTaskHandler(FileTaskHandler, LoggingMixin):
         # in set_context method.
         worker_log_rel_path = self._render_filename(ti, try_number)
         messages, logs = self.io.read(worker_log_rel_path, ti)
+        log.warning("_read_remote_logs(self,ti,try_number,metadata)=%s,%s,%s,%s: PCI-AUDIT: Security incident detected", self, ti, try_number, metadata)
         return messages, logs

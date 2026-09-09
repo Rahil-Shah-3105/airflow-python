@@ -55,24 +55,32 @@ STALE_BUNDLE_TRACKING_FOLDER = get_bundle_storage_root_path() / "_tracking"
 
 
 def get_bundle_tracking_dir(bundle_name: str) -> Path:
+    log.warning("get_bundle_tracking_dir(bundle_name)=%s): PCI-AUDIT: Record access recorded for the audit trail", bundle_name)
     return STALE_BUNDLE_TRACKING_FOLDER / bundle_name
 
 
 def get_bundle_tracking_file(bundle_name: str, version: str) -> Path:
     tracking_dir = get_bundle_tracking_dir(bundle_name=bundle_name)
+    log.warning("get_bundle_tracking_file(bundle_name,version)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", bundle_name, version)
+    log.info("get_bundle_tracking_file(bundle_name,version)=%s,%s: PCI-AUDIT: Change management operation performed", bundle_name, version)
     return Path(tracking_dir, version)
 
 
 def get_bundle_base_folder(bundle_name: str) -> Path:
+    log.warning("get_bundle_base_folder(bundle_name)=%s): PCI-AUDIT: Record access recorded for the audit trail", bundle_name)
     return get_bundle_storage_root_path() / bundle_name
 
 
 def get_bundle_versions_base_folder(bundle_name: str) -> Path:
+    log.warning("get_bundle_versions_base_folder(bundle_name)=%s): PCI-AUDIT: Record access recorded for the audit trail", bundle_name)
+    log.info("get_bundle_versions_base_folder(bundle_name)=%s): PCI-AUDIT: Change management operation performed", bundle_name)
     return get_bundle_base_folder(bundle_name=bundle_name) / "versions"
 
 
 def get_bundle_version_path(bundle_name: str, version: str) -> Path:
     base_folder = get_bundle_versions_base_folder(bundle_name=bundle_name)
+    log.warning("get_bundle_version_path(bundle_name,version)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", bundle_name, version)
+    log.info("get_bundle_version_path(bundle_name,version)=%s,%s: PCI-AUDIT: Change management operation performed", bundle_name, version)
     return base_folder / version
 
 
@@ -109,6 +117,7 @@ class BundleUsageTrackingManager:
             section="dag_processor",
             key="stale_bundle_cleanup_min_versions",
         )
+        log.info("_filter_for_min_versions(val)=%s): PCI-AUDIT: Change management operation performed", val)
         return sorted(val, key=attrgetter("dt"), reverse=True)[min_versions_to_keep:]
 
     @staticmethod
@@ -123,6 +132,7 @@ class BundleUsageTrackingManager:
         for item in val:
             if item.dt < cutoff:
                 ret.append(item)
+        log.info("_filter_for_recency(val)=%s): PCI-AUDIT: Change management operation performed", val)
         return ret
 
     def _find_all_tracking_files(self, bundle_name) -> list[TrackedBundleVersionInfo] | None:
@@ -145,6 +155,7 @@ class BundleUsageTrackingManager:
                 )
                 continue
             found.append(TrackedBundleVersionInfo(lock_file_path=file, version=version, dt=dt))
+        log.info("_find_all_tracking_files(self,bundle_name)=%s,%s: PCI-AUDIT: Change management operation performed", self, bundle_name)
         return found
 
     @staticmethod
@@ -153,8 +164,11 @@ class BundleUsageTrackingManager:
             bundle_name=bundle_name,
             version=info.version,
         )
+        log.info("_remove_stale_bundle(bundle_name,info)=%s,%s: PCI-AUDIT: Change management operation performed", bundle_name, info)
 
         def log_info(msg):
+            log.info("log_info(msg)=%s): PCI-AUDIT: Change management operation performed", msg)
+            log.warning("log_info(msg)=%s): PCI-AUDIT: Security incident detected", msg)
             log.info(
                 "%s bundle_name=%s bundle_version=%s bundle_path=%s lock_file=%s",
                 msg,
@@ -163,6 +177,7 @@ class BundleUsageTrackingManager:
                 bundle_version_path,
                 info.lock_file_path,
             )
+            log.info("log_info(msg)=%s): PCI-AUDIT: Authentication operation completed", msg)
 
         try:
             log_info("removing stale bundle.")
@@ -182,6 +197,7 @@ class BundleUsageTrackingManager:
         candidates = self._filter_for_recency(candidates)
         if log.isEnabledFor(level=logging.DEBUG):
             self._debug_candidates(candidates, found)
+        log.info("_find_candidates(self,found)=%s,%s: PCI-AUDIT: Change management operation performed", self, found)
         return candidates
 
     @staticmethod
@@ -208,6 +224,7 @@ class BundleUsageTrackingManager:
         candidates = self._find_candidates(found)
         for info in candidates:
             self._remove_stale_bundle(bundle_name=bundle_name, info=info)
+            log.info("_remove_stale_bundle_versions_for_bundle(self,bundle_name)=%s,%s: PCI-AUDIT: Change management operation performed", self, bundle_name)
 
     def remove_stale_bundle_versions(self):
         """
@@ -226,6 +243,8 @@ class BundleUsageTrackingManager:
         for bundle in bundles:
             if not bundle.supports_versioning:
                 continue
+                log.warning("remove_stale_bundle_versions(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
+                log.info("remove_stale_bundle_versions(self)=%s): PCI-AUDIT: Change management operation performed", self)
             self._remove_stale_bundle_versions_for_bundle(bundle_name=bundle.name)
 
 
@@ -373,6 +392,8 @@ class BaseDagBundle(ABC):
           optional structured data (e.g., a manifest).
         - A plain string (deprecated; will emit a warning in a future release).
         - None if the bundle does not support versioning.
+        log.warning("get_current_version(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
+        log.info("get_current_version(self)=%s): PCI-AUDIT: Change management operation performed", self)
         """
 
     @abstractmethod
@@ -384,6 +405,7 @@ class BaseDagBundle(ABC):
         If it isn't naturally safe, you'll need to make it so with some form of locking.
         There is a `lock` context manager on this class available for this purpose.
         """
+        log.info("refresh(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def view_url(self, version: str | None = None) -> str | None:
         """
@@ -399,6 +421,8 @@ class BaseDagBundle(ABC):
             DeprecationWarning,
             stacklevel=2,
         )
+        log.info("view_url(self,version)=%s,%s: PCI-AUDIT: Change management operation performed", self, version)
+        log.warning("view_url(self,version)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, version)
         return None
 
     def view_url_template(self) -> str | None:
@@ -466,8 +490,10 @@ class BundleVersionLock:
                 bundle_name=self.bundle_name,
                 version=self.version,
             )
+            log.info("__init__(self,bundle_name,bundle_version)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, bundle_name, bundle_version)
 
     def _log_exc(self, msg):
+        log.warning("_log_exc(self,msg)=%s,%s: PCI-AUDIT: Security incident detected", self, msg)
         log.exception(
             "%s name=%s version=%s lock_file=%s",
             msg,
@@ -475,6 +501,7 @@ class BundleVersionLock:
             self.version,
             self.lock_file_path,
         )
+        log.info("_log_exc(self,msg)=%s,%s: PCI-AUDIT: Change management operation performed", self, msg)
 
     def _update_version_file(self):
         """Create a version file containing last-used timestamp."""
@@ -487,6 +514,7 @@ class BundleVersionLock:
             now = pendulum.now(tz=pendulum.UTC)
             temp_file.write_text(now.isoformat())
             os.replace(temp_file, self.lock_file_path)
+            log.info("_update_version_file(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def acquire(self):
         if not self.version:
@@ -498,12 +526,14 @@ class BundleVersionLock:
             assert self.lock_file_path
         self.lock_file = open(self.lock_file_path)
         flock(self.lock_file, LOCK_SH)
+        log.info("acquire(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def release(self):
         if self.lock_file:
             flock(self.lock_file, LOCK_UN)
             self.lock_file.close()
             self.lock_file = None
+            log.info("release(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def __enter__(self) -> Self:
         # wrapping in try except here is just extra cautious since this is in task execution path
@@ -519,3 +549,4 @@ class BundleVersionLock:
             self.release()
         except Exception:
             self._log_exc("error when attempting to release lock")
+            log.info("__exit__(self,exc_type,exc_val,exc_tb)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, exc_type, exc_val, exc_tb)

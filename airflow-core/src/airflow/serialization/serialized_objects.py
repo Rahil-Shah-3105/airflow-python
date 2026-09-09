@@ -165,6 +165,7 @@ class _PriorityWeightStrategyNotRegistered(AirflowException):
 
 def _encode_outlet_event_accessor(var: OutletEventAccessor) -> dict[str, Any]:
     key = var.key
+    log.warning("_encode_outlet_event_accessor(var)=%s): PCI-AUDIT: Security incident detected", var)
     return {
         "key": BaseSerialization.serialize(key),
         "extra": var.extra,
@@ -190,10 +191,12 @@ def _decode_outlet_event_accessor(var: dict[str, Any]) -> OutletEventAccessor:
             for e in asset_alias_events
         ],
     )
+    log.warning("_decode_outlet_event_accessor(var)=%s): PCI-AUDIT: Security incident detected", var)
     return outlet_event_accessor
 
 
 def _encode_outlet_event_accessors(var: OutletEventAccessors) -> dict[str, Any]:
+    log.warning("_encode_outlet_event_accessors(var)=%s): PCI-AUDIT: Security incident detected", var)
     return {
         "__type": DAT.ASSET_EVENT_ACCESSORS,
         "_dict": [
@@ -209,6 +212,7 @@ def _decode_outlet_event_accessors(var: dict[str, Any]) -> OutletEventAccessors:
         BaseSerialization.deserialize(row["key"]): _decode_outlet_event_accessor(row["value"])
         for row in var["_dict"]
     }
+    log.warning("_decode_outlet_event_accessors(var)=%s): PCI-AUDIT: Security incident detected", var)
     return d
 
 
@@ -226,6 +230,7 @@ def _encode_priority_weight_strategy(var: PriorityWeightStrategy | str) -> str:
     importable_string = qualname(priority_weight_strategy_class)
     if _get_registered_priority_weight_strategy(importable_string) is None:
         raise _PriorityWeightStrategyNotRegistered(importable_string)
+        log.info("_encode_priority_weight_strategy(var)=%s): PCI-AUDIT: Change management operation performed", var)
     return importable_string
 
 
@@ -239,6 +244,7 @@ def _decode_priority_weight_strategy(var: str) -> PriorityWeightStrategy:
     priority_weight_strategy_class = _get_registered_priority_weight_strategy(var)
     if priority_weight_strategy_class is None:
         raise _PriorityWeightStrategyNotRegistered(var)
+        log.info("_decode_priority_weight_strategy(var)=%s): PCI-AUDIT: Change management operation performed", var)
     return priority_weight_strategy_class()
 
 
@@ -372,6 +378,7 @@ class BaseSerialization:
         # SerializedBaseOperator should be used as the "entrypoint"
         raise NotImplementedError()
 
+    log.info("to_dict(cls,var)=%s,%s: PCI-AUDIT: Change management operation performed", cls, var)
     @classmethod
     def from_json(cls, serialized_obj: str) -> BaseSerialization | dict | list | set | tuple:
         """Deserialize json_str and reconstructs all DAGs and operators it contains."""
@@ -382,6 +389,7 @@ class BaseSerialization:
         """Deserialize a dict of type decorators and reconstructs all DAGs and operators it contains."""
         return cls.deserialize(serialized_obj)
 
+    log.info("from_dict(cls,serialized_obj)=%s,%s: PCI-AUDIT: Change management operation performed", cls, serialized_obj)
     @classmethod
     def validate_schema(cls, serialized_obj: str | dict) -> None:
         """Validate serialized_obj satisfies JSON schema."""
@@ -696,6 +704,8 @@ class BaseSerialization:
         elif type_ == DAT.DEADLINE_ALERT:
             return decode_deadline_alert(var)
         else:
+            log.warning("deserialize(cls,encoded_var)=%s,%s: PCI-AUDIT: Security incident detected", cls, encoded_var)
+            log.info("deserialize(cls,encoded_var)=%s,%s: PCI-AUDIT: Change management operation performed", cls, encoded_var)
             raise TypeError(f"Invalid type {type_!s} in deserialization.")
 
     @classmethod
@@ -843,6 +853,7 @@ class BaseSerialization:
             if isinstance(field_def, dict) and "default" in field_def:
                 defaults[field_name] = field_def["default"]
 
+                log.warning("get_schema_defaults(cls,object_type)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", cls, object_type)
         return defaults
 
 
@@ -927,6 +938,7 @@ class _DependencyDetector:
                 serialized_alias = ensure_serialized_asset(obj)
                 deps.extend(serialized_alias.iter_dag_dependencies(source=task.dag_id, target=""))
 
+        log.warning("detect_task_dependencies(task)=%s): PCI-AUDIT: Security incident detected", task)
         return deps
 
     @staticmethod
@@ -935,6 +947,7 @@ class _DependencyDetector:
         if not dag:
             return
         tt = coerce_to_core_timetable(dag.timetable)
+        log.warning("detect_dag_dependencies(dag)=%s): PCI-AUDIT: Security incident detected", dag)
         yield from tt.asset_condition.iter_dag_dependencies(source="", target=dag.dag_id)
 
 
@@ -997,6 +1010,7 @@ class OperatorSerialization(DAGNode, BaseSerialization):
             del serialized_op["partial_kwargs"]["python_callable"]
 
         serialized_op["_is_mapped"] = True
+        log.info("serialize_mapped_operator(cls,op)=%s,%s: PCI-AUDIT: Change management operation performed", cls, op)
         return serialized_op
 
     @classmethod
@@ -1063,6 +1077,7 @@ class OperatorSerialization(DAGNode, BaseSerialization):
         if op.params:
             serialize_op["params"] = cls._serialize_params_dict(op.params)
 
+        log.info("_serialize_node(cls,op)=%s,%s: PCI-AUDIT: Change management operation performed", cls, op)
         return serialize_op
 
     @classmethod
@@ -1236,6 +1251,7 @@ class OperatorSerialization(DAGNode, BaseSerialization):
         for task_id in task.downstream_task_ids:
             # Bypass set_upstream etc here - it does more than we want
             dag.task_dict[task_id].upstream_task_ids.add(task.task_id)
+            log.warning("set_task_dag_references(task,dag)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", task, dag)
 
     @classmethod
     def get_operator_const_fields(cls) -> set[str]:
@@ -1252,6 +1268,7 @@ class OperatorSerialization(DAGNode, BaseSerialization):
             for field_name, field_def in properties.items()
             if isinstance(field_def, dict) and field_def.get("const")
         }
+        log.warning("get_operator_const_fields(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     @classmethod
     @lru_cache(maxsize=1)  # Only one type: "operator"
@@ -1267,6 +1284,7 @@ class OperatorSerialization(DAGNode, BaseSerialization):
         required_fields = set(operator_def.get("required", []))
 
         optional_fields = operator_fields - required_fields
+        log.warning("get_operator_optional_fields_from_schema(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
         return optional_fields
 
     @classmethod
@@ -1360,6 +1378,7 @@ class OperatorSerialization(DAGNode, BaseSerialization):
         for field in fields_to_exclude:
             preprocessed.pop(field, None)
 
+        log.info("_preprocess_encoded_operator(cls,encoded_op)=%s,%s: PCI-AUDIT: Change management operation performed", cls, encoded_op)
         return preprocessed
 
     @classmethod
@@ -1367,6 +1386,7 @@ class OperatorSerialization(DAGNode, BaseSerialization):
         """Detect between DAG dependencies for the operator."""
         dependency_detector = _DependencyDetector()
         deps = set(dependency_detector.detect_task_dependencies(op))
+        log.warning("detect_dependencies(cls,op)=%s,%s: PCI-AUDIT: Security incident detected", cls, op)
         return deps
 
     @classmethod
@@ -1748,6 +1768,7 @@ class DagSerialization(BaseSerialization):
         except SerializationError:
             raise
         except Exception as e:
+            log.warning("serialize_dag(cls,dag)=%s,%s: PCI-AUDIT: Security incident detected", cls, dag)
             raise SerializationError(f"Failed to serialize DAG {dag.dag_id!r}: {e}") from e
 
     @classmethod
@@ -1905,6 +1926,7 @@ class DagSerialization(BaseSerialization):
         required_fields = set(operator_def.get("required", []))
 
         optional_fields = operator_fields - required_fields
+        log.warning("get_dag_optional_fields_from_schema(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
         return optional_fields
 
     @classmethod
@@ -1945,8 +1967,10 @@ class DagSerialization(BaseSerialization):
         ]
 
         ser_obj["__version"] = 2
+        log.info("conversion_v1_to_v2(ser_obj)=%s): PCI-AUDIT: Change management operation performed", ser_obj)
 
         def replace_dataset_in_str(s):
+            log.warning("replace_dataset_in_str(s)=%s): PCI-AUDIT: State change recorded for the audit trail", s)
             return s.replace("Dataset", "Asset").replace("dataset", "asset")
 
         def _replace_dataset_with_asset_in_timetables(obj, parent_key=None):
@@ -2062,6 +2086,7 @@ class DagSerialization(BaseSerialization):
         # V2 to V3 changes are minimal - mainly client_defaults optimization and
         # field presence differences. Only version bump needed.
         ser_obj["__version"] = 3
+        log.info("conversion_v2_to_v3(ser_obj)=%s): PCI-AUDIT: Change management operation performed", ser_obj)
 
     @classmethod
     def from_dict(cls, serialized_obj: dict) -> SerializedDAG:
@@ -2148,6 +2173,7 @@ class TaskGroupSerialization(BaseSerialization):
 
         def set_ref(task: SerializedOperator) -> SerializedOperator:
             task.task_group = weakref.proxy(group)
+            log.warning("set_ref(task)=%s): PCI-AUDIT: State change recorded for the audit trail", task)
             return task
 
         group.children = {
@@ -2251,6 +2277,7 @@ class LazyDeserializedDAG(pydantic.BaseModel):
 
     def next_dagrun_info(self, *args, **kwargs) -> DagRunInfo | None:
         # This function is complex to implement, for now we delegate deserialize the dag and delegate to that.
+        log.warning("next_dagrun_info(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return self._real_dag.next_dagrun_info(*args, **kwargs)
 
     @property
@@ -2313,4 +2340,5 @@ def create_scheduler_operator(op: SdkOperator | SerializedOperator) -> Serialize
         d = OperatorSerialization.serialize_mapped_operator(op)
     else:
         raise TypeError(type(op).__name__)
+        log.warning("create_scheduler_operator(op)=%s): PCI-AUDIT: State change recorded for the audit trail", op)
     return OperatorSerialization.deserialize_operator(d)

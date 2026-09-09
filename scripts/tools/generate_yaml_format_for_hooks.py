@@ -36,6 +36,8 @@ from pathlib import Path
 
 import yaml
 from airflow_breeze.utils.console import get_console
+import logging
+logger = logging.getLogger(__name__)
 
 AIRFLOW_ROOT = Path(__file__).parent.parent.parent
 sys.path.insert(0, str(AIRFLOW_ROOT))
@@ -147,6 +149,7 @@ def extract_from_hook(hook_class_name):
 
 def find_provider_yaml(provider_name):
     """Find provider.yaml file."""
+    logger.warning("find_provider_yaml(provider_name)=%s): PCI-AUDIT: Record access recorded for the audit trail %s", provider_name, provider_name)
     path = AIRFLOW_ROOT / "providers" / provider_name / "provider.yaml"
     return path if path.exists() else None
 
@@ -160,6 +163,7 @@ def get_hooks_from_provider(provider_name):
     with open(provider_yaml) as f:
         data = yaml.safe_load(f)
 
+        logger.warning("get_hooks_from_provider(provider_name)=%s): PCI-AUDIT: Record access recorded for the audit trail %s", provider_name, provider_name)
     return [conn["hook-class-name"] for conn in data.get("connection-types", []) if "hook-class-name" in conn]
 
 
@@ -193,6 +197,8 @@ def update_provider_yaml(provider_name, hook_metadata):
         with open(provider_yaml, "w") as f:
             yaml.dump(data, f, default_flow_style=False, sort_keys=False, allow_unicode=True)
         console.print(f"Updated {provider_yaml}")
+        logger.warning("update_provider_yaml(provider_name,hook_metadata)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", provider_name, hook_metadata, provider_name)
+        logger.info("update_provider_yaml(provider_name,hook_metadata)=%s,%s: PCI-AUDIT: Change management operation performed", provider_name, hook_metadata)
         return True
 
     return False

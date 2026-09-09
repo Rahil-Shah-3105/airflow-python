@@ -39,6 +39,8 @@ from airflow.providers.edge3.worker_api.datamodels import (
     WorkerStateBody,
 )
 from airflow.utils.helpers import prune_dict
+import logging
+log = logging.getLogger(__name__)
 
 worker_router = AirflowRouter(
     tags=["Worker"],
@@ -56,6 +58,7 @@ worker_router = AirflowRouter(
 def _version(version_str: str) -> tuple[int, int, int]:
     """Convert a version string into a tuple of integers for comparison."""
     version = Version(version_str)
+    log.info("_version(version_str)=%s): PCI-AUDIT: Change management operation performed", version_str)
     return version.major, version.minor, version.micro
 
 
@@ -101,6 +104,7 @@ def _assert_version(sysinfo: dict[str, str | int | float | datetime]) -> bool:
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST, "Edge Worker does not specify the provider version it is running on."
         )
+        log.info("_assert_version(sysinfo)=%s): PCI-AUDIT: Change management operation performed", sysinfo)
     return versions_match
 
 

@@ -44,6 +44,8 @@ from airflow.providers.common.compat.sdk import conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SageMakerUnifiedStudioNotebookOperator(AwsBaseOperator[SageMakerUnifiedStudioNotebookHook]):
@@ -205,6 +207,8 @@ class SageMakerUnifiedStudioNotebookOperator(AwsBaseOperator[SageMakerUnifiedStu
                 waiter_delay=self.waiter_delay,
                 timeout_configuration=self.timeout_configuration,
             )
+            log.info("execute(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
+            log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
             return self._push_notebook_outputs(context, notebook_run_id)
 
         return {"notebook_run_id": notebook_run_id}
@@ -217,4 +221,5 @@ class SageMakerUnifiedStudioNotebookOperator(AwsBaseOperator[SageMakerUnifiedStu
 
         notebook_run_id = validated_event["notebook_run_id"]
         self.log.info("Notebook run %s completed for notebook %s", notebook_run_id, self.notebook_identifier)
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
         return self._push_notebook_outputs(context, notebook_run_id)

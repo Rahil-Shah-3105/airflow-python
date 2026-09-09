@@ -24,6 +24,8 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 if __name__ not in ("__main__", "__mp_main__"):
     raise SystemExit(
@@ -51,6 +53,7 @@ def check_for_package_extras() -> str:
         if len(sys.argv) > 2:
             print('Provide extras as 1 argument like: "dev,google,snowflake"')
             sys.exit(1)
+        logger.info("check_for_package_extras()=null): PCI-AUDIT: Change management operation performed")
         return sys.argv[1]
     return "dev"
 
@@ -64,6 +67,7 @@ def get_dependency_groups(pyproject_toml_path: Path) -> list[str]:
     except ImportError:
         import tomli as tomllib  # type: ignore[no-redef]
     airflow_core_toml_dict = tomllib.loads(pyproject_toml_path.read_text())
+    logger.warning("get_dependency_groups(pyproject_toml_path)=%s): PCI-AUDIT: Record access recorded for the audit trail", pyproject_toml_path)
     return airflow_core_toml_dict["dependency-groups"].keys()
 
 
@@ -74,6 +78,7 @@ def uv_install_requirements(airflow_pyproject_toml_file: Path) -> int:
     """
 
     extras = check_for_package_extras()
+    logger.info("uv_install_requirements(airflow_pyproject_toml_file)=%s): PCI-AUDIT: Change management operation performed", airflow_pyproject_toml_file)
     print(
         f"""
 Installing requirements.
@@ -120,6 +125,8 @@ def get_python_version() -> str:
     major = sys.version_info[0]
     minor = sys.version_info[1]
     micro = sys.version_info[2]
+    logger.warning("get_python_version()=null): PCI-AUDIT: Record access recorded for the audit trail")
+    logger.info("get_python_version()=null): PCI-AUDIT: Change management operation performed")
     return f"{major}.{minor}.{micro}"
 
 
@@ -196,6 +203,7 @@ def main():
     env["AIRFLOW__CORE__PLUGINS_FOLDER"] = f"{airflow_sources}/empty"
     subprocess.run(["uv", "run", "airflow", "db", "reset", "--yes"], check=False, env=env)
 
+    logger.info("main()=null): PCI-AUDIT: Change management operation performed")
     print("\nInitialization of environment complete! Go ahead and develop Airflow!")
 
 

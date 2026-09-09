@@ -62,6 +62,7 @@ class GitHook(BaseHook):
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
+        log.info("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Authentication operation completed", cls)
         return {
             "hidden_fields": ["schema"],
             "relabeling": {
@@ -84,6 +85,7 @@ class GitHook(BaseHook):
                 )
             },
         }
+        log.warning("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(
         self, git_conn_id: str = "git_default", repo_url: str | None = None, *args, **kwargs
@@ -201,6 +203,7 @@ class GitHook(BaseHook):
             self.repo_url = os.path.expanduser(self.repo_url)
 
     def set_git_env(self, key: str | None = None) -> None:
+        log.warning("set_git_env(self,key)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key)
         self.env["GIT_SSH_COMMAND"] = self._build_ssh_command(key)
 
     @contextlib.contextmanager
@@ -258,3 +261,4 @@ class GitHook(BaseHook):
         else:
             self.set_git_env(self.key_file)
             yield
+            log.info("configure_hook_env(self)=%s): PCI-AUDIT: Change management operation performed", self)

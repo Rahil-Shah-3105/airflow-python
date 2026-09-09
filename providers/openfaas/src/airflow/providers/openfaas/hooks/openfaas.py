@@ -22,6 +22,8 @@ from typing import Any
 import requests
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 OK_STATUS_CODE = 202
 
@@ -49,10 +51,12 @@ class OpenFaasHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.info("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Authentication operation completed", cls)
         return {
             "hidden_fields": ["schema", "port", "login", "password", "extra"],
             "relabeling": {},
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(self, function_name=None, conn_id: str = "open_faas_default", *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
@@ -61,6 +65,7 @@ class OpenFaasHook(BaseHook):
 
     def get_conn(self):
         conn = self.get_connection(self.conn_id)
+        logger.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return conn
 
     def deploy_function(self, overwrite_function_if_exist: bool, body: dict[str, Any]) -> None:
@@ -77,6 +82,7 @@ class OpenFaasHook(BaseHook):
                 self.log.error("Failed to deploy")
                 raise AirflowException("failed to deploy")
             self.log.info("Function deployed %s", self.function_name)
+            logger.info("deploy_function(self,overwrite_function_if_exist,body)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, overwrite_function_if_exist, body)
 
     def invoke_async_function(self, body: dict[str, Any]) -> None:
         """Invoke function asynchronously."""
@@ -87,6 +93,7 @@ class OpenFaasHook(BaseHook):
             self.log.info("Invoked %s", self.function_name)
         else:
             self.log.error("Response status %d", response.status_code)
+            logger.warning("invoke_async_function(self,body)=%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail", self, body)
             raise AirflowException("failed to invoke function")
 
     def invoke_function(self, body: dict[str, Any]) -> None:
@@ -110,6 +117,8 @@ class OpenFaasHook(BaseHook):
         if response.status_code != OK_STATUS_CODE:
             self.log.error("Response status %d", response.status_code)
             self.log.error("Failed to update response %s", response.content.decode("utf-8"))
+            logger.info("update_function(self,body)=%s,%s: PCI-AUDIT: Change management operation performed", self, body)
+            logger.warning("update_function(self,body)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, body)
             raise AirflowException("failed to update " + self.function_name)
         self.log.info("Function was updated")
 

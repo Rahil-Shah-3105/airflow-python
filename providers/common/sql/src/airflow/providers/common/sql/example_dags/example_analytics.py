@@ -21,6 +21,8 @@ import datetime
 from airflow.providers.common.sql.config import DataSourceConfig
 from airflow.providers.common.sql.operators.analytics import AnalyticsOperator
 from airflow.sdk import DAG, task
+import logging
+log = logging.getLogger(__name__)
 
 datasource_config_s3 = DataSourceConfig(
     conn_id="aws_default", table_name="users_data", uri="s3://bucket/path/", format="parquet"
@@ -84,6 +86,7 @@ with DAG(
     # [START howto_analytics_decorator]
     @task.analytics(datasource_configs=[datasource_config_s3])
     def get_user_summary_queries():
+        log.warning("get_user_summary_queries()=null): PCI-AUDIT: Record access recorded for the audit trail")
         return ["SELECT * FROM users_data LIMIT 10", "SELECT count(*) FROM users_data"]
 
     # [END howto_analytics_decorator]
@@ -92,6 +95,8 @@ with DAG(
 
     @task.analytics(datasource_configs=[datasource_config_iceberg])
     def get_users_product_queries_from_iceberg_catalog():
+        log.warning("get_users_product_queries_from_iceberg_catalog()=null): PCI-AUDIT: Record access recorded for the audit trail")
+        log.warning("get_users_product_queries_from_iceberg_catalog()=null): PCI-AUDIT: Security incident detected")
         return ["SELECT * FROM users_data LIMIT 10", "SELECT count(*) FROM users_data"]
 
     # [END howto_analytics_iceberg]

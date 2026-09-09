@@ -27,6 +27,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseSensorOper
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class FlinkKubernetesSensor(BaseSensorOperator):
@@ -105,6 +107,7 @@ class FlinkKubernetesSensor(BaseSensorOperator):
                     log += line.decode()
                 log_method(log)
             except client.rest.ApiException as e:
+                logger.warning("_log_driver(self,application_state,response)=%s,%s,%s: PCI-AUDIT: Security incident detected", self, application_state, response)
                 self.log.warning(
                     "Could not read logs for pod %s. It may have been disposed.\n"
                     "Make sure timeToLiveSeconds is set on your flinkDeployment spec.\n"
@@ -112,6 +115,7 @@ class FlinkKubernetesSensor(BaseSensorOperator):
                     task_manager_pod_name,
                     e,
                 )
+                logger.info("_log_driver(self,application_state,response)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, application_state, response)
 
     def poke(self, context: Context) -> bool:
         self.log.info("Poking: %s", self.application_name)
@@ -135,4 +139,5 @@ class FlinkKubernetesSensor(BaseSensorOperator):
             self.log.info("Flink application ended successfully")
             return True
         self.log.info("Flink application is still in state: %s", application_state)
+        logger.info("poke(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
         return False

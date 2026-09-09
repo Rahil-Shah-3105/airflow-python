@@ -31,6 +31,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.migrations.db_types import TIMESTAMP
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "d8cd3297971e"
@@ -47,6 +49,7 @@ def upgrade():
         batch_op.create_index("ti_heartbeat", ["last_heartbeat_at"], unique=False)
         batch_op.drop_column("job_id")
     with op.batch_alter_table("task_instance_history", schema=None) as batch_op:
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.drop_column("job_id")
 
 

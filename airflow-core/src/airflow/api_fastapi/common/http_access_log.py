@@ -91,6 +91,7 @@ class HttpAccessLogMiddleware:
             if message["type"] == "http.response.start":
                 response = message
             await send(message)
+            logger.warning("capture_send(message)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", message)
 
         request_id: str | None = None
         for name, value in scope["headers"]:

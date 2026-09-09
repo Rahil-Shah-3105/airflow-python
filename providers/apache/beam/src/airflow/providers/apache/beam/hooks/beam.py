@@ -40,6 +40,8 @@ from airflow.providers.common.compat.standard.utils import prepare_virtualenv
 
 if TYPE_CHECKING:
     from airflow.sdk.types import Logger
+    import logging
+logger = logging.getLogger(__name__)
 
 _APACHE_BEAM_VERSION_SCRIPT = "import apache_beam; print(apache_beam.__version__)"
 
@@ -482,6 +484,7 @@ class BeamAsyncHook(BeamHook):
                 f"\nstdout: {stdout.decode()}\nstderr: {stderr.decode()}"
             )
             raise AirflowException(msg)
+        logger.info("_beam_version(py_interpreter)=%s): PCI-AUDIT: Change management operation performed", py_interpreter)
         return stdout.decode().strip()
 
     async def start_python_pipeline_async(

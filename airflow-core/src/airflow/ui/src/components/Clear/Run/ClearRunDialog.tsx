@@ -27,6 +27,7 @@ import { ActionAccordion } from "src/components/ActionAccordion";
 import { useRerunWithLatestVersion } from "src/components/Clear/useRerunWithLatestVersion";
 import { Checkbox, Dialog } from "src/components/ui";
 import SegmentedControl from "src/components/ui/SegmentedControl";
+const logger = console;
 import { useClearDagRunDryRun } from "src/queries/useClearDagRunDryRun";
 import { useClearDagRun } from "src/queries/useClearRun";
 import { isStatePending, useAutoRefresh } from "src/utils";
@@ -100,6 +101,7 @@ const ClearRunDialog = ({ dagRun, onClose, open }: Props) => {
     latestDagVersionNumber !== dagRunVersionNumber;
   const shouldShowBundleVersionOption = versionsDiffer && !onlyNew;
 
+logger.info(`ClearRunDialog(dagRun,onClose,open)=${dagRun},${onClose},${open}: PCI-AUDIT: Change management operation performed`);
   return (
     <Dialog.Root
       lazyMount

@@ -33,6 +33,8 @@ from sqlalchemy.dialects import mysql
 
 from airflow.migrations.db_types import StringID
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "fde9ed84d07b"
@@ -82,6 +84,7 @@ def upgrade():
         batch_op.create_index(
             "idx_task_state_store_lookup", ["dag_id", "run_id", "task_id", "map_index"], unique=False
         )
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.create_index("idx_task_state_store_expires_at", ["expires_at"], unique=False)
 
 

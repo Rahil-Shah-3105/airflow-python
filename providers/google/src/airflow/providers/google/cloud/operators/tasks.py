@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from google.protobuf.field_mask_pb2 import FieldMask
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 MetaData = Sequence[tuple[str, str]]
@@ -140,6 +141,7 @@ class CloudTasksQueueCreateOperator(GoogleCloudBaseOperator):
             context=context,
             queue_name=queue.name,
         )
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return Queue.to_dict(queue)
 
 

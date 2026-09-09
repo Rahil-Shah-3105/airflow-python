@@ -37,6 +37,7 @@ import ConfigForm from "../ConfigForm";
 import { DateTimeInput } from "../DateTimeInput";
 import { ErrorAlert, type ExpandedApiError } from "../ErrorAlert";
 import type { DagRunTriggerParams } from "../TriggerDag/types";
+const logger = console;
 import { Alert } from "../ui";
 import { Checkbox } from "../ui/Checkbox";
 import { getInlineMessage } from "./inlineMessage";
@@ -147,6 +148,7 @@ const RunBackfillForm = ({ dag, onClose }: RunBackfillFormProps) => {
 
   const inlineMessage = getInlineMessage(isPendingDryRun, affectedTasks.total_entries, translate);
 
+logger.info(`RunBackfillForm(dag,onClose)=${dag},${onClose}: PCI-AUDIT: Change management operation performed`);
   return (
     <>
       {isPermissionError ? (

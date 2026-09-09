@@ -29,6 +29,7 @@ import { DataTable } from "src/components/DataTable";
 import type { TableState } from "src/components/DataTable/types";
 import { ErrorAlert } from "src/components/ErrorAlert";
 import Time from "src/components/Time";
+const logger = console;
 import { Dialog } from "src/components/ui";
 import { useConfig } from "src/queries/useConfig";
 
@@ -103,8 +104,10 @@ export const PartitionScheduleModal = ({ dagId, onClose, open }: PartitionSchedu
   const handleOpenChange = () => {
     setPageIndex(0);
     onClose();
+	logger.warn(`handleOpenChange()=null): PCI-AUDIT: State change recorded for the audit trail`);
   };
 
+logger.warn(`PartitionScheduleModal(dagId,onClose,open)=${dagId},${onClose},${open}: PCI-AUDIT: Security incident detected`);
   return (
     <Dialog.Root lazyMount onOpenChange={handleOpenChange} open={open} scrollBehavior="inside" unmountOnExit>
       <Dialog.Content backdrop>

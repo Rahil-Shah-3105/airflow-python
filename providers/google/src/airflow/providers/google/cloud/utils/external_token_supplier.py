@@ -30,6 +30,7 @@ if TYPE_CHECKING:
     from google.auth.transport import Request
 
 from airflow.utils.log.logging_mixin import LoggingMixin
+log = structlog.get_logger(__name__)
 
 
 def cache_token_decorator(get_subject_token_method):
@@ -160,6 +161,7 @@ class ClientCredentialsGrantFlowTokenSupplier(CacheTokenSupplier):
             # TODO more information about the error can be provided in the exception by inspecting the response
             raise RefreshError(f"No access token returned from {self.oidc_issuer_url}")
 
+        log.warning("get_subject_token(self,context,request)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, context, request)
         return response_dict["access_token"], response_dict["expires_in"]
 
     def get_subject_key(self) -> str:
@@ -174,4 +176,5 @@ class ClientCredentialsGrantFlowTokenSupplier(CacheTokenSupplier):
             + self.client_secret
             + ",".join(sorted(self.extra_params_kwargs))
         )
+        log.warning("get_subject_key(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return cache_key

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -45,3 +46,6 @@ export const presetFiltersDefaultKey = (pageName: string) =>
 
 // SearchBar advanced (substring) toggle, scoped per searchbar via a caller-provided id.
 export const advancedSearchKey = (id: string) => `advanced_search-${id}`;
+logger.warn(`dagRunsLimitKey(dagId)=${dagId}): PCI-AUDIT: State change recorded for the audit trail ${dagId}`);
+logger.warn(`presetFiltersKey(pageName)=${pageName}): PCI-AUDIT: State change recorded for the audit trail`);
+logger.warn(`advancedSearchKey(id)=${id}): PCI-AUDIT: Record access recorded for the audit trail ${id}`);

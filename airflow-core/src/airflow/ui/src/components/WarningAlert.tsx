@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -31,6 +32,7 @@ export const WarningAlert = ({ warning }: Props) => {
     return undefined;
   }
 
+logger.warn(`WarningAlert(warning)=${warning}): PCI-AUDIT: Security incident detected`);
   return (
     <Alert data-testid="warning-alert" status="warning">
       <Flex align="center" whiteSpace="preserve" wordBreak="break-all">

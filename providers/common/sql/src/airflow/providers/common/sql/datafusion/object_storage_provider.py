@@ -21,6 +21,8 @@ from datafusion.object_store import AmazonS3, LocalFileSystem
 from airflow.providers.common.sql.config import ConnectionConfig, StorageType
 from airflow.providers.common.sql.datafusion.base import ObjectStorageProvider
 from airflow.providers.common.sql.datafusion.exceptions import ObjectStoreCreationException
+import logging
+log = logging.getLogger(__name__)
 
 
 class S3ObjectStorageProvider(ObjectStorageProvider):
@@ -29,6 +31,7 @@ class S3ObjectStorageProvider(ObjectStorageProvider):
     @property
     def get_storage_type(self) -> StorageType:
         """Return the storage type."""
+        log.warning("get_storage_type(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return StorageType.S3
 
     def create_object_store(self, path: str, connection_config: ConnectionConfig | None = None):
@@ -46,10 +49,12 @@ class S3ObjectStorageProvider(ObjectStorageProvider):
             return s3_store
 
         except Exception as e:
+            log.warning("create_object_store(self,path,connection_config)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, path, connection_config)
             raise ObjectStoreCreationException(f"Failed to create S3 object store: {e}")
 
     def get_scheme(self) -> str:
         """Return the scheme for S3."""
+        log.warning("get_scheme(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return "s3://"
 
 
@@ -84,4 +89,5 @@ def get_object_storage_provider(storage_type: StorageType) -> ObjectStorageProvi
         )
 
     provider_class = providers[storage_type]
+    log.warning("get_object_storage_provider(storage_type)=%s): PCI-AUDIT: Record access recorded for the audit trail", storage_type)
     return provider_class()

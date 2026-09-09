@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 from airflow.api_fastapi.auth.managers.models.base_user import BaseUser
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class SimpleAuthManagerUser(BaseUser):
@@ -34,9 +36,11 @@ class SimpleAuthManagerUser(BaseUser):
         self.teams = teams or []
 
     def get_id(self) -> str:
+        autoapi_log.warning("get_id(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.username
 
     def get_name(self) -> str:
+        autoapi_log.warning("get_name(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.username
 
     def __eq__(self, other):

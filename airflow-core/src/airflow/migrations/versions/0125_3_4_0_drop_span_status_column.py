@@ -31,6 +31,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.migrations.utils import disable_sqlite_fkeys
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "436dc127462c"
 down_revision = "5a5d3253e946"
@@ -46,6 +48,7 @@ def upgrade():
     with disable_sqlite_fkeys(op):
         for table_name in TABLES:
             with op.batch_alter_table(table_name) as batch_op:
+                autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
                 batch_op.drop_column("span_status")
 
 

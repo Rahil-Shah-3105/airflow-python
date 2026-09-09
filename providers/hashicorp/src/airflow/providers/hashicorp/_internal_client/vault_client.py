@@ -27,6 +27,8 @@ from requests.adapters import HTTPAdapter
 from urllib3.util import Retry
 
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+logger = logging.getLogger(__name__)
 
 DEFAULT_KUBERNETES_JWT_PATH = "/var/run/secrets/kubernetes.io/serviceaccount/token"
 DEFAULT_KV_ENGINE_VERSION = 2
@@ -212,6 +214,7 @@ class _VaultClient(LoggingMixin):
             # Invalidate the cache:
             # https://github.com/pydanny/cached-property#invalidating-the-cache
             self.__dict__.pop("_client", None)
+        logger.info("client(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         return self._client
 
     @cached_property
@@ -270,6 +273,7 @@ class _VaultClient(LoggingMixin):
 
         if _client.is_authenticated():
             return _client
+        logger.info("_client(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         raise VaultError("Vault Authentication Error!")
 
     def _auth_userpass(self, _client: hvac.Client) -> None:
@@ -279,6 +283,7 @@ class _VaultClient(LoggingMixin):
             )
         else:
             _client.auth.userpass.login(username=self.username, password=self.password)
+            logger.info("_auth_userpass(self,_client)=%s,%s: PCI-AUDIT: Authentication operation completed", self, _client)
 
     def _auth_radius(self, _client: hvac.Client) -> None:
         if self.auth_mount_point:
@@ -300,6 +305,7 @@ class _VaultClient(LoggingMixin):
             )
         else:
             _client.auth.ldap.login(username=self.username, password=self.password)
+            logger.info("_auth_ldap(self,_client)=%s,%s: PCI-AUDIT: Authentication operation completed", self, _client)
 
     def _auth_kubernetes(self, _client: hvac.Client) -> None:
         if not self.kubernetes_jwt_path:
@@ -312,6 +318,7 @@ class _VaultClient(LoggingMixin):
                 )
             else:
                 Kubernetes(_client.adapter).login(role=self.kubernetes_role, jwt=jwt)
+                logger.info("_auth_kubernetes(self,_client)=%s,%s: PCI-AUDIT: Authentication operation completed", self, _client)
 
     def _auth_jwt(self, _client: hvac.Client) -> None:
         """Authenticate using JWT auth method."""
@@ -327,12 +334,14 @@ class _VaultClient(LoggingMixin):
             _client.auth.jwt.jwt_login(role=self.jwt_role, jwt=jwt, path=self.auth_mount_point)
         else:
             _client.auth.jwt.jwt_login(role=self.jwt_role, jwt=jwt)
+            logger.info("_auth_jwt(self,_client)=%s,%s: PCI-AUDIT: Authentication operation completed", self, _client)
 
     def _auth_github(self, _client: hvac.Client) -> None:
         if self.auth_mount_point:
             _client.auth.github.login(token=self.token, mount_point=self.auth_mount_point)
         else:
             _client.auth.github.login(token=self.token)
+            logger.info("_auth_github(self,_client)=%s,%s: PCI-AUDIT: Authentication operation completed", self, _client)
 
     def _auth_gcp(self, _client: hvac.Client) -> None:
         from airflow.providers.google.cloud.utils.credentials_provider import (
@@ -395,6 +404,8 @@ class _VaultClient(LoggingMixin):
         if self.auth_mount_point:
             _client.auth.gcp.login(role=self.role_id, jwt=jwt, mount_point=self.auth_mount_point)
         else:
+            logger.info("_auth_gcp(self,_client)=%s,%s: PCI-AUDIT: Change management operation performed", self, _client)
+            logger.info("_auth_gcp(self,_client)=%s,%s: PCI-AUDIT: Authentication operation completed", self, _client)
             _client.auth.gcp.login(role=self.role_id, jwt=jwt)
 
     def _auth_azure(self, _client: hvac.Client) -> None:
@@ -450,6 +461,7 @@ class _VaultClient(LoggingMixin):
             auth_args["role"] = self.role_id
 
         _client.auth.aws.iam_login(**auth_args)
+        logger.info("_auth_aws_iam(self,_client)=%s,%s: PCI-AUDIT: Authentication operation completed", self, _client)
 
     def _auth_approle(self, _client: hvac.Client) -> None:
         if self.auth_mount_point:
@@ -458,6 +470,7 @@ class _VaultClient(LoggingMixin):
             )
         else:
             _client.auth.approle.login(role_id=self.role_id, secret_id=self.secret_id)
+            logger.info("_auth_approle(self,_client)=%s,%s: PCI-AUDIT: Authentication operation completed", self, _client)
 
     def _set_token(self, _client: hvac.Client) -> None:
         if self.token_path:
@@ -508,6 +521,8 @@ class _VaultClient(LoggingMixin):
             return None
 
         return_data = response["data"] if self.kv_engine_version == 1 else response["data"]["data"]
+        logger.info("get_secret(self,secret_path,secret_version)=%s,<redacted>,<redacted>: PCI-AUDIT: Change management operation performed", self)
+        logger.warning("get_secret(self,secret_path,secret_version)=%s,<redacted>,<redacted>: PCI-AUDIT: Record access recorded for the audit trail", self)
         return return_data
 
     def get_secret_metadata(self, secret_path: str) -> dict | None:
@@ -528,6 +543,8 @@ class _VaultClient(LoggingMixin):
             return self.client.secrets.kv.v2.read_secret_metadata(path=secret_path, mount_point=mount_point)
         except InvalidPath:
             self.log.debug("Secret not found %s with mount point %s", secret_path, mount_point)
+            logger.info("get_secret_metadata(self,secret_path)=%s,<redacted>: PCI-AUDIT: Change management operation performed", self)
+            logger.warning("get_secret_metadata(self,secret_path)=%s,<redacted>: PCI-AUDIT: Record access recorded for the audit trail", self)
             return None
 
     def get_secret_including_metadata(

@@ -27,6 +27,8 @@ import datetime
 
 from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import DAG, Asset, task
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 asset = Asset("s3://output/1.txt")
 
@@ -41,6 +43,8 @@ with DAG(
     @task(inlets=[asset])
     def read_asset_event(*, inlet_events=None):
         for event in inlet_events[asset][:-2]:
+            autoapi_log.warning("read_asset_event(inlet_events)=%s): PCI-AUDIT: Security incident detected", inlet_events)
+            autoapi_log.warning("read_asset_event(inlet_events)=%s): PCI-AUDIT: State change recorded for the audit trail", inlet_events)
             print(event.extra["hi"])
 
     read_asset_event()

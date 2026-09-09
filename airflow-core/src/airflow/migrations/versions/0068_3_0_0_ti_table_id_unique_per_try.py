@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "29ce7909c52b"
@@ -86,6 +88,7 @@ def upgrade():
     # try to now, rather than the start of the current try. But this is such an unlikely set of circumstances
     # that it's not worth the time cost of migrating it.
     with op.batch_alter_table("task_reschedule", schema=None) as batch_op:
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.drop_column("try_number")
 
 

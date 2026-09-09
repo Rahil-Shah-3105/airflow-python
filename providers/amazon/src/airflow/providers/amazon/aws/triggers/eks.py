@@ -32,6 +32,8 @@ if TYPE_CHECKING:
     from pendulum import DateTime
 
     from airflow.providers.amazon.aws.hooks.base_aws import AwsGenericHook
+    import logging
+log = logging.getLogger(__name__)
 
 
 class EksCreateClusterTrigger(AwsBaseWaiterTrigger):
@@ -92,6 +94,7 @@ class EksCreateClusterTrigger(AwsBaseWaiterTrigger):
             else:
                 yield TriggerEvent({"status": "success"})
 
+                log.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
 class EksPodTrigger(KubernetesPodTrigger):
     """
@@ -319,6 +322,7 @@ class EksDeleteClusterTrigger(AwsBaseWaiterTrigger):
             self.log.info("All nodegroups deleted")
         else:
             self.log.info("No nodegroups associated with cluster %s", self.cluster_name)
+            log.warning("delete_any_nodegroups(self,client)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, client)
 
     async def delete_any_fargate_profiles(self, client) -> None:
         """
@@ -343,6 +347,7 @@ class EksDeleteClusterTrigger(AwsBaseWaiterTrigger):
                 )
             self.log.info("All Fargate profiles deleted")
         else:
+            log.warning("delete_any_fargate_profiles(self,client)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, client)
             self.log.info("No Fargate profiles associated with cluster %s", self.cluster_name)
 
 

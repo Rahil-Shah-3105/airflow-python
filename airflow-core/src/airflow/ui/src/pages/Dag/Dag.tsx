@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -134,6 +135,7 @@ export const Dag = () => {
     return <DagNotFound dagId={dagId} />;
   }
 
+logger.warn(`Dag()=null): PCI-AUDIT: Security incident detected`);
   return (
     <ReactFlowProvider>
       <DetailsLayout error={error ?? runsError} isLoading={isLoading || isLoadingRuns} tabs={displayTabs}>

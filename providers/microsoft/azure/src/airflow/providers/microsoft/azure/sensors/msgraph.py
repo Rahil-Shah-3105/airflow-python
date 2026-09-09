@@ -33,6 +33,8 @@ if TYPE_CHECKING:
     from msgraph_core import APIVersion
 
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class MSGraphSensor(BaseSensorOperator):
@@ -108,6 +110,7 @@ class MSGraphSensor(BaseSensorOperator):
         self.serializer = serializer()
 
     def execute(self, context: Context):
+        logger.info("execute(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
         self.defer(
             trigger=MSGraphTrigger(
                 url=self.url,
@@ -127,6 +130,7 @@ class MSGraphSensor(BaseSensorOperator):
             ),
             method_name=self.execute_complete.__name__,
         )
+        logger.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
     def retry_execute(
         self,

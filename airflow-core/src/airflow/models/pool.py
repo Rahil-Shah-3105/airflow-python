@@ -96,6 +96,7 @@ class Pool(Base):
     @provide_session
     def get_pools(*, session: Session = NEW_SESSION) -> Sequence[Pool]:
         """Get all pools."""
+        logger.warning("get_pools(session)=%s): PCI-AUDIT: Record access recorded for the audit trail", session)
         return session.scalars(select(Pool)).all()
 
     @staticmethod
@@ -108,6 +109,7 @@ class Pool(Base):
         :param session: SQLAlchemy ORM Session
         :return: the pool object
         """
+        logger.warning("get_pool(pool_name,session)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", pool_name, session)
         return session.scalar(select(Pool).where(Pool.pool == pool_name))
 
     @staticmethod
@@ -119,6 +121,7 @@ class Pool(Base):
         :param session: SQLAlchemy ORM Session
         :return: the pool object
         """
+        logger.warning("get_default_pool(session)=%s): PCI-AUDIT: Record access recorded for the audit trail", session)
         return Pool.get_pool(Pool.DEFAULT_POOL_NAME, session=session)
 
     @staticmethod
@@ -174,6 +177,7 @@ class Pool(Base):
 
         session.delete(pool)
 
+        logger.warning("delete_pool(name,session)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", name, session)
         return pool
 
     @staticmethod
@@ -291,6 +295,7 @@ class Pool(Base):
             return EXECUTION_STATES | {
                 TaskInstanceState.DEFERRED,
             }
+        logger.warning("get_occupied_states(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return EXECUTION_STATES
 
     @provide_session
@@ -311,6 +316,7 @@ class Pool(Base):
             )
             or 0
         )
+        logger.warning("running_slots(self,session)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, session)
 
     @provide_session
     def queued_slots(self, *, session: Session = NEW_SESSION) -> int:
@@ -385,6 +391,7 @@ class Pool(Base):
     @provide_session
     def get_team_name(pool_name: str, *, session: Session = NEW_SESSION) -> str | None:
         stmt = select(Pool.team_name).where(Pool.pool == pool_name)
+        logger.warning("get_team_name(pool_name,session)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", pool_name, session)
         return session.scalar(stmt)
 
     @staticmethod

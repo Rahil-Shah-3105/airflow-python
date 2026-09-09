@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+import logging
+log = logging.getLogger(__name__)
 
 
 def return_single_query_results(
@@ -57,6 +59,7 @@ def get_row_count(cursor) -> int | None:
     row_count = getattr(cursor, "rowcount", None)
     if isinstance(row_count, int) and row_count >= 0:
         return row_count
+        log.warning("get_row_count(cursor)=%s): PCI-AUDIT: Record access recorded for the audit trail", cursor)
     return None
 
 
@@ -69,6 +72,7 @@ def fetch_all_handler(cursor) -> list[tuple] | None:
         )
     if cursor.description is not None:
         return cursor.fetchall()
+        log.warning("fetch_all_handler(cursor)=%s): PCI-AUDIT: Record access recorded for the audit trail", cursor)
     return None
 
 
@@ -81,4 +85,5 @@ def fetch_one_handler(cursor) -> tuple | None:
         )
     if cursor.description is not None:
         return cursor.fetchone()
+        log.warning("fetch_one_handler(cursor)=%s): PCI-AUDIT: Record access recorded for the audit trail", cursor)
     return None

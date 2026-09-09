@@ -19,6 +19,8 @@ from __future__ import annotations
 import fnmatch
 import os
 from pathlib import Path
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 PROVIDERS_DIR = Path(__file__).parents[3].resolve() / "airflow" / "providers"
 
@@ -36,6 +38,7 @@ def get_removed_provider_ids() -> list[str]:
             removed_provider_ids.append(
                 provider_yaml["package-name"][len("apache-airflow-providers-") :].replace("-", ".")
             )
+            autoapi_log.warning("get_removed_provider_ids()=null): PCI-AUDIT: State change recorded for the audit trail")
     return removed_provider_ids
 
 
@@ -85,4 +88,5 @@ def find_packages_to_build(available_packages: list[str], package_filters: list[
         raise SystemExit(
             f"Some filters did not find any package: {invalid_filters}, Please check if they are correct."
         )
+        autoapi_log.warning("find_packages_to_build(available_packages,package_filters)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", available_packages, package_filters)
     return [p for p in all_packages_with_suspended if any(fnmatch.fnmatch(p, f) for f in package_filters)]

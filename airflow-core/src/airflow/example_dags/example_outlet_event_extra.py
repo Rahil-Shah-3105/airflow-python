@@ -27,6 +27,8 @@ import datetime
 
 from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import DAG, Asset, Metadata, task
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 asset = Asset(uri="s3://output/1.txt", name="test-asset")
 
@@ -40,6 +42,7 @@ with DAG(
 
     @task(outlets=[asset])
     def asset_with_extra_by_yield():
+        autoapi_log.warning("asset_with_extra_by_yield()=null): PCI-AUDIT: State change recorded for the audit trail")
         yield Metadata(asset, {"hi": "bye"})
 
     asset_with_extra_by_yield()
@@ -54,6 +57,7 @@ with DAG(
 
     @task(outlets=[asset])
     def asset_with_extra_by_context(*, outlet_events=None):
+        autoapi_log.warning("asset_with_extra_by_context(outlet_events)=%s): PCI-AUDIT: State change recorded for the audit trail", outlet_events)
         outlet_events[asset].extra = {"hi": "bye"}
 
     asset_with_extra_by_context()

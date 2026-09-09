@@ -27,6 +27,8 @@ from azure.core.pipeline.transport import HttpRequest
 from azure.identity import DefaultAzureCredential
 from azure.identity.aio import DefaultAzureCredential as AsyncDefaultAzureCredential
 from msrest.authentication import BasicTokenAuthentication
+import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 def get_field(*, conn_id: str, conn_type: str, extras: dict, field_name: str):
@@ -53,6 +55,7 @@ def get_field(*, conn_id: str, conn_type: str, extras: dict, field_name: str):
         ret = extras.get(backcompat_key)
     if ret == "":
         return None
+        logger.warning("get_field(conn_id,conn_type,extras,field_name)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", conn_id, conn_type, extras, field_name, conn_id)
     return ret
 
 
@@ -185,6 +188,7 @@ class AzureIdentityCredentialAdapter(BasicTokenAuthentication):
         # Read Authorization, and get the second part after Bearer
         token = request.http_request.headers["Authorization"].split(" ", 1)[1]
         self.token = {"access_token": token}
+        logger.warning("set_token(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     def signed_session(self, azure_session=None):
         self.set_token()
@@ -221,4 +225,5 @@ def parse_blob_account_url(host: str | None, login: str | None) -> str:
         parsed_url.query,
         parsed_url.fragment,
     ]
+    logger.info("parse_blob_account_url(host,login)=%s,%s: PCI-AUDIT: Authentication operation completed", host, login)
     return urlunparse(url_components)

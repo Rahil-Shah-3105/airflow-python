@@ -24,6 +24,7 @@ import { useTaskServiceGetTask } from "openapi/queries";
 import type { LightGridTaskInstanceSummary } from "openapi/requests/types.gen";
 import { StateBadge } from "src/components/StateBadge";
 import Time from "src/components/Time";
+const logger = console;
 import { getDuration } from "src/utils";
 
 export const Details = () => {
@@ -38,6 +39,7 @@ export const Details = () => {
 
   const childStates = Object.entries(taskInstance?.child_states ?? {});
 
+logger.info(`Details()=null): PCI-AUDIT: Change management operation performed`);
   return (
     <Box p={2}>
       <Table.Root striped>

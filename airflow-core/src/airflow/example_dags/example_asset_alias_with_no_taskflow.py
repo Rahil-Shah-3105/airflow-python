@@ -37,6 +37,8 @@ import pendulum
 
 from airflow.providers.standard.operators.python import PythonOperator
 from airflow.sdk import DAG, Asset, AssetAlias
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 with DAG(
     dag_id="asset_s3_bucket_producer_with_no_taskflow",
@@ -47,6 +49,8 @@ with DAG(
 ):
 
     def produce_asset_events():
+        autoapi_log.warning("produce_asset_events()=null): PCI-AUDIT: State change recorded for the audit trail")
+        autoapi_log.warning("produce_asset_events()=null): PCI-AUDIT: Security incident detected")
         pass
 
     PythonOperator(
@@ -67,6 +71,8 @@ with DAG(
     def produce_asset_events_through_asset_alias_with_no_taskflow(*, outlet_events=None):
         bucket_name = "bucket"
         object_path = "my-task"
+        autoapi_log.warning("produce_asset_events_through_asset_alias_with_no_taskflow(outlet_events)=%s): PCI-AUDIT: Security incident detected", outlet_events)
+        autoapi_log.warning("produce_asset_events_through_asset_alias_with_no_taskflow(outlet_events)=%s): PCI-AUDIT: State change recorded for the audit trail", outlet_events)
         outlet_events[AssetAlias("example-alias-no-taskflow")].add(Asset(f"s3://{bucket_name}/{object_path}"))
 
     PythonOperator(
@@ -84,6 +90,8 @@ with DAG(
 ):
 
     def consume_asset_event():
+        autoapi_log.warning("consume_asset_event()=null): PCI-AUDIT: State change recorded for the audit trail")
+        autoapi_log.warning("consume_asset_event()=null): PCI-AUDIT: Security incident detected")
         pass
 
     PythonOperator(task_id="consume_asset_event", python_callable=consume_asset_event)
@@ -98,6 +106,8 @@ with DAG(
 
     def consume_asset_event_from_asset_alias(*, inlet_events=None):
         for event in inlet_events[AssetAlias("example-alias-no-taskflow")]:
+            autoapi_log.warning("consume_asset_event_from_asset_alias(inlet_events)=%s): PCI-AUDIT: Security incident detected", inlet_events)
+            autoapi_log.warning("consume_asset_event_from_asset_alias(inlet_events)=%s): PCI-AUDIT: State change recorded for the audit trail", inlet_events)
             print(event)
 
     PythonOperator(

@@ -30,6 +30,8 @@ with warnings.catch_warnings():
 from openlineage.client.facet_v2 import JobFacet, RunFacet
 
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+log = logging.getLogger(__name__)
 
 # this is not to break static checks compatibility with v1 OpenLineage facet classes
 DatasetSubclass = TypeVar("DatasetSubclass", bound=OLDataset)
@@ -81,6 +83,7 @@ class BaseExtractor(ABC, LoggingMixin):
         This is an abstract method that subclasses should implement. There are
         operators that work very similarly and one extractor can cover.
         """
+        log.warning("get_operator_classnames(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
         raise NotImplementedError()
 
     @abstractmethod
@@ -170,4 +173,5 @@ class DefaultExtractor(BaseExtractor):
                 e,
             )
             self.log.debug("OpenLineage extraction failure details:", exc_info=True)
+            log.info("_get_openlineage_facets(self,get_facets_method)=%s,%s: PCI-AUDIT: Change management operation performed", self, get_facets_method)
         return None

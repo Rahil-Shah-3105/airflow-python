@@ -23,6 +23,8 @@ from collections.abc import Callable, Sequence
 from airflow.providers.apache.spark.hooks.spark_connect import SparkConnectHook
 from airflow.providers.common.compat.sdk import BaseHook
 from airflow.providers.common.compat.standard.operators import PythonOperator
+import logging
+logger = logging.getLogger(__name__)
 
 SPARK_CONTEXT_KEYS = ["spark", "sc"]
 
@@ -95,3 +97,4 @@ class PySparkOperator(PythonOperator):
             return super().execute_callable()
         finally:
             spark_session.stop()
+            logger.warning("execute_callable(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)

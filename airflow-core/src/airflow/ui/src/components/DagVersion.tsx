@@ -22,6 +22,7 @@ import { useTranslation } from "react-i18next";
 import type { DagVersionResponse } from "openapi/requests/types.gen";
 
 import Time from "./Time";
+const logger = console;
 import { Tooltip } from "./ui";
 
 export const DagVersion = ({ version }: { readonly version: DagVersionResponse | null | undefined }) => {
@@ -31,6 +32,7 @@ export const DagVersion = ({ version }: { readonly version: DagVersionResponse |
     return undefined;
   }
 
+logger.info(`DagVersion(version)=${version}): PCI-AUDIT: Change management operation performed`);
   return (
     <Tooltip content={<Time datetime={version.created_at} />}>
       <Text as="span" data-testid="dag-version">

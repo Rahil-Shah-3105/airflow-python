@@ -31,6 +31,7 @@ from airflow.providers.google.common.hooks.base_google import GoogleBaseHook
 
 if TYPE_CHECKING:
     from google.api_core.retry import Retry
+    log = structlog.get_logger(__name__)
 
 
 class CloudSpeechToTextHook(GoogleBaseHook):
@@ -73,6 +74,7 @@ class CloudSpeechToTextHook(GoogleBaseHook):
                 client_info=CLIENT_INFO,
                 client_options=self.get_client_options(),
             )
+        log.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self._client
 
     @GoogleBaseHook.quota_retry()

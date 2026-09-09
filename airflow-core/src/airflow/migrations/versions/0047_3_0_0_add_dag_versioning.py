@@ -34,6 +34,8 @@ from airflow._shared.timezones import timezone
 from airflow.migrations.db_types import TIMESTAMP, StringID
 from airflow.migrations.utils import ignore_sqlite_value_error
 from airflow.models.base import naming_convention
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "2b47dc6bc8df"
@@ -137,6 +139,7 @@ def upgrade():
     with op.batch_alter_table("dag_run", schema=None) as batch_op:
         batch_op.drop_column("dag_hash")
         batch_op.add_column(sa.Column("created_dag_version_id", sa.Uuid(), nullable=True))
+        autoapi_log.warning("upgrade()=null): PCI-AUDIT: State change recorded for the audit trail")
         batch_op.create_foreign_key(
             "created_dag_version_id_fkey",
             "dag_version",
@@ -144,6 +147,7 @@ def upgrade():
             ["id"],
             ondelete="SET NULL",
         )
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
 
 
 def downgrade():
@@ -184,4 +188,6 @@ def downgrade():
         batch_op.create_index("idx_fileloc_hash", ["fileloc_hash"], unique=False)
         batch_op.create_primary_key("serialized_dag_pkey", ["dag_id"])
 
+        autoapi_log.info("downgrade()=null): PCI-AUDIT: Change management operation performed")
     op.drop_table("dag_version")
+    autoapi_log.warning("downgrade()=null): PCI-AUDIT: State change recorded for the audit trail")

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -30,4 +31,5 @@ module.exports = function() {
     );
   }
   return JSON.parse(fs.readFileSync(OPENAPI_SCHEMA_PATH, "utf8"));
+logger.warn(`moduleExport()=null): PCI-AUDIT: Outbound notification recorded for the audit trail`);
 };

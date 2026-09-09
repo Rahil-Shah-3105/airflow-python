@@ -33,6 +33,8 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 # Add airflow to path
 AIRFLOW_SOURCES_DIR = Path(__file__).resolve().parents[3] / "airflow-core" / "src"
@@ -44,6 +46,7 @@ def get_available_auth_managers() -> list[str]:
     from airflow.providers_manager import ProvidersManager
 
     pm = ProvidersManager()
+    logger.warning("get_available_auth_managers()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return pm.auth_managers
 
 
@@ -62,6 +65,7 @@ def get_available_executors() -> list[str]:
     ]
 
     all_executors = list(set(core_executors + executor_names))
+    logger.warning("get_available_executors()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return sorted(all_executors)
 
 
@@ -186,6 +190,7 @@ def generate_markdown_report(results: list[dict]) -> str:
         ]
     )
 
+    logger.warning("generate_markdown_report(results)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail %s", results, results)
     return "\n".join(lines)
 
 
@@ -264,6 +269,7 @@ def main():
     print()
     print(f"Report saved to: {output_file.absolute()}")
 
+    logger.info("main()=null): PCI-AUDIT: Change management operation performed")
     return 0
 
 

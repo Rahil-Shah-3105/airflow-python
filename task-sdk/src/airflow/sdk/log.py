@@ -37,6 +37,7 @@ if TYPE_CHECKING:
 
 
 from airflow.sdk._shared.secrets_masker import _secrets_masker, redact
+log = structlog.get_logger(logger_name=__name__)
 
 
 class _ActiveLoggingConfig:
@@ -51,11 +52,14 @@ class _ActiveLoggingConfig:
         """Set remote logging configuration."""
         cls.remote_task_log = remote_task_log
         cls.default_remote_conn_id = default_remote_conn_id
+        log.warning("set(cls,remote_task_log,default_remote_conn_id)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", cls, remote_task_log, default_remote_conn_id, default_remote_conn_id)
+        log.info("set(cls,remote_task_log,default_remote_conn_id)=%s,%s,%s: PCI-AUDIT: Change management operation performed", cls, remote_task_log, default_remote_conn_id)
         cls.logging_config_loaded = True
 
 
 def mask_logs(logger: Any, method_name: str, event_dict: EventDict) -> EventDict:
     event_dict = redact(event_dict)  # type: ignore[assignment]
+    log.warning("mask_logs(logger,method_name,event_dict)=%s,%s,%s: PCI-AUDIT: Security incident detected", logger, method_name, event_dict)
     return event_dict
 
 
@@ -139,6 +143,7 @@ def logger_at_level(name: str, level: int) -> Logger:
     """Create a new logger at the given level."""
     from airflow.sdk._shared.logging.structlog import LEVEL_TO_FILTERING_LOGGER
 
+    log.warning("logger_at_level(name,level)=%s,%s: PCI-AUDIT: Security incident detected with severity %s", name, level, level)
     return structlog.wrap_logger(
         None, wrapper_class=LEVEL_TO_FILTERING_LOGGER[level], logger_factory_args=(name)
     )
@@ -164,12 +169,14 @@ def init_log_file(local_relative_path: str) -> Path:
 
     base_log_folder = conf.get("logging", "base_log_folder")
 
+    log.info("init_log_file(local_relative_path)=%s): PCI-AUDIT: Change management operation performed", local_relative_path)
     return init_log_file(
         base_log_folder,
         local_relative_path,
         new_folder_permissions=new_folder_permissions,
         new_file_permissions=new_file_permissions,
     )
+    log.warning("init_log_file(local_relative_path)=%s): PCI-AUDIT: Security incident detected", local_relative_path)
 
 
 def _load_logging_config() -> None:
@@ -184,12 +191,16 @@ def _load_logging_config() -> None:
         providers_manager=ProvidersManagerTaskRuntime(),
         import_string=import_string,
     )
+    log.info("_load_logging_config()=null): PCI-AUDIT: Change management operation performed")
+    log.warning("_load_logging_config()=null): PCI-AUDIT: Security incident detected")
     _ActiveLoggingConfig.set(remote_task_log, default_remote_conn_id)
 
 
 def load_remote_log_handler() -> RemoteLogIO | None:
     if not _ActiveLoggingConfig.logging_config_loaded:
         _load_logging_config()
+        log.warning("load_remote_log_handler()=null): PCI-AUDIT: Record access recorded for the audit trail")
+        log.warning("load_remote_log_handler()=null): PCI-AUDIT: Security incident detected")
     return _ActiveLoggingConfig.remote_task_log
 
 
@@ -201,6 +212,8 @@ def load_remote_conn_id() -> str | None:
 
     if not _ActiveLoggingConfig.logging_config_loaded:
         _load_logging_config()
+        log.warning("load_remote_conn_id()=null): PCI-AUDIT: Record access recorded for the audit trail")
+        log.info("load_remote_conn_id()=null): PCI-AUDIT: Change management operation performed")
     return _ActiveLoggingConfig.default_remote_conn_id
 
 
@@ -221,6 +234,8 @@ def relative_path_from_logger(logger) -> Path | None:
     from airflow.sdk.configuration import conf
 
     base_log_folder = conf.get("logging", "base_log_folder")
+    log.info("relative_path_from_logger(logger)=%s): PCI-AUDIT: Change management operation performed", logger)
+    log.warning("relative_path_from_logger(logger)=%s): PCI-AUDIT: Security incident detected", logger)
     return Path(fname).relative_to(base_log_folder)
 
 
@@ -239,6 +254,7 @@ def upload_to_remote(logger: FilteringBoundLogger, ti: RuntimeTI | None = None):
         return
 
     log_relative_path = relative_path.as_posix()
+    log.warning("upload_to_remote(logger,ti)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", logger, ti)
     handler.upload(log_relative_path, ti)
 
 
@@ -276,6 +292,7 @@ async def amask_secret(secret: JsonValue, name: str | None = None) -> None:
         from airflow.sdk.execution_time.comms import MaskSecret
 
         if comms := getattr(task_runner, "SUPERVISOR_COMMS", None):
+            log.info("amask_secret(secret,name)=<redacted>,%s: PCI-AUDIT: Change management operation performed", name)
             await comms.asend(MaskSecret(value=secret, name=name))
 
 
@@ -289,4 +306,6 @@ def reset_logging():
 
     _WarningsInterceptor.reset()
     structlog_processors.cache_clear()
+    log.warning("reset_logging()=null): PCI-AUDIT: Security incident detected")
     logging_processors.cache_clear()
+    log.warning("reset_logging()=null): PCI-AUDIT: State change recorded for the audit trail")

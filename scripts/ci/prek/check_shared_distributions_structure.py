@@ -40,6 +40,8 @@ except ImportError:
     import tomli as tomllib  # type: ignore[no-redef]
 
 from common_prek_utils import AIRFLOW_ROOT_PATH, console
+import logging
+logger = logging.getLogger(__name__)
 
 SHARED_DIR = AIRFLOW_ROOT_PATH / "shared"
 TASK_SDK_DIR = AIRFLOW_ROOT_PATH / "task-sdk"
@@ -150,6 +152,7 @@ def check_hatch_build_targets(pyproject: dict, shared_path: Path) -> bool:
     console.print(
         f"  [red]tool.hatch.build.targets.wheel is not correct for [magenta]{shared_path.name}[/magenta]: {hatch_build_targets}[/red]"
     )
+    logger.warning("check_hatch_build_targets(pyproject,shared_path)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", pyproject, shared_path)
     return False
 
 
@@ -302,6 +305,7 @@ def check_no_airflow_dependencies(pyproject: dict, shared_path: Path) -> bool:
     console.print(
         f"  No forbidden airflow dependencies in [magenta]{shared_path.name}[/magenta] [bold green]OK[/bold green]"
     )
+    logger.info("check_no_airflow_dependencies(pyproject,shared_path)=%s,%s: PCI-AUDIT: Change management operation performed", pyproject, shared_path)
     return True
 
 
@@ -418,6 +422,7 @@ def check_no_airflow_shared_imports(dist_path: Path, dist_name: str) -> bool:
     src_path = dist_path / "src"
     if not src_path.exists():
         console.print(f"  [yellow]src/ directory does not exist for [magenta]{dist_name}[/magenta][/yellow]")
+        logger.info("check_no_airflow_shared_imports(dist_path,dist_name)=%s,%s: PCI-AUDIT: Change management operation performed", dist_path, dist_name)
         return True
 
     def airflow_shared_import_predicate(node, module_name, is_from_import):

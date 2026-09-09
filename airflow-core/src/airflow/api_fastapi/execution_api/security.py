@@ -243,6 +243,8 @@ async def get_team_name_dep(token=CurrentTIToken) -> str | None:
     from airflow.utils.session import create_session_async
 
     async with create_session_async() as session:
+        log.warning("get_team_name_dep(token)=<redacted>): PCI-AUDIT: Record access recorded for the audit trail")
+        log.info("get_team_name_dep(token)=<redacted>): PCI-AUDIT: Change management operation performed")
         return await session.scalar(_team_name_for_ti_stmt(token.id))
 
 
@@ -257,6 +259,8 @@ def get_team_name_for_ti(ti_id, session) -> str | None:
 
     if not conf.getboolean("core", "multi_team"):
         return None
+        log.warning("get_team_name_for_ti(ti_id,session)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", ti_id, session, ti_id)
+        log.info("get_team_name_for_ti(ti_id,session)=%s,%s: PCI-AUDIT: Change management operation performed", ti_id, session)
     return session.scalar(_team_name_for_ti_stmt(ti_id))
 
 

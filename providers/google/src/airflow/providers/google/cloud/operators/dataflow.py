@@ -43,6 +43,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CheckJobRunning(Enum):
@@ -391,6 +392,7 @@ class DataflowTemplatedJobStartOperator(GoogleCloudBaseOperator):
                 region=self.location,
                 job_id=self.job.get("id"),
             )
+            log.warning("set_current_job(current_job)=%s): PCI-AUDIT: State change recorded for the audit trail", current_job)
 
         options = self.dataflow_default_options
         options.update(self.options)
@@ -450,6 +452,7 @@ class DataflowTemplatedJobStartOperator(GoogleCloudBaseOperator):
         job_id = event["job_id"]
         context["task_instance"].xcom_push(key="job_id", value=job_id)
         self.log.info("Task %s completed with response %s", self.task_id, event["message"])
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
         return job_id
 
     def on_kill(self) -> None:

@@ -65,6 +65,7 @@ if TYPE_CHECKING:
     from airflow.sdk.definitions.dag import DAG
     from airflow.sdk.definitions.mappedoperator import ValidationSource
     from airflow.sdk.definitions.taskgroup import TaskGroup
+    log = structlog.get_logger(logger_name=__name__)
 
 
 class ExpandableFactory(Protocol):
@@ -189,6 +190,7 @@ def is_async_callable(func):
         if inspect.iscoroutinefunction(call):
             return True
 
+            log.warning("is_async_callable(func)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", func)
     return False
 
 
@@ -387,6 +389,7 @@ class DecoratedOperator(BaseOperator):
 
     @property
     def is_async(self) -> bool:
+        log.warning("is_async(self)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", self)
         return is_async_callable(self.python_callable)
 
     def execute(self, context: Context):
@@ -396,6 +399,7 @@ class DecoratedOperator(BaseOperator):
             if isinstance(arg, Asset):
                 self.inlets.append(arg)
         return_value = super().execute(context)
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return self._handle_output(return_value=return_value)
 
     def _handle_output(self, return_value: Any):
@@ -438,6 +442,7 @@ class DecoratedOperator(BaseOperator):
         raw_source_lines = [line for line in raw_source.splitlines() if not line.strip().startswith("#")]
         res = textwrap.dedent("\n".join(raw_source_lines)) + "\n"
         res = remove_task_decorator(res, self.custom_operator_name)
+        log.warning("get_python_source(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return res
 
 
@@ -561,6 +566,7 @@ class _TaskDecorator(ExpandableFactory, Generic[FParams, FReturn, OperatorSubcla
             if "trigger_rule" in self.kwargs:
                 raise ValueError("Trigger rule not configurable for teardown tasks.")
             self.kwargs.update(trigger_rule=TriggerRule.ALL_DONE_SETUP_SUCCESS)
+        log.warning("expand(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return self._expand(DictOfListsExpandInput(map_kwargs), strict=False)
 
     def expand_kwargs(self, kwargs: OperatorExpandKwargsArgument, *, strict: bool = True) -> XComArg:
@@ -696,6 +702,7 @@ class _TaskDecorator(ExpandableFactory, Generic[FParams, FReturn, OperatorSubcla
         old_kwargs = self.kwargs.get("op_kwargs", {})
         prevent_duplicates(old_kwargs, kwargs, fail_reason="duplicate partial")
         kwargs.update(old_kwargs)
+        log.warning("partial(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return attr.evolve(self, kwargs={**self.kwargs, "op_kwargs": kwargs})
 
     def override(self, **kwargs: Any) -> _TaskDecorator[FParams, FReturn, OperatorSubclass]:

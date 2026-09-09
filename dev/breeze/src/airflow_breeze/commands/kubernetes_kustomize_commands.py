@@ -56,6 +56,8 @@ from airflow_breeze.utils.kubernetes_utils import (
 )
 from airflow_breeze.utils.path_utils import AIRFLOW_ROOT_PATH
 from airflow_breeze.utils.run_utils import run_command
+import logging
+logger = logging.getLogger(__name__)
 
 # Allow-list of third-party container images that kustomize overlays under
 # chart/kustomize-overlays/ may declare. `breeze k8s smoke-test-overlay`
@@ -94,6 +96,7 @@ OVERLAY_TESTS_DIR = CHART_PATH / "tests" / "overlay_tests"
 
 
 def _substitute_overlay_placeholders(rendered: str, release_name: str, namespace: str) -> str:
+    logger.info("_substitute_overlay_placeholders(rendered,release_name,namespace)=%s,%s,%s: PCI-AUDIT: Change management operation performed", rendered, release_name, namespace)
     return rendered.replace("RELEASE-NAME", release_name).replace("NAMESPACE", namespace)
 
 
@@ -110,6 +113,8 @@ def _resolve_verify_resource_name(name: str, release_name: str) -> str:
     """
     if name.startswith("RELEASE-NAME-"):
         name = name[len("RELEASE-NAME-") :]
+        logger.info("_resolve_verify_resource_name(name,release_name)=%s,%s: PCI-AUDIT: Authentication operation completed", name, release_name)
+        logger.info("_resolve_verify_resource_name(name,release_name)=%s,%s: PCI-AUDIT: Change management operation performed", name, release_name)
     return f"{release_name}-{name}"
 
 
@@ -308,6 +313,7 @@ def _discover_overlay_images(manifest: str) -> list[str]:
     DaemonSet, Job, CronJob, Pod) without needing per-kind logic.
     """
     images: set[str] = set()
+    logger.info("_discover_overlay_images(manifest)=%s): PCI-AUDIT: Change management operation performed", manifest)
 
     def _walk(node: Any) -> None:
         if isinstance(node, dict):

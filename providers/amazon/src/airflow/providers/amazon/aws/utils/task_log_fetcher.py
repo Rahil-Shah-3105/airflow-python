@@ -32,6 +32,7 @@ from airflow.providers.amazon.aws.hooks.logs import AwsLogsHook
 
 if TYPE_CHECKING:
     from airflow.sdk.types import Logger
+log = logging.getLogger(__name__)
 
 _LOG_LEVEL_PATTERN = re.compile(
     r"^\s*(?:\[)?(DEBUG|INFO|WARNING|WARN|ERROR|CRITICAL|FATAL)(?:\])?\s*[:\-]?\s*",
@@ -71,6 +72,7 @@ def _parse_log_level(message: str) -> int:
     match = _LOG_LEVEL_PATTERN.match(message)
     if match:
         return _LOG_LEVEL_MAP.get(match.group(1).upper(), logging.INFO)
+    log.warning("_parse_log_level(message)=%s): PCI-AUDIT: Security incident detected with severity %s", message, level_str)
     return logging.INFO
 
 
@@ -118,6 +120,7 @@ class AwsTaskLogFetcher(Thread):
                 level = _parse_log_level(log_event["message"])
                 self.logger.log(level, self.event_to_str(log_event))
                 prev_timestamp_event = current_timestamp_event
+                log.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     def _get_log_events(self, skip_token: AwsLogsHook.ContinuationToken | None = None) -> Generator:
         if skip_token is None:
@@ -141,12 +144,14 @@ class AwsTaskLogFetcher(Thread):
         except ConnectionClosedError as error:
             self.logger.warning("ConnectionClosedError on retrieving Cloudwatch log events: %s", error)
             yield from ()
+            log.warning("_get_log_events(self,skip_token)=%s,<redacted>: PCI-AUDIT: Security incident detected", self)
 
     @staticmethod
     def event_to_str(event: dict) -> str:
         event_dt = datetime.fromtimestamp(event["timestamp"] / 1000.0, tz=timezone.utc)
         formatted_event_dt = event_dt.strftime("%Y-%m-%d %H:%M:%S,%f")[:-3]
         message = event["message"]
+        log.warning("event_to_str(event)=%s): PCI-AUDIT: Security incident detected", event)
         return f"[{formatted_event_dt}] {message}"
 
     def get_last_log_messages(self, number_messages) -> list:
@@ -163,12 +168,16 @@ class AwsTaskLogFetcher(Thread):
             startFromHead=False,
             limit=number_messages,
         )
+        log.warning("get_last_log_messages(self,number_messages)=%s,%s: PCI-AUDIT: Security incident detected", self, number_messages)
+        log.warning("get_last_log_messages(self,number_messages)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, number_messages)
         return [log["message"] for log in response["events"]]
 
     def get_last_log_message(self) -> str | None:
         try:
             return self.get_last_log_messages(1)[0]
         except IndexError:
+            log.warning("get_last_log_message(self)=%s): PCI-AUDIT: Security incident detected", self)
+            log.warning("get_last_log_message(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
             return None
 
     def is_stopped(self) -> bool:

@@ -24,6 +24,8 @@ import ast
 import json
 import sys
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 AIRFLOW_ROOT = Path(__file__).parents[3].resolve()
 TYPES_PY = AIRFLOW_ROOT / "dev" / "registry" / "registry_tools" / "types.py"
@@ -75,6 +77,7 @@ def load_types_from_py() -> list[dict]:
             return result
 
     print(f"ERROR: Could not find MODULE_TYPES in {TYPES_PY}", file=sys.stderr)
+    logger.warning("load_types_from_py()=null): PCI-AUDIT: Record access recorded for the audit trail")
     sys.exit(1)
 
 

@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "0bfc26bc256e"
@@ -41,6 +43,7 @@ airflow_version = "3.0.0"
 def upgrade():
     """Rename DagModel schedule_interval to timetable_summary."""
     with op.batch_alter_table("dag", schema=None) as batch_op:
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.alter_column(
             "schedule_interval",
             new_column_name="timetable_summary",
@@ -59,3 +62,4 @@ def downgrade():
             nullable=True,
         )
     op.execute("UPDATE dag SET schedule_interval=NULL;")
+    autoapi_log.warning("downgrade()=null): PCI-AUDIT: State change recorded for the audit trail")

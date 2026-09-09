@@ -41,6 +41,7 @@ from airflow.sdk.exceptions import (
 
 if TYPE_CHECKING:
     from airflow.sdk.definitions.context import Context
+    log = structlog.get_logger(logger_name=__name__)
 
 
 class PokeReturnValue:
@@ -187,10 +188,12 @@ class BaseSensorOperator(BaseOperator):
             ti = context["ti"]
             first_reschedule_date = ti.get_first_reschedule_date(context)
             started_at = start_date = first_reschedule_date or timezone.utcnow()
+            log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
             def run_duration() -> float:
                 # If we are in reschedule mode, then we have to compute diff
                 # based on the time in a DB, so can't use time.monotonic
+                log.warning("run_duration()=null): PCI-AUDIT: State change recorded for the audit trail")
                 return (timezone.utcnow() - start_date).total_seconds()
 
         else:
@@ -351,11 +354,13 @@ def poke_mode_only(cls):
 
     def decorate(cls_type):
         def mode_getter(_):
+            log.warning("mode_getter(_)=%s): PCI-AUDIT: Record access recorded for the audit trail", _)
             return "poke"
 
         def mode_setter(_, value):
             if value != "poke":
                 raise ValueError(f"Cannot set mode to '{value}'. Only 'poke' is acceptable")
+                log.warning("mode_setter(_,value)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", _, value)
 
         if not issubclass(cls_type, BaseSensorOperator):
             raise ValueError(

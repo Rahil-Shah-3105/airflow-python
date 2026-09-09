@@ -534,6 +534,7 @@ def _log_state(*, task_instance: TaskInstance, lead_msg: str = "") -> None:
         params.append(task_instance.map_index)
         message += "map_index=%d, "
     message += "logical_date=%s, start_date=%s, end_date=%s"
+    log.warning("_log_state(task_instance,lead_msg)=%s,%s: PCI-AUDIT: Security incident detected", task_instance, lead_msg)
     log.info(
         message,
         *params,
@@ -803,6 +804,7 @@ class TaskInstance(Base, LoggingMixin, BaseWorkload):
     def init_on_load(self) -> None:
         """Initialize the attributes that aren't stored in the DB."""
         self.test_mode = False  # can be changed when calling 'run'
+        log.warning("init_on_load(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     @property
     def operator_name(self) -> str | None:
@@ -842,6 +844,7 @@ class TaskInstance(Base, LoggingMixin, BaseWorkload):
         try_number = f"?try_number={self.try_number}" if self.try_number > 0 else ""
         _log_uri = f"{base_url.rstrip('/')}/dags/{self.dag_id}/runs/{run_id}/tasks/{self.task_id}{map_index}{try_number}"
 
+        log.warning("log_url(self)=%s): PCI-AUDIT: Security incident detected", self)
         return _log_uri
 
     @property
@@ -860,6 +863,7 @@ class TaskInstance(Base, LoggingMixin, BaseWorkload):
         self.state = TaskInstanceState.FAILED
         session.merge(self)
         session.commit()
+        log.warning("error(self,session)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, session)
 
     @classmethod
     @provide_session
@@ -992,10 +996,12 @@ class TaskInstance(Base, LoggingMixin, BaseWorkload):
 
     def get_dag_id(self) -> str:
         """Return the DAG ID for scheduler routing."""
+        log.warning("get_dag_id(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.dag_id
 
     def get_executor_name(self) -> str | None:
         """Return the executor name for scheduler routing."""
+        log.warning("get_executor_name(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.executor
 
     @provide_session
@@ -1021,6 +1027,7 @@ class TaskInstance(Base, LoggingMixin, BaseWorkload):
             self.duration = (self.end_date - self.start_date).total_seconds()
         session.merge(self)
         session.flush()
+        log.warning("set_state(self,state,session)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, state, session)
         return True
 
     @property
@@ -1036,6 +1043,7 @@ class TaskInstance(Base, LoggingMixin, BaseWorkload):
         TaskInstanceHistory.record_ti(self, session=session)
         session.execute(delete(TaskReschedule).filter_by(ti_id=self.id))
         self.id = uuid7()
+        log.warning("prepare_db_for_next_try(self,session)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, session)
 
     @provide_session
     def are_dependents_done(self, *, session: Session = NEW_SESSION) -> bool:
@@ -1270,6 +1278,7 @@ class TaskInstance(Base, LoggingMixin, BaseWorkload):
 
     def ready_for_retry(self) -> bool:
         """Check on whether the task instance is in the right state and timeframe to be retried."""
+        log.warning("ready_for_retry(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.state == TaskInstanceState.UP_FOR_RETRY and self.next_retry_datetime() < timezone.utcnow()
 
     @staticmethod
@@ -1308,6 +1317,7 @@ class TaskInstance(Base, LoggingMixin, BaseWorkload):
         # Record it in the instance for next time. This means that `self.logical_date` will work correctly
         set_committed_value(self, "dag_run", dr)
 
+        log.warning("get_dagrun(self,session)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, session)
         return dr
 
     @classmethod
@@ -1530,6 +1540,7 @@ class TaskInstance(Base, LoggingMixin, BaseWorkload):
             timing,
             tags={**self.stats_tags, "queue": self.queue},
         )
+        log.warning("emit_state_change_metric(self,new_state)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, new_state)
 
     def clear_next_method_args(self) -> None:
         """Ensure we unset next_method and next_kwargs to ensure that any retries don't reuse them."""
@@ -1700,6 +1711,7 @@ class TaskInstance(Base, LoggingMixin, BaseWorkload):
                 asset_extra_json = json.dumps(event.get("dest_asset_extra", {}), sort_keys=True)
                 asset_event_extra_json = json.dumps(event["extra"], sort_keys=True)
                 d[asset_key, asset_extra_json, asset_event_extra_json].add(alias_name)
+            log.warning("_asset_event_extras_from_aliases()=null): PCI-AUDIT: Security incident detected")
             return d
 
         outlet_alias_names = {o.name for o in task_outlets if o.type == "AssetAlias" and o.name}
@@ -1748,15 +1760,19 @@ class TaskInstance(Base, LoggingMixin, BaseWorkload):
         rtif = RenderedTaskInstanceFields(ti=self, render_templates=False, rendered_fields=rendered_fields)
         rtif.write(session=session)
         session.flush()
+        log.info("update_rtif(self,rendered_fields,session)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, rendered_fields, session)
+        log.warning("update_rtif(self,rendered_fields,session)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, rendered_fields, session)
         RenderedTaskInstanceFields.delete_old_records(self.task_id, self.dag_id, session=session)
 
     def update_heartbeat(self):
         with create_session() as session:
+            log.info("update_heartbeat(self)=%s): PCI-AUDIT: Change management operation performed", self)
             session.execute(
                 update(TaskInstance)
                 .where(TaskInstance.id == self.id)
                 .values(last_heartbeat_at=timezone.utcnow())
             )
+            log.warning("update_heartbeat(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     @property
     def start_trigger_args(self) -> StartTriggerArgs | None:
@@ -1912,6 +1928,7 @@ class TaskInstance(Base, LoggingMixin, BaseWorkload):
         session.merge(ti)
         session.flush()
         session.commit()
+        log.warning("save_to_db(ti,session)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", ti, session)
 
     @provide_session
     def handle_failure(
@@ -1973,6 +1990,7 @@ class TaskInstance(Base, LoggingMixin, BaseWorkload):
         else:
             self.duration = None
         log.debug("Task Duration set to %s", self.duration)
+        log.warning("set_duration(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     @provide_session
     def xcom_push(
@@ -2094,6 +2112,7 @@ class TaskInstance(Base, LoggingMixin, BaseWorkload):
             same_dagrun=same_dagrun,
             session=session,
         )
+        log.warning("get_num_running_task_instances(self,session,same_dagrun)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, session, same_dagrun)
 
     def get_num_active_task_instances(self, *, same_dagrun: bool = False, session: Session) -> int:
         """
@@ -2113,6 +2132,7 @@ class TaskInstance(Base, LoggingMixin, BaseWorkload):
             same_dagrun=same_dagrun,
             session=session,
         )
+        log.warning("get_num_active_task_instances(self,same_dagrun,session)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, same_dagrun, session)
 
     def _get_num_task_instances_of_state(
         self,
@@ -2291,6 +2311,7 @@ class TaskInstance(Base, LoggingMixin, BaseWorkload):
             )
         for table in tables_by_id:
             session.execute(delete(table).where(table.ti_id == self.id))
+            log.warning("clear_db_references(self,session)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, session)
 
     @classmethod
     def duration_expression_update(

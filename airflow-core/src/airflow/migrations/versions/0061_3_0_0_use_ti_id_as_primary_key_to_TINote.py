@@ -32,6 +32,8 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 from airflow.migrations.db_types import StringID
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "cf87489a35df"
@@ -94,6 +96,7 @@ def upgrade():
         batch_op.drop_column("task_id")
         batch_op.drop_column("run_id")
         batch_op.create_primary_key("task_instance_note_pkey", ["ti_id"])
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.create_foreign_key(
             "task_instance_note_ti_fkey", "task_instance", ["ti_id"], ["id"], ondelete="CASCADE"
         )

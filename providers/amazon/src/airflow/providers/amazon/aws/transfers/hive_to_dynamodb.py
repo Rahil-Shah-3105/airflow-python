@@ -29,6 +29,8 @@ from airflow.providers.common.compat.sdk import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class HiveToDynamoDBOperator(BaseOperator):
@@ -117,3 +119,4 @@ class HiveToDynamoDBOperator(BaseOperator):
             )
 
         self.log.info("Done.")
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)

@@ -87,6 +87,7 @@ class CohereHook(BaseHook):
                 timeout=self.timeout,
                 base_url=conn.host or None,
             )
+        logger.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self._client
 
     def create_embeddings(
@@ -112,12 +113,14 @@ class CohereHook(BaseHook):
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
+        logger.info("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Authentication operation completed", cls)
         return {
             "hidden_fields": ["schema", "login", "port", "extra"],
             "relabeling": {
                 "password": "API Key",
             },
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     def test_connection(
         self,

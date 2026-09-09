@@ -33,6 +33,8 @@ if AIRFLOW_V_3_1_PLUS:
     from airflow.sdk import BaseOperator
 else:
     from airflow.models import BaseOperator
+    import logging
+log = logging.getLogger(__name__)
 
 
 class KubernetesInstallKueueOperator(BaseOperator):
@@ -60,6 +62,7 @@ class KubernetesInstallKueueOperator(BaseOperator):
         self._kueue_yaml_url = (
             f"https://github.com/kubernetes-sigs/kueue/releases/download/{self.kueue_version}/manifests.yaml"
         )
+        log.info("__init__(self,kueue_version,kubernetes_conn_id)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, kueue_version, kubernetes_conn_id)
 
     @cached_property
     def hook(self) -> KubernetesHook:
@@ -95,6 +98,8 @@ class KubernetesInstallKueueOperator(BaseOperator):
             return
 
         self.hook.check_kueue_deployment_running(name="kueue-controller-manager", namespace="kueue-system")
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
+        log.info("execute(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
         self.log.info("Kueue installed successfully!")
 
 

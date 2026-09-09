@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "a2c32e6c7729"
@@ -41,6 +43,7 @@ airflow_version = "3.0.0"
 def upgrade():
     """Add triggered_by field to DagRun."""
     with op.batch_alter_table("dag_run", schema=None) as batch_op:
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.add_column(
             sa.Column(
                 "triggered_by",
