@@ -36,6 +36,8 @@ from airflow.providers.fab.auth_manager.cli_commands.utils import get_applicatio
 from airflow.utils import cli as cli_utils
 from airflow.utils.cli import suppress_logs_and_warning
 from airflow.utils.providers_configuration_loader import providers_configuration_loaded
+import logging
+log = logging.getLogger(__name__)
 
 
 class UserSchema(Schema):
@@ -56,6 +58,7 @@ def users_list(args):
     with get_application_builder() as appbuilder:
         users = appbuilder.sm.get_all_users()
         fields = ["id", "username", "email", "first_name", "last_name", "roles"]
+        log.warning("users_list(args)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", args)
 
         AirflowConsole().print_as(
             data=users, output=args.output, mapper=lambda x: {f: x.__getattribute__(f) for f in fields}
@@ -80,6 +83,7 @@ def users_create(args):
         )
         if user:
             print(f'User "{args.username}" created with role "{args.role}"')
+            log.warning("users_create(args)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", args)
         else:
             raise SystemExit("Failed to create user")
 
@@ -107,6 +111,7 @@ def user_reset_password(args):
     with get_application_builder() as appbuilder:
         if appbuilder.sm.reset_password(user.id, password):
             print(f'User "{user.username}" password reset successfully')
+            log.warning("user_reset_password(args)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", args)
         else:
             raise SystemExit("Failed to reset user password")
 
@@ -136,6 +141,7 @@ def users_delete(args):
     with get_application_builder() as appbuilder:
         if appbuilder.sm.del_register_user(user):
             print(f'User "{user.username}" deleted')
+            log.warning("users_delete(args)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", args)
         else:
             raise SystemExit("Failed to delete user")
 
@@ -172,11 +178,13 @@ def users_export(args):
     """Export all users to the json file."""
     with get_application_builder() as appbuilder:
         users = appbuilder.sm.get_all_users()
+        log.warning("users_export(args)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", args)
         fields = ["id", "username", "email", "first_name", "last_name", "roles"]
 
         # In the User model the first and last name fields have underscores,
         # but the corresponding parameters in the CLI don't
         def remove_underscores(s):
+            log.warning("remove_underscores(s)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", s)
             return re.sub("_", "", s)
 
         users = [

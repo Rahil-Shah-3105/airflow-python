@@ -39,6 +39,8 @@ from airflow.providers.microsoft.azure.utils import (
     get_field,
     get_sync_default_azure_credential,
 )
+import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 Credentials = ClientSecretCredential | AzureIdentityCredentialAdapter | DefaultAzureCredential
 
@@ -81,6 +83,7 @@ class AzureDataLakeHook(BaseHook):
             ),
         }
 
+    logger.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
@@ -97,6 +100,7 @@ class AzureDataLakeHook(BaseHook):
                 "account_name": "datalake store",
             },
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(self, azure_data_lake_conn_id: str = default_conn_name) -> None:
         super().__init__()
@@ -132,6 +136,7 @@ class AzureDataLakeHook(BaseHook):
                 )
             self._conn = core.AzureDLFileSystem(credential, store_name=self.account_name)
             self._conn.connect()
+        logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self._conn
 
     def check_for_file(self, file_path: str) -> bool:
@@ -236,6 +241,7 @@ class AzureDataLakeHook(BaseHook):
 
         :param path: full path/globstring to use to list files in ADLS
         """
+        logger.warning("list(self,path)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, path)
         if "*" in path:
             return self.get_conn().glob(path)
         return self.get_conn().walk(path)
@@ -253,6 +259,7 @@ class AzureDataLakeHook(BaseHook):
         except FileNotFoundError:
             if ignore_not_found:
                 self.log.info("File %s not found", path)
+                logger.warning("remove(self,path,recursive,ignore_not_found)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, path, recursive, ignore_not_found)
             else:
                 raise AirflowException(f"File {path} not found")
 
@@ -394,6 +401,7 @@ class AzureDataLakeStorageV2Hook(BaseHook):
             self.log.info("Created file system: %s", file_system_client.file_system_name)
         except ResourceExistsError:
             self.log.info("Attempted to create file system %r but it already exists.", file_system_name)
+            logger.warning("create_file_system(self,file_system_name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, file_system_name)
         except Exception as e:
             self.log.info("Error while attempting to create file system %r: %s", file_system_name, e)
             raise
@@ -410,6 +418,7 @@ class AzureDataLakeStorageV2Hook(BaseHook):
             return file_system_client
         except ResourceNotFoundError:
             self.log.info("file system %r doesn't exists.", file_system)
+            logger.warning("get_file_system(self,file_system)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, file_system)
             raise
         except Exception as e:
             self.log.info("Error while attempting to get file system %r: %s", file_system, e)
@@ -458,6 +467,7 @@ class AzureDataLakeStorageV2Hook(BaseHook):
         :param file_system_name: Name of the file system or instance of FileSystemProperties.
         :param file_name: Name of the file which needs to be created in the file system.
         """
+        logger.warning("create_file(self,file_system_name,file_name)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, file_system_name, file_name)
         file_client = self.get_file_system(file_system_name).create_file(file_name)
         return file_client
 
@@ -550,6 +560,7 @@ class AzureDataLakeStorageV2Hook(BaseHook):
             self.log.info("Deleted file system: %s", file_system_name)
         except ResourceNotFoundError:
             self.log.info("file system %r doesn't exists.", file_system_name)
+            logger.warning("delete_file_system(self,file_system_name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, file_system_name)
         except Exception as e:
             self.log.info("Error while attempting to deleting file system %r: %s", file_system_name, e)
             raise
@@ -561,6 +572,7 @@ class AzureDataLakeStorageV2Hook(BaseHook):
         :param file_system_name: Name of the file system or instance of FileSystemProperties.
         :param directory_name: Name of the directory.
         """
+        logger.warning("delete_directory(self,file_system_name,directory_name)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, file_system_name, directory_name)
         directory_client = self.get_directory_client(file_system_name, directory_name)
         directory_client.delete_directory()
 

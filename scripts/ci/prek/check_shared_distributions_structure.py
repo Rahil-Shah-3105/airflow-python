@@ -40,6 +40,8 @@ except ImportError:
     import tomli as tomllib  # type: ignore[no-redef]
 
 from common_prek_utils import AIRFLOW_ROOT_PATH, console
+import logging
+logger = logging.getLogger(__name__)
 
 SHARED_DIR = AIRFLOW_ROOT_PATH / "shared"
 TASK_SDK_DIR = AIRFLOW_ROOT_PATH / "task-sdk"
@@ -146,6 +148,7 @@ def check_hatch_build_targets(pyproject: dict, shared_path: Path) -> bool:
         console.print(
             f"  tool.hatch.build.targets.wheel is correct for [magenta]{shared_path.name}[/magenta] [bold green]OK[/bold green]"
         )
+        logger.warning("check_hatch_build_targets(pyproject,shared_path)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", pyproject, shared_path)
         return True
     console.print(
         f"  [red]tool.hatch.build.targets.wheel is not correct for [magenta]{shared_path.name}[/magenta]: {hatch_build_targets}[/red]"

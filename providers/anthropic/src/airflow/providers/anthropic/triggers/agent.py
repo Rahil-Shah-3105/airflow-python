@@ -23,6 +23,8 @@ from typing import Any
 
 from airflow.providers.anthropic.hooks.anthropic import MAX_CONSECUTIVE_POLL_FAILURES, AnthropicHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger(__name__)
 
 
 class AnthropicAgentSessionTrigger(BaseTrigger):
@@ -126,6 +128,7 @@ class AnthropicAgentSessionTrigger(BaseTrigger):
                     )
                 return
             if time.time() > self.end_time:
+                logger.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 yield TriggerEvent(
                     {
                         "status": "timeout",

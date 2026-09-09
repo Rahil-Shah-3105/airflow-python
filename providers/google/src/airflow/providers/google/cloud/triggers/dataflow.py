@@ -38,6 +38,7 @@ from airflow.triggers.base import BaseTrigger, TriggerEvent
 
 if TYPE_CHECKING:
     from google.cloud.dataflow_v1beta3.services.messages_v1_beta3.pagers import ListJobMessagesAsyncPager
+    log = structlog.get_logger(__name__)
 
 
 DEFAULT_DATAFLOW_LOCATION = "us-central1"
@@ -267,8 +268,10 @@ class DataflowJobStatusTrigger(BaseTrigger):
                 }
             )
 
+    log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
     @cached_property
     def async_hook(self) -> AsyncDataflowHook:
+        log.warning("async_hook(self)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self)
         return AsyncDataflowHook(
             gcp_conn_id=self.gcp_conn_id,
             poll_sleep=self.poll_sleep,
@@ -523,6 +526,7 @@ class DataflowJobMetricsTrigger(BaseTrigger):
 
     async def get_job_metrics(self) -> list[dict[str, Any]]:
         """Wait for the Dataflow client response and then return it in a serialized list."""
+        log.warning("get_job_metrics(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         job_response: JobMetrics = await self.async_hook.get_job_metrics(
             job_id=self.job_id,
             project_id=self.project_id,
@@ -648,6 +652,7 @@ class DataflowJobAutoScalingEventTrigger(BaseTrigger):
 
     async def list_job_autoscaling_events(self) -> list[dict[str, str | dict]]:
         """Wait for the Dataflow client response and then return it in a serialized list."""
+        log.warning("list_job_autoscaling_events(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         job_response: ListJobMessagesAsyncPager = await self.async_hook.list_job_messages(
             job_id=self.job_id,
             project_id=self.project_id,
@@ -775,6 +780,7 @@ class DataflowJobMessagesTrigger(BaseTrigger):
 
     async def list_job_messages(self) -> list[dict[str, str | dict]]:
         """Wait for the Dataflow client response and then return it in a serialized list."""
+        log.warning("list_job_messages(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         job_response: ListJobMessagesAsyncPager = await self.async_hook.list_job_messages(
             job_id=self.job_id,
             project_id=self.project_id,

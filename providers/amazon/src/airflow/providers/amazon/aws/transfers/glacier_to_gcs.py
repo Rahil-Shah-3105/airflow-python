@@ -27,6 +27,8 @@ from airflow.providers.google.cloud.hooks.gcs import GCSHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class GlacierToGCSOperator(BaseOperator):
@@ -101,6 +103,7 @@ class GlacierToGCSOperator(BaseOperator):
             stream = glacier_data["body"]
             for chunk in stream.iter_chunks(chunk_size=self.chunk_size):
                 temp_file.write(chunk)
+                log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             temp_file.flush()
             gcs_hook.upload(
                 bucket_name=self.bucket_name,

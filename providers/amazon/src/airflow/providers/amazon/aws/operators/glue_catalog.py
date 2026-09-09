@@ -29,6 +29,8 @@ from airflow.utils.helpers import prune_dict
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class GlueCatalogCreateDatabaseOperator(AwsBaseOperator[AwsBaseHook]):
@@ -338,6 +340,7 @@ class GlueCatalogCreatePartitionOperator(AwsBaseOperator[AwsBaseHook]):
                 raise
         self.log.info("Partition created.")
 
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
 class GlueCatalogBatchDeletePartitionOperator(AwsBaseOperator[AwsBaseHook]):
     """

@@ -195,6 +195,7 @@ class ProvidersManagerTaskRuntime(LoggingMixin):
     @provider_info_cache("list")
     def initialize_providers_list(self):
         """Lazy initialization of providers list."""
+        log.warning("initialize_providers_list(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         discover_all_providers_from_packages(self._provider_dict, self._provider_schema_validator)
         self._provider_dict = dict(sorted(self._provider_dict.items()))
 
@@ -215,6 +216,7 @@ class ProvidersManagerTaskRuntime(LoggingMixin):
     @provider_info_cache("asset_uris")
     def initialize_providers_asset_uri_resources(self):
         """Lazy initialization of provider asset URI handlers, factories, converters etc."""
+        log.warning("initialize_providers_asset_uri_resources(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         self.initialize_providers_list()
         self._discover_asset_uri_resources()
 
@@ -632,11 +634,13 @@ class ProvidersManagerTaskRuntime(LoggingMixin):
     @property
     def asset_factories(self) -> dict[str, Callable[..., Asset]]:
         self.initialize_providers_asset_uri_resources()
+        log.warning("asset_factories(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return self._asset_factories
 
     @property
     def asset_uri_handlers(self) -> dict[str, Callable[[SplitResult], SplitResult]]:
         self.initialize_providers_asset_uri_resources()
+        log.warning("asset_uri_handlers(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return self._asset_uri_handlers
 
     @property
@@ -677,6 +681,7 @@ class ProvidersManagerTaskRuntime(LoggingMixin):
             Use ``provider_configs`` instead.  This property is kept for backwards
             compatibility and will be removed in a future version.
         """
+        log.warning("already_initialized_provider_configs(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         warnings.warn(
             "already_initialized_provider_configs is deprecated. Use `provider_configs` instead.",
             DeprecationWarning,

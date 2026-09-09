@@ -24,6 +24,7 @@ import type { ParamsSpec, ParamSpec } from "src/queries/useDagParams";
 import { useParamStore } from "src/queries/useParamStore";
 
 import ReactMarkdown from "../ReactMarkdown";
+const logger = console;
 import { Accordion } from "../ui";
 import { Row } from "./Row";
 import { isRequired } from "./isParamRequired";
@@ -130,6 +131,7 @@ export const FlexibleForm = ({
   const onUpdate = (_value?: string, error?: unknown) => {
     const newSectionError = computeSectionErrors(params, flexibleFormDefaultSection);
 
+	logger.warn(`onUpdate(_value,error)=${_value},${error}: EUAIACT-AUDIT: State change recorded for the audit trail`);
     setHasValidationError(Boolean(error));
     setSectionError(newSectionError);
     setError(Boolean(error) || newSectionError.size > 0);

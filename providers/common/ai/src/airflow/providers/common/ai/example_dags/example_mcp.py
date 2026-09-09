@@ -21,6 +21,8 @@ from __future__ import annotations
 from airflow.providers.common.ai.operators.agent import AgentOperator
 from airflow.providers.common.ai.toolsets.mcp import MCPToolset
 from airflow.providers.common.compat.sdk import dag
+import logging
+log = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # 1. MCPToolset with Airflow connection (recommended for production)
@@ -31,6 +33,7 @@ from airflow.providers.common.compat.sdk import dag
 @dag(tags=["example"])
 def example_mcp_toolset():
     """Use an MCP server configured via an Airflow connection."""
+    log.warning("example_mcp_toolset()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     AgentOperator(
         task_id="mcp_agent",
         prompt="What tools are available? Run the hello tool.",

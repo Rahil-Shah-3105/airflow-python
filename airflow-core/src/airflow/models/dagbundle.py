@@ -33,6 +33,8 @@ if TYPE_CHECKING:
     from collections.abc import Collection
 
     from sqlalchemy.orm import Session
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class DagBundleModel(Base, LoggingMixin):
@@ -120,6 +122,7 @@ class DagBundleModel(Base, LoggingMixin):
     @provide_session
     def get_team_name(bundle_name: str, *, session: Session = NEW_SESSION) -> str | None:
         """Return the team name for a bundle, or None if not mapped to a team."""
+        autoapi_log.warning("get_team_name(bundle_name,session)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", bundle_name, session)
         return session.scalar(
             select(Team.name).join(DagBundleModel.teams).where(DagBundleModel.name == bundle_name)
         )

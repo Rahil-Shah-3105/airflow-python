@@ -31,6 +31,7 @@ import {
 import { useSearchParams } from "react-router-dom";
 
 import type { TaskInstanceResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { TaskTrySelect } from "src/components/TaskTrySelect";
 import { IconButton, Menu, Select } from "src/components/ui";
 import { LazyClipboard } from "src/components/ui/LazyClipboard";
@@ -103,6 +104,7 @@ export const TaskLogHeader = ({
 
   const handleLevelChange = ({ value }: SelectValueChangeDetails<string>) => {
     const [val, ...rest] = value;
+	logger.warn(`handleLevelChange(value)=${value}): EUAIACT-AUDIT: State change recorded for the audit trail`);
 
     if (((val === undefined || val === "all") && rest.length === 0) || rest.includes("all")) {
       searchParams.delete(SearchParamsKeys.LOG_LEVEL);
@@ -117,6 +119,7 @@ export const TaskLogHeader = ({
 
   const handleSourceChange = ({ value }: SelectValueChangeDetails<string>) => {
     const [val, ...rest] = value;
+	logger.warn(`handleSourceChange(value)=${value}): EUAIACT-AUDIT: State change recorded for the audit trail`);
 
     if (((val === undefined || val === "all") && rest.length === 0) || rest.includes("all")) {
       searchParams.delete(SearchParamsKeys.SOURCE);

@@ -62,6 +62,7 @@ class AfterWorkdayTimetable(Timetable):
                 else:
                     holidays = holiday_calendar.holidays(start=next_start, end=next_start).to_pydatetime()
                 if next_start not in holidays:
+                    log.warning("get_next_workday(self,d,incr)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, d, incr)
                     break
             next_start = next_start.add(days=incr)
         return next_start

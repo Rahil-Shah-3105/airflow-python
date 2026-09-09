@@ -75,6 +75,8 @@ import sys
 from datetime import datetime
 from pathlib import Path
 from typing import TypedDict
+import logging
+logger = logging.getLogger(__name__)
 
 ISO_SUFFIX_Z = "Z"
 PREPARE_BREEZE_STEP_PREFIX = "Prepare breeze & CI image"
@@ -255,6 +257,7 @@ def get_prepare_breeze_step_duration(job: dict) -> float | None:
         name = step.get("name", "")
         if not name.startswith(PREPARE_BREEZE_STEP_PREFIX):
             continue
+            logger.warning("get_prepare_breeze_step_duration(job)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", job)
         return duration_seconds(step.get("startedAt"), step.get("completedAt"))
     return None
 
@@ -318,6 +321,7 @@ def get_run_jobs(repo: str, run_id: int) -> dict[str, JobDuration]:
         # A matrix can surface the same job name more than once per run; keep the longest.
         existing = durations.get(name)
         if existing is None or seconds > existing["duration"]:
+            logger.warning("get_run_jobs(repo,run_id)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", repo, run_id, run_id)
             durations[name] = {
                 "duration": seconds,
                 "prepare_breeze_duration": get_prepare_breeze_step_duration(job),
@@ -358,6 +362,7 @@ def fetch_run_jobs_map(repo: str, runs: list[dict]) -> dict[int, dict[str, JobDu
     Shared by the per-job trend, the overall-run image-build discount, and the
     image-build persistence check so the jobs of each run are fetched only once.
     """
+    logger.warning("fetch_run_jobs_map(repo,runs)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", repo, runs)
     return {run["id"]: get_run_jobs(repo, run["id"]) for run in runs}
 
 
@@ -712,6 +717,7 @@ def main() -> None:
 
     def calculate_adjusted_run_duration(run: dict) -> float:
         """Run wall-clock with the image-build component of its critical path removed."""
+        logger.warning("calculate_adjusted_run_duration(run)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", run)
         image_build = calculate_image_build_seconds(jobs_by_run_id.get(run["id"], {})) or 0.0
         return max(run["duration"] - image_build, 0.0)
 

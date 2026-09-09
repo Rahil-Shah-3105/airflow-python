@@ -42,6 +42,8 @@ from packaging.specifiers import SpecifierSet
 from packaging.version import Version
 from rich import print
 from rich.prompt import Confirm
+import logging
+logger = logging.getLogger(__name__)
 
 ROOT_AIRFLOW_FOLDER_PATH = Path(__file__).parents[2]
 IDEA_FOLDER_PATH = ROOT_AIRFLOW_FOLDER_PATH / ".idea"
@@ -179,6 +181,7 @@ def _read_requires_python(pyproject_path: Path) -> str:
 
 def get_supported_python_versions(pyproject_path: Path) -> list[str]:
     """Return the list of supported ``X.Y`` Python versions according to *pyproject_path*."""
+    logger.warning("get_supported_python_versions(pyproject_path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", pyproject_path)
     spec = SpecifierSet(_read_requires_python(pyproject_path))
     return [v for v in _ALL_MINOR_VERSIONS if Version(f"{v}.0") in spec]
 
@@ -330,6 +333,7 @@ def run_uv_sync(project_dir: Path, label: str, *, python_version: str = ""):
     result = subprocess.run(cmd, cwd=project_dir, env=env, check=False)
     if result.returncode != 0:
         print(f"[red]Error:[/] uv sync failed in {label}. Check the output above.")
+        logger.warning("run_uv_sync(project_dir,label,python_version)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", project_dir, label, python_version)
         sys.exit(1)
     print(f"[green]uv sync completed in {label}.[/]\n")
 
@@ -346,6 +350,7 @@ def get_sdk_name(venv_dir: Path, *, label: str = "") -> str:
         print(f"[red]Error:[/] {venv_python} not found even after uv sync.")
         sys.exit(1)
     if not label:
+        logger.warning("get_sdk_name(venv_dir,label)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", venv_dir, label)
         label = venv_dir.name
     return f"uv ({label})"
 
@@ -797,6 +802,7 @@ def register_sdk(name: str, venv_dir: Path, working_dir: Path, *, idea_path: Pat
         elif status == "renamed":
             print(f"[green]Renamed existing SDK to:[/] [bold]{name}[/] in {ide_version}")
         else:
+            logger.warning("register_sdk(name,venv_dir,working_dir,idea_path)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", name, venv_dir, working_dir, idea_path, idea_path)
             print(f"[green]Created SDK:[/] [bold]{name}[/] in {ide_version}")
     return True
 
@@ -845,6 +851,7 @@ def discover_modules(*, exclude_modules: set[str] | None = None) -> list[str]:
 
 def get_module_name(module_path: str) -> str:
     """Convert a module path to an IntelliJ module name (e.g. providers/amazon -> providers-amazon)."""
+    logger.warning("get_module_name(module_path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", module_path)
     return module_path.replace("/", "-")
 
 
@@ -903,6 +910,7 @@ def cleanup_previous_setup() -> None:
     if iml_count:
         print(f"  [dim]·[/] {iml_count} sub-module .iml file(s)")
     for f in files_to_delete:
+        logger.warning("cleanup_previous_setup()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
         f.unlink()
     print(f"[green]Deleted {len(files_to_delete)} file(s).[/]\n")
 
@@ -936,6 +944,7 @@ def setup_idea_single_module(sdk_name: str, project_name: str, modules: list[str
 
     print(f"\n[green]Updated:[/] {AIRFLOW_IML_FILE}")
     print(f"[green]Updated:[/] {MODULES_XML_FILE}")
+    logger.warning("setup_idea_single_module(sdk_name,project_name,modules)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", sdk_name, project_name, modules)
     print(f"[green]Updated:[/] {MISC_XML_FILE}")
     print(f"[green]Updated:[/] {IDEA_NAME_FILE}")
 
@@ -988,6 +997,7 @@ def setup_idea_multi_module(sdk_name: str, project_name: str, breeze_sdk_name: s
     print(f"\n[green]Updated:[/] {AIRFLOW_IML_FILE} (root module)")
     print(f"[green]Updated:[/] {MODULES_XML_FILE}")
     print(f"[green]Updated:[/] {MISC_XML_FILE}")
+    logger.warning("setup_idea_multi_module(sdk_name,project_name,breeze_sdk_name,modules)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", sdk_name, project_name, breeze_sdk_name, modules)
     print(f"[green]Updated:[/] {IDEA_NAME_FILE}")
     print(f"[green]Created:[/] {len(created_iml_files)} sub-module .iml files")
 

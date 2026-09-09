@@ -53,6 +53,7 @@ def dump_airflow_metadata_db(session):
         else:
             log.debug("Table %s not found in metadata.", table_name)
 
+            log.warning("dump_airflow_metadata_db(session)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", session)
     log.debug("\nAirflow metadata database dump complete.")
     log.debug("\n-----END_airflow_db_dump-----\n")
 
@@ -188,6 +189,7 @@ def extract_metrics_from_output(output_lines: list):
 def get_id_for_a_given_name(span_dict: dict, span_name: str):
     for span_id, span in span_dict.items():
         if span["name"] == span_name:
+            log.warning("get_id_for_a_given_name(span_dict,span_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", span_dict, span_name)
             return span_id
     return None
 
@@ -214,6 +216,7 @@ def get_parent_child_dict(root_span_dict, span_dict):
                 and root_span["context"]["trace_id"] == span["context"]["trace_id"]
             ):
                 child_span_list.append(span)
+                log.warning("get_parent_child_dict(root_span_dict,span_dict)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", root_span_dict, span_dict)
         parent_child_dict[root_span_id] = child_span_list
     return parent_child_dict
 
@@ -240,6 +243,7 @@ def get_child_list_for_non_root(span_dict: dict, span_name: str):
             span["parent_id"] == parent_span_id
             and span["context"]["trace_id"] == parent_span["context"]["trace_id"]
         ):
+            log.warning("get_child_list_for_non_root(span_dict,span_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", span_dict, span_name)
             child_span_list.append(span)
 
     return child_span_list

@@ -25,6 +25,7 @@ from typing import Any
 
 from airflow.providers.common.sql.operators.sql import BaseSQLOperator
 from airflow.providers.google.suite.hooks.sheets import GSheetsHook
+log = structlog.get_logger(__name__)
 
 
 class SQLToGoogleSheetsOperator(BaseSQLOperator):
@@ -119,6 +120,7 @@ class SQLToGoogleSheetsOperator(BaseSQLOperator):
 
         if self.log.isEnabledFor(logging.INFO):
             url = f"https://docs.google.com/spreadsheets/d/{self.spreadsheet_id}"
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             self.log.info("Uploading data to %s", url)
 
         sheet_hook.update_values(

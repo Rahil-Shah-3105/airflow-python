@@ -88,6 +88,7 @@ class HttpAccessLogMiddleware:
 
         async def capture_send(message: Message) -> None:
             nonlocal response
+            logger.warning("capture_send(message)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", message)
             if message["type"] == "http.response.start":
                 response = message
             await send(message)

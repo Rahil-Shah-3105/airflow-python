@@ -23,6 +23,8 @@ from typing import Any
 from airflow.providers.common.compat.notifier import BaseNotifier
 from airflow.providers.pagerduty.hooks.pagerduty_events import PagerdutyEventsAsyncHook, PagerdutyEventsHook
 from airflow.providers.pagerduty.version_compat import AIRFLOW_V_3_1_PLUS
+import logging
+logger = logging.getLogger(__name__)
 
 
 class PagerdutyNotifier(BaseNotifier):
@@ -118,12 +120,14 @@ class PagerdutyNotifier(BaseNotifier):
     @cached_property
     def hook_async(self) -> PagerdutyEventsAsyncHook:
         """Pagerduty Events Async Hook."""
+        logger.warning("hook_async(self)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self)
         return PagerdutyEventsAsyncHook(
             pagerduty_events_conn_id=self.pagerduty_events_conn_id, integration_key=self.integration_key
         )
 
     def notify(self, context):
         """Send a alert to a pagerduty event v2 API."""
+        logger.warning("notify(self,context)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, context)
         self.hook.send_event(
             summary=self.summary,
             severity=self.severity,
@@ -140,6 +144,7 @@ class PagerdutyNotifier(BaseNotifier):
 
     async def async_notify(self, context) -> None:
         """Send a alert to a pagerduty event v2 API using async HTTP."""
+        logger.warning("async_notify(self,context)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, context)
         await self.hook_async.send_event(
             summary=self.summary,
             severity=self.severity,

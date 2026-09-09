@@ -51,6 +51,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 if TYPE_CHECKING:
     from google.api_core.retry import Retry
     from google.protobuf.field_mask_pb2 import FieldMask
+    log = structlog.get_logger(__name__)
 
 
 class CloudMemorystoreHook(GoogleBaseHook):
@@ -86,6 +87,7 @@ class CloudMemorystoreHook(GoogleBaseHook):
 
     def get_conn(self) -> CloudRedisClient:
         """Retrieve client library object that allow access to Cloud Memorystore service."""
+        log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if not self._client:
             self._client = CloudRedisClient(
                 credentials=self.get_credentials(),

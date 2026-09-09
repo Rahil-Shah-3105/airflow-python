@@ -40,6 +40,8 @@ from airflow.providers.cncf.kubernetes.resource_convert.secret import (
 from airflow.providers.cncf.kubernetes.utils.pod_manager import PodManager
 from airflow.providers.common.compat.sdk import AirflowException
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+log = logging.getLogger(__name__)
 
 
 def should_retry_start_spark_job(exception: BaseException) -> bool:
@@ -73,6 +75,7 @@ class SparkJobSpec:
                 self.spec["driver"].pop("container_resources"),
                 self.spec["executor"].pop("container_resources"),
             )
+            log.warning("update_resources(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             self.spec["driver"].update(spark_resources.resources["driver"])
             self.spec["executor"].update(spark_resources.resources["executor"])
 
@@ -95,6 +98,7 @@ class KubernetesSpec:
             self.volume_mounts.extend(vols_mounts)
         if self.from_env_config_map:
             self.env_from.extend([convert_configmap(c_name) for c_name in self.from_env_config_map])
+            log.warning("set_attribute(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         if self.from_env_secret:
             self.env_from.extend([convert_secret(c) for c in self.from_env_secret])
 
@@ -258,6 +262,7 @@ class CustomObjectLauncher(LoggingMixin):
                 self.body.spec[item]["tolerations"] = k8s_spec.tolerations
                 self.body.spec[item]["nodeSelector"] = k8s_spec.node_selector
                 # Labels
+                log.warning("get_body(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
                 self.body.spec[item]["labels"] = self.body.spec["labels"]
 
         return self.body.__dict__
@@ -334,6 +339,7 @@ class CustomObjectLauncher(LoggingMixin):
         if driver_state == CustomObjectStatus.FAILED:
             err = spark_job_info.get("status", {}).get("applicationState", {}).get("errorMessage", "N/A")
             with contextlib.suppress(Exception):
+                log.warning("spark_job_not_running(self,spark_obj_spec)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, spark_obj_spec)
                 self.pod_manager.fetch_container_logs(
                     pod=self.pod_spec, container_name="spark-kubernetes-driver"
                 )
@@ -367,6 +373,7 @@ class CustomObjectLauncher(LoggingMixin):
                 name=spark_job_name,
             )
         except ApiException as e:
+            log.warning("delete_spark_job(self,spark_job_name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, spark_job_name)
             # If the pod is already deleted
             if str(e.status) != "404":
                 raise

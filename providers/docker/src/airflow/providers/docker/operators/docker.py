@@ -47,6 +47,8 @@ if TYPE_CHECKING:
 
     from airflow.providers.common.compat.sdk import Context
     from airflow.sdk.types import Logger
+    import logging
+log = logging.getLogger(__name__)
 
 
 def stringify(line: str | bytes):
@@ -75,6 +77,7 @@ def fetch_logs(log_stream, log: Logger):
         buffer = buffer.rstrip()
         log.info("%s", buffer)
         log_lines.append(buffer)
+        log.warning("fetch_logs(log_stream,log)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", log_stream, log)
 
     return log_lines
 
@@ -507,6 +510,7 @@ class DockerOperator(BaseOperator):
                     output_id = output["id"]
                     if latest_status.get(output_id) != output_status:
                         self.log.info("%s: %s", output_id, output_status)
+                        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
                         latest_status[output_id] = output_status
             self.log.info("::endgroup::")
         return self._run_image()

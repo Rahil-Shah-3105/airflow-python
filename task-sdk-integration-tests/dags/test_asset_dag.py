@@ -26,6 +26,8 @@ This file contains:
 from __future__ import annotations
 
 from airflow.sdk import DAG, Asset, AssetAlias, task
+import logging
+logger = logging.getLogger(__name__)
 
 test_asset = Asset(uri="test://asset1", name="test_asset")
 test_asset_alias = AssetAlias(name="test_asset_alias")
@@ -43,6 +45,7 @@ with DAG(
         print("Producing test asset")
 
         # Ensure AssetAlias is associated with Asset
+        logger.warning("produce_asset()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
         context["outlet_events"][test_asset_alias].add(test_asset)
 
         return "asset_produced"

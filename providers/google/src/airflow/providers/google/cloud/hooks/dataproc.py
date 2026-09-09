@@ -58,6 +58,7 @@ if TYPE_CHECKING:
     from google.protobuf.duration_pb2 import Duration
     from google.protobuf.field_mask_pb2 import FieldMask
     from google.type.interval_pb2 import Interval
+    log = structlog.get_logger(__name__)
 
 
 class DataprocResourceIsNotReadyError(AirflowException):
@@ -94,6 +95,7 @@ class DataProcJobBuilder:
 
         :param labels: Labels for the job query.
         """
+        log.warning("add_labels(self,labels)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, labels)
         if labels:
             self.job["job"]["labels"].update(labels)
 
@@ -103,6 +105,7 @@ class DataProcJobBuilder:
 
         :param variables: Variables for the job query.
         """
+        log.warning("add_variables(self,variables)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, variables)
         if variables is not None:
             self.job["job"][self.job_type]["script_variables"] = variables
 
@@ -112,6 +115,7 @@ class DataProcJobBuilder:
 
         :param args: Args for the job query.
         """
+        log.warning("add_args(self,args)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, args)
         if args is not None:
             self.job["job"][self.job_type]["args"] = args
 
@@ -123,6 +127,7 @@ class DataProcJobBuilder:
         """
         queries = self.job["job"][self.job_type].setdefault("query_list", {"queries": []})["queries"]
         if isinstance(query, str):
+            log.warning("add_query(self,query)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self)
             queries.append(query)
         elif isinstance(query, list):
             queries.extend(query)
@@ -133,6 +138,7 @@ class DataProcJobBuilder:
 
         :param query_uri: URI for the job query.
         """
+        log.warning("add_query_uri(self,query_uri)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, query_uri)
         self.job["job"][self.job_type]["query_file_uri"] = query_uri
 
     def add_jar_file_uris(self, jars: list[str] | None = None) -> None:
@@ -141,6 +147,7 @@ class DataProcJobBuilder:
 
         :param jars: List of jars URIs
         """
+        log.warning("add_jar_file_uris(self,jars)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, jars)
         if jars is not None:
             self.job["job"][self.job_type]["jar_file_uris"] = jars
 
@@ -150,6 +157,7 @@ class DataProcJobBuilder:
 
         :param archives: List of archives URIs
         """
+        log.warning("add_archive_uris(self,archives)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, archives)
         if archives is not None:
             self.job["job"][self.job_type]["archive_uris"] = archives
 
@@ -159,6 +167,7 @@ class DataProcJobBuilder:
 
         :param files: List of files URIs
         """
+        log.warning("add_file_uris(self,files)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, files)
         if files is not None:
             self.job["job"][self.job_type]["file_uris"] = files
 
@@ -168,6 +177,7 @@ class DataProcJobBuilder:
 
         :param pyfiles: List of python files URIs
         """
+        log.warning("add_python_file_uris(self,pyfiles)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, pyfiles)
         if pyfiles is not None:
             self.job["job"][self.job_type]["python_file_uris"] = pyfiles
 
@@ -182,6 +192,7 @@ class DataProcJobBuilder:
         if main_class is not None and main_jar is not None:
             raise ValueError("Set either main_jar or main_class")
         if main_jar:
+            log.warning("set_main(self,main_jar,main_class)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, main_jar, main_class)
             self.job["job"][self.job_type]["main_jar_file_uri"] = main_jar
         else:
             self.job["job"][self.job_type]["main_class"] = main_class
@@ -192,6 +203,7 @@ class DataProcJobBuilder:
 
         :param main: URI for the python main file.
         """
+        log.warning("set_python_main(self,main)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, main)
         self.job["job"][self.job_type]["main_python_file_uri"] = main
 
     def set_job_name(self, name: str) -> None:
@@ -202,6 +214,7 @@ class DataProcJobBuilder:
 
         :param name: Job name.
         """
+        log.warning("set_job_name(self,name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, name)
         sanitized_name = f"{name.replace('.', '_')}_{uuid.uuid4()!s:.8}"
         self.job["job"]["reference"]["job_id"] = sanitized_name
 
@@ -239,6 +252,7 @@ class DataprocHook(GoogleBaseHook):
                 api_endpoint_override=self._get_api_endpoint(region=region)
             ),
         )
+        log.warning("get_cluster_client(self,region)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, region)
 
     def get_template_client(self, region: str | None = None) -> WorkflowTemplateServiceClient:
         """Create a WorkflowTemplateServiceClient."""
@@ -249,6 +263,7 @@ class DataprocHook(GoogleBaseHook):
                 api_endpoint_override=self._get_api_endpoint(region=region)
             ),
         )
+        log.warning("get_template_client(self,region)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, region)
 
     def get_job_client(self, region: str | None = None) -> JobControllerClient:
         """Create a JobControllerClient."""
@@ -259,6 +274,7 @@ class DataprocHook(GoogleBaseHook):
                 api_endpoint_override=self._get_api_endpoint(region=region)
             ),
         )
+        log.warning("get_job_client(self,region)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, region)
 
     def get_batch_client(self, region: str | None = None) -> BatchControllerClient:
         """Create a BatchControllerClient."""
@@ -269,9 +285,11 @@ class DataprocHook(GoogleBaseHook):
                 api_endpoint_override=self._get_api_endpoint(region=region)
             ),
         )
+        log.warning("get_batch_client(self,region)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, region)
 
     def get_operations_client(self, region: str | None):
         """Create a OperationsClient."""
+        log.warning("get_operations_client(self,region)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, region)
         return self.get_batch_client(region=region).transport.operations_client
 
     def dataproc_options_to_args(self, options: dict) -> list[str]:
@@ -1275,6 +1293,7 @@ class DataprocHook(GoogleBaseHook):
 
     def check_error_for_resource_is_not_ready_msg(self, error_msg: str) -> bool:
         """Check that reason of error is resource is not ready."""
+        log.warning("check_error_for_resource_is_not_ready_msg(self,error_msg)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, error_msg)
         key_words = ["The resource", "is not ready"]
         return all([word in error_msg for word in key_words])
 
@@ -1798,6 +1817,7 @@ class DataprocAsyncHook(GoogleBaseAsyncHook):
 
     async def get_operation(self, region, operation_name):
         operations_client = await self.get_operations_client(region)
+        log.warning("get_operation(self,region,operation_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, region, operation_name)
         return await operations_client.get_operation(name=operation_name)
 
     @GoogleBaseHook.fallback_to_default_project_id

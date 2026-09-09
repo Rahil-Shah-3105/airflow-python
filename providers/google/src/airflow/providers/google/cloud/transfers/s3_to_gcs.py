@@ -58,6 +58,7 @@ except ImportError:
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 _RETURN_GCS_URIS_FALSE_DEPRECATION_MSG = (
     "S3ToGCSOperator currently returns a list of S3 object keys to preserve backward "
@@ -264,6 +265,7 @@ class S3ToGCSOperator(S3ListOperator):
         else:
             self.transfer_files(s3_objects, gcs_hook, s3_hook)
 
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         if self.return_gcs_uris:
             return self._destination_uris_for_s3_keys(s3_objects)
         return s3_objects
@@ -322,6 +324,7 @@ class S3ToGCSOperator(S3ListOperator):
                     file_object.download_fileobj(file)
                     file.flush()
                     gcs_file = self.s3_to_gcs_object(s3_object=obj)
+                    log.warning("transfer_files(self,s3_objects,gcs_hook,s3_hook)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, s3_objects, gcs_hook, s3_hook)
                     gcs_hook.upload(dest_gcs_bucket, gcs_file, file.name, gzip=self.gzip)
 
             self.log.info("All done, uploaded %d files to Google Cloud Storage", len(s3_objects))
@@ -330,6 +333,7 @@ class S3ToGCSOperator(S3ListOperator):
         """Submit Google Cloud Storage Transfer Service job to copy files from AWS S3 to GCS."""
         if not len(files):
             raise ValueError("List of transferring files cannot be empty")
+            log.warning("transfer_files_async(self,files,gcs_hook,s3_hook)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, files, gcs_hook, s3_hook)
         job_names = self.submit_transfer_jobs(files=files, gcs_hook=gcs_hook, s3_hook=s3_hook)
 
         self.defer(
@@ -391,6 +395,7 @@ class S3ToGCSOperator(S3ListOperator):
             job_names.append(job["name"])
 
         if len(files) > chunk_size:
+            log.warning("submit_transfer_jobs(self,files,gcs_hook,s3_hook)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, files, gcs_hook, s3_hook)
             self.log.info("Overall submitted %s job(s) to transfer %s file(s).", len(job_names), len(files))
 
         return job_names
@@ -410,6 +415,7 @@ class S3ToGCSOperator(S3ListOperator):
         files = event.get("files")
         if files is None:
             return None
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
         if self.return_gcs_uris:
             return self._destination_uris_for_s3_keys(files)
         return files
@@ -419,6 +425,7 @@ class S3ToGCSOperator(S3ListOperator):
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.google_impersonation_chain,
         )
+        log.warning("get_transfer_hook(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
 
     def get_openlineage_facets_on_start(self):
         from airflow.providers.common.compat.openlineage.facet import Dataset
@@ -428,6 +435,7 @@ class S3ToGCSOperator(S3ListOperator):
 
         gcs_bucket, gcs_blob = _parse_gcs_url(self.dest_gcs)
         if not self.apply_gcs_prefix:
+            log.warning("get_openlineage_facets_on_start(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             gcs_blob += self.prefix
 
         return OperatorLineage(

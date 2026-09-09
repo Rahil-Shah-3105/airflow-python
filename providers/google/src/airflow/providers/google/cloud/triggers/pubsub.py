@@ -33,6 +33,7 @@ if AIRFLOW_V_3_0_PLUS:
     from airflow.triggers.base import BaseEventTrigger
 else:
     from airflow.triggers.base import BaseTrigger as BaseEventTrigger  # type: ignore
+    log = structlog.get_logger(__name__)
 
 
 class PubsubPullTrigger(BaseEventTrigger):
@@ -105,6 +106,7 @@ class PubsubPullTrigger(BaseEventTrigger):
                 messages_json = [ReceivedMessage.to_dict(m) for m in pulled_messages]
 
                 yield TriggerEvent({"status": "success", "message": messages_json})
+                log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 return
             self.log.info("Sleeping for %s seconds.", self.poke_interval)
             await asyncio.sleep(self.poke_interval)

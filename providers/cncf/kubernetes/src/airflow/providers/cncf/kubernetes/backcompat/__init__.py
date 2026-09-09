@@ -16,6 +16,8 @@
 # under the License.
 
 from __future__ import annotations
+import logging
+log = logging.getLogger(__name__)
 
 
 def get_logical_date_key() -> str:
@@ -28,6 +30,7 @@ def get_logical_date_key() -> str:
     """
     from airflow.cli import cli_config
 
+    log.warning("get_logical_date_key()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     if hasattr(cli_config, "ARG_LOGICAL_DATE"):
         return "logical_date"
     return "execution_date"

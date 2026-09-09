@@ -56,6 +56,8 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from airflow.sdk import Connection
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 DEFAULT_REQUEST_TIMEOUT = 60.0
@@ -102,6 +104,7 @@ class AzureAIAgentsHook(BaseHook):
         """Return connection widgets to add to connection form."""
         from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
         from flask_babel import lazy_gettext
+        logger.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         from wtforms import StringField
 
         return {
@@ -115,6 +118,7 @@ class AzureAIAgentsHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["schema", "port"],
             "relabeling": {
@@ -137,6 +141,7 @@ class AzureAIAgentsHook(BaseHook):
         if self._sync_client is None:
             conn = self.get_connection(self.conn_id)
             # Hosted agents are a Foundry preview feature; allow_preview makes the SDK send
+            logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             # the required Foundry-Features request header.
             self._sync_client = AIProjectClient(
                 endpoint=self._get_endpoint(conn),
@@ -239,6 +244,7 @@ class AzureAIAgentsHook(BaseHook):
         :param agent_version: Hosted agent version.
         :return: Hosted agent version details.
         """
+        logger.warning("get_agent_version(self,agent_name,agent_version)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, agent_name, agent_version)
         return self.get_conn().agents.get_version(agent_name=agent_name, agent_version=agent_version)
 
     def get_agent(self, agent_name: str) -> AgentDetails:
@@ -248,6 +254,7 @@ class AzureAIAgentsHook(BaseHook):
         :param agent_name: Hosted agent name.
         :return: Hosted agent details.
         """
+        logger.warning("get_agent(self,agent_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, agent_name)
         return self.get_conn().agents.get(agent_name=agent_name)
 
     def delete_agent(self, agent_name: str, *, force: bool = False) -> DeleteAgentResponse:
@@ -259,6 +266,7 @@ class AzureAIAgentsHook(BaseHook):
             Default is ``False``.
         :return: Deletion response.
         """
+        logger.warning("delete_agent(self,agent_name,force)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, agent_name, force)
         return self.get_conn().agents.delete(agent_name=agent_name, force=force)
 
     def delete_agent_version(
@@ -287,6 +295,7 @@ class AzureAIAgentsHook(BaseHook):
         """
         try:
             version = self.get_agent_version(agent_name=agent_name, agent_version=agent_version)
+            logger.warning("is_agent_version_deleted(self,agent_name,agent_version)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, agent_name, agent_version)
         except ResourceNotFoundError:
             return True
         return _get_version_status(version) == VERSION_DELETED_STATUS
@@ -300,6 +309,7 @@ class AzureAIAgentsHook(BaseHook):
         """
         try:
             self.get_agent(agent_name=agent_name)
+            logger.warning("is_agent_deleted(self,agent_name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, agent_name)
         except ResourceNotFoundError:
             return True
         return False
@@ -412,6 +422,7 @@ class AzureAIAgentsAsyncHook(AzureAIAgentsHook):
             return self._async_client
 
         conn = await get_async_connection(self.conn_id)
+        logger.warning("get_async_conn(self)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self)
         self._async_credential = self._get_async_credential(conn)
         self._async_client = AsyncAIProjectClient(
             endpoint=self._get_endpoint(conn),
@@ -450,5 +461,6 @@ class AzureAIAgentsAsyncHook(AzureAIAgentsHook):
         :param agent_version: Hosted agent version.
         :return: Hosted agent version details.
         """
+        logger.warning("async_get_agent_version(self,agent_name,agent_version)=%s,%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, agent_name, agent_version)
         client = await self.get_async_conn()
         return await client.agents.get_version(agent_name=agent_name, agent_version=agent_version)

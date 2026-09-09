@@ -123,6 +123,7 @@ class MetastoreBackend(BaseStoreBackend):
             case TaskScope():
                 return self._get_task_state_store(scope, key, session=session)
             case AssetScope():
+                log.warning("get(self,scope,key,session)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, scope, key, session)
                 return self._get_asset_state_store(scope, key, session=session)
             case _:
                 assert_never(scope)
@@ -155,6 +156,7 @@ class MetastoreBackend(BaseStoreBackend):
             case TaskScope():
                 self._delete_task_state_store(scope, key, session=session)
             case AssetScope():
+                log.warning("delete(self,scope,key,session)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, scope, key, session)
                 self._delete_asset_state_store(scope, key, session=session)
             case _:
                 assert_never(scope)
@@ -183,6 +185,7 @@ class MetastoreBackend(BaseStoreBackend):
                 case TaskScope():
                     return await self._aget_task_state_store(scope, key, session=s)
                 case AssetScope():
+                    log.warning("aget(self,scope,key,session)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, scope, key, session)
                     return await self._aget_asset_state_store(scope, key, session=s)
                 case _:
                     assert_never(scope)
@@ -211,6 +214,7 @@ class MetastoreBackend(BaseStoreBackend):
                 case TaskScope():
                     await self._adelete_task_state_store(scope, key, session=s)
                 case AssetScope():
+                    log.warning("adelete(self,scope,key,session)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, scope, key, session)
                     await self._adelete_asset_state_store(scope, key, session=s)
                 case _:
                     assert_never(scope)

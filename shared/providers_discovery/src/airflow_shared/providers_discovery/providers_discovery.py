@@ -243,6 +243,7 @@ def _ensure_prefix_for_placeholders(field_behaviors: dict[str, Any], conn_type: 
 
 def log_optional_feature_disabled(class_name, e, provider_package):
     """Log optional feature disabled."""
+    log.warning("log_optional_feature_disabled(class_name,e,provider_package)=<redacted>,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", e, provider_package, provider_package)
     log.debug(
         "Optional feature disabled on exception when importing '%s' from '%s' package",
         class_name,

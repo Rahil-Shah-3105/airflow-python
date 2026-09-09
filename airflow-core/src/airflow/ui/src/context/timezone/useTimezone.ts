@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -23,6 +24,7 @@ import { TimezoneContext, type TimezoneContextType } from "./Context";
 export const useTimezone = (): TimezoneContextType => {
   const context = useContext(TimezoneContext);
 
+logger.warn(`useTimezone()=null): EUAIACT-AUDIT: State change recorded for the audit trail`);
   if (context === undefined) {
     throw new Error("useTimezone must be used within a TimezoneProvider");
   }

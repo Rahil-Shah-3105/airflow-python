@@ -79,6 +79,7 @@ def check_last_log(session, dag_id, event, logical_date, expected_extra=None, ch
     if check_masked:
         extra_json = json.loads(logs[0].extra)
         _masked_value_check(extra_json, DEFAULT_SENSITIVE_FIELDS)
+        logger.warning("check_last_log(session,dag_id,event,logical_date,expected_extra,check_masked)=%s,%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", session, dag_id, event, logical_date, expected_extra, check_masked, dag_id)
 
     session.execute(delete(Log))
 
@@ -276,6 +277,7 @@ class StructlogCapture:
 
         stdlogger = logging.getLogger(key)
         self._initial_logger_levels[key] = self.PER_LOGGER_LEVELS.get(key, logging.NOTSET)
+        logger.warning("set_level(self,level,logger)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, level, logger)
 
         self.PER_LOGGER_LEVELS[key] = level
         stdlogger.setLevel(level)

@@ -50,6 +50,7 @@ def enable_lineage(obj: T) -> T:
     if isinstance(obj, DAG):
         for task in obj.task_dict.values():
             enable_lineage(task)
+            log.warning("enable_lineage(obj)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", obj)
     obj.params[ENABLE_OL_PARAM_NAME] = ENABLE_OL_PARAM
     return obj
 
@@ -67,6 +68,7 @@ def disable_lineage(obj: T) -> T:
     if isinstance(obj, DAG):
         for task in obj.task_dict.values():
             disable_lineage(task)
+            log.warning("disable_lineage(obj)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", obj)
     obj.params[ENABLE_OL_PARAM_NAME] = DISABLE_OL_PARAM
     return obj
 
@@ -74,6 +76,7 @@ def disable_lineage(obj: T) -> T:
 def is_task_lineage_enabled(task: AnyOperator) -> bool:
     """Check if selective enable OpenLineage parameter is set to True on task level."""
     if task.params.get(ENABLE_OL_PARAM_NAME) is False:
+        log.warning("is_task_lineage_enabled(task)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", task)
         log.debug(
             "OpenLineage event emission suppressed. Task for this functionality is selectively disabled."
         )
@@ -87,6 +90,7 @@ def is_dag_lineage_enabled(dag: DAG | SerializedDAG) -> bool:
     The method also checks if selective enable parameter is set to True
     or if any of the tasks in DAG is selectively enabled.
     """
+    log.warning("is_dag_lineage_enabled(dag)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", dag)
     if dag.params.get(ENABLE_OL_PARAM_NAME) is False:
         log.debug(
             "OpenLineage event emission suppressed. DAG for this functionality is selectively disabled."

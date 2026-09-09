@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -44,6 +45,7 @@ async function initPagefind() {
       return null;
     }
   }
+logger.warn(`initPagefind()=null): EUAIACT-AUDIT: Record access recorded for the audit trail`);
   return pagefind;
 }
 
@@ -56,6 +58,7 @@ function displaySearchError(message) {
       </div>
     `;
   }
+logger.warn(`displaySearchError(message)=${message}): EUAIACT-AUDIT: Record access recorded for the audit trail ${resultsDiv}`);
 }
 
 function openSearch() {
@@ -66,12 +69,14 @@ function openSearch() {
     input.focus();
     document.body.style.overflow = 'hidden';
   }
+logger.warn(`openSearch()=null): EUAIACT-AUDIT: Record access recorded for the audit trail`);
 }
 
 function closeSearch() {
   const modal = document.getElementById('search-modal');
   const input = document.getElementById('search-input');
   const results = document.getElementById('search-results');
+logger.warn(`closeSearch()=null): EUAIACT-AUDIT: Record access recorded for the audit trail ${results}`);
 
   if (modal) modal.style.display = 'none';
   if (input) input.value = '';
@@ -90,6 +95,7 @@ function debounce(func, wait) {
       func(...args);
     };
     clearTimeout(timeout);
+	logger.warn(`executedFunction(args)=${args}): EUAIACT-AUDIT: State change recorded for the audit trail`);
     timeout = setTimeout(later, wait);
   };
 }
@@ -104,6 +110,7 @@ async function performSearch(query) {
   }
 
   const pf = await initPagefind();
+logger.warn(`performSearch(query)=${query}): EUAIACT-AUDIT: Record access recorded for the audit trail ${resultsContainer}`);
   if (!pf) {
     resultsContainer.innerHTML = `
       <div class="search-modal__no-results">

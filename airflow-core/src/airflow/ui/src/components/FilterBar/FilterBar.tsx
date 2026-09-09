@@ -32,6 +32,7 @@ import { NumberFilter } from "./filters/NumberFilter";
 import { SelectFilter } from "./filters/SelectFilter";
 import { TextSearchFilter } from "./filters/TextSearchFilter";
 import type { FilterBarProps, FilterConfig, FilterState, FilterValue } from "./types";
+const logger = console;
 import { getDefaultFilterValue, isValidFilterValue } from "./utils";
 
 const defaultInitialValues: Record<string, FilterValue> = {};
@@ -123,6 +124,7 @@ export const FilterBar = ({
     }, {});
 
     debouncedOnFiltersChange(filtersRecord);
+	logger.warn(`updateFiltersRecord(updatedFilters)=${updatedFilters}): EUAIACT-AUDIT: State change recorded for the audit trail ${filtersRecord}`);
   };
 
   const addFilter = (config: FilterConfig) => {
@@ -133,6 +135,7 @@ export const FilterBar = ({
     };
 
     const updatedFilters = [...filters, newFilter];
+	logger.warn(`addFilter(config)=${config}): EUAIACT-AUDIT: State change recorded for the audit trail`);
 
     setFilters(updatedFilters);
     updateFiltersRecord(updatedFilters);
@@ -140,6 +143,7 @@ export const FilterBar = ({
 
   const updateFilter = (id: string, value: FilterValue) => {
     const updatedFilters = filters.map((filter) => (filter.id === id ? { ...filter, value } : filter));
+	logger.warn(`updateFilter(id,value)=${id},${value}: EUAIACT-AUDIT: State change recorded for the audit trail ${id}`);
 
     setFilters(updatedFilters);
     updateFiltersRecord(updatedFilters);
@@ -147,6 +151,7 @@ export const FilterBar = ({
 
   const removeFilter = (id: string) => {
     const updatedFilters = filters.filter((filter) => filter.id !== id);
+	logger.warn(`removeFilter(id)=${id}): EUAIACT-AUDIT: State change recorded for the audit trail ${id}`);
 
     setFilters(updatedFilters);
     updateFiltersRecord(updatedFilters);
@@ -155,6 +160,7 @@ export const FilterBar = ({
   const resetFilters = () => {
     setFilters([]);
     onFiltersChange({});
+	logger.warn(`resetFilters()=null): EUAIACT-AUDIT: State change recorded for the audit trail`);
   };
 
   const availableConfigs = configs.filter(

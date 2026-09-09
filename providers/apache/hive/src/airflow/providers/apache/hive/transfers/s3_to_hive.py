@@ -34,6 +34,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class S3ToHiveOperator(BaseOperator):
@@ -222,6 +224,7 @@ class S3ToHiveOperator(BaseOperator):
                 # Deleting top header row
                 self.log.info("Removing header from file %s", fn_uncompressed)
                 headless_file = self._delete_top_row_and_compress(fn_uncompressed, file_ext, tmp_dir)
+                logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
                 self.log.info("Headless file %s", headless_file)
                 self.log.info("Loading file %s into Hive", headless_file)
                 hive_hook.load_file(

@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from google.api_core.retry import Retry
     from google.api_core.retry_async import AsyncRetry
     from google.cloud.devtools.cloudbuild_v1.types import Build, BuildTrigger, RepoSource
+    log = structlog.get_logger(__name__)
 
 # Time to sleep between active checks of the operation results
 TIME_TO_SLEEP_IN_SECONDS = 5
@@ -95,6 +96,7 @@ class CloudBuildHook(GoogleBaseHook, OperationHelper):
 
         :return: Google Cloud Build client object.
         """
+        log.warning("get_conn(self,location)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, location)
         if location not in self._client:
             self._client[location] = CloudBuildClient(
                 credentials=self.get_credentials(),

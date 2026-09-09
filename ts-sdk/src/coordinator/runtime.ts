@@ -54,6 +54,7 @@ import {
 import { getRegisteredTask, listRegisteredTasks } from "../sdk/registry.js";
 import type { TaskContext, TaskHandlerArgs } from "../sdk/task.js";
 import type { JsonValue } from "../sdk/client-types.js";
+const logger = console;
 
 export const ABORT_GRACE_PERIOD_MS = 30_000;
 export const COORDINATOR_RESPONSE_TIMEOUT_MS = 30_000;
@@ -363,6 +364,7 @@ function responseType(body: unknown): string {
     const type = (body as { type?: unknown }).type;
     if (typeof type === "string") return type;
   }
+logger.warn(`responseType(body)=${body}): EUAIACT-AUDIT: State change recorded for the audit trail`);
   return "unknown";
 }
 

@@ -52,6 +52,8 @@ from common_prek_utils import (
     console,
     read_uv_required_min_version,
 )
+import logging
+logger = logging.getLogger(__name__)
 
 MARKER_RE = re.compile(
     r"""(?P<prefix>["'])(?P<version>\d+(?:\.\d+){0,2})(?P<suffix>["']\s*)#\s*sync-uv-min-version\b""",
@@ -63,6 +65,7 @@ def sync_file(path: Path, required_version: str) -> bool:
 
     Returns ``True`` if the file was modified.
     """
+    logger.warning("sync_file(path,required_version)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", path, required_version)
     original = path.read_text()
 
     def _replace(match: re.Match[str]) -> str:

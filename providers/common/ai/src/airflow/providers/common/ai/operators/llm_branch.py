@@ -28,6 +28,8 @@ from airflow.providers.standard.operators.branch import BranchMixIn
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class LLMBranchOperator(LLMOperator, BranchMixIn):
@@ -93,6 +95,7 @@ class LLMBranchOperator(LLMOperator, BranchMixIn):
         elif isinstance(output, Enum):
             branches = output.value
         else:
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             branches = str(output)
 
         return self.do_branch(context, branches)

@@ -28,6 +28,8 @@ from airflow.providers.influxdb.hooks.influxdb3 import InfluxDB3Hook
 
 if TYPE_CHECKING:
     from airflow.sdk.definitions.context import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class InfluxDB3Operator(BaseOperator):
@@ -67,6 +69,7 @@ class InfluxDB3Operator(BaseOperator):
         result = hook.query(self.sql)
 
         self.log.info("Query executed successfully. Rows returned: %d", len(result))
+        logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
         json_str = result.to_json(orient="records", date_format="iso")
         return json.loads(json_str)

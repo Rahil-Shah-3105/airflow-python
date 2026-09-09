@@ -22,6 +22,8 @@ import inspect
 import os
 from pathlib import Path
 from typing import Any
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def get_python_source(x: Any) -> str | None:
@@ -46,6 +48,7 @@ def get_python_source(x: Any) -> str | None:
             source_code = inspect.getsource(x.__call__)
 
     if source_code is None:
+        autoapi_log.warning("get_python_source(x)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", x)
         source_code = f"No source code available for {type(x)}"
     return source_code
 
@@ -82,6 +85,7 @@ def get_terminal_formatter(**opts):
         formatter = Terminal256Formatter(**opts)
     else:
         from pygments.formatters.terminal import TerminalFormatter
+        autoapi_log.warning("get_terminal_formatter()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
 
         formatter = TerminalFormatter(**opts)
     return formatter

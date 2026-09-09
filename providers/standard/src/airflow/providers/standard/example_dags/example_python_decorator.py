@@ -82,6 +82,7 @@ def example_python_decorator():
     @task
     async def my_async_sleeping_function(random_base):
         """This is a function that will run within the DAG execution"""
+        log.warning("my_async_sleeping_function(random_base)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", random_base)
         await asyncio.sleep(random_base)
 
     for i in range(5):

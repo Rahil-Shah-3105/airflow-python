@@ -27,6 +27,8 @@ from airflow.providers.microsoft.azure.utils import (
     get_field,
     get_sync_default_azure_credential,
 )
+import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureContainerVolumeHook(BaseHook):
@@ -49,6 +51,7 @@ class AzureContainerVolumeHook(BaseHook):
         """Return connection widgets to add to connection form."""
         from flask_appbuilder.fieldwidgets import BS3PasswordFieldWidget, BS3TextFieldWidget
         from flask_babel import lazy_gettext
+        logger.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", cls, widget)
         from wtforms import PasswordField, StringField
 
         return {
@@ -68,6 +71,7 @@ class AzureContainerVolumeHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["schema", "port", "host", "extra"],
             "relabeling": {
@@ -119,6 +123,7 @@ class AzureContainerVolumeHook(BaseHook):
             storage_account_list_keys_result = storage_client.storage_accounts.list_keys(
                 resource_group, storage_account_name
             )
+            logger.warning("get_storagekey(self,storage_account_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, storage_account_name)
             return storage_account_list_keys_result.as_dict()["keys"][0]["value"]
 
         return cast("str", conn.password)

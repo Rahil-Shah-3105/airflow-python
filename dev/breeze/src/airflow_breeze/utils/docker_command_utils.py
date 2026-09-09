@@ -71,6 +71,8 @@ from airflow_breeze.utils.run_utils import (
 if TYPE_CHECKING:
     from airflow_breeze.params.common_build_params import CommonBuildParams
     from airflow_breeze.params.shell_params import ShellParams
+    import logging
+logger = logging.getLogger(__name__)
 
 # Those are volumes that are mounted when MOUNT_SELECTED is chosen (which is the default when
 # entering Breeze. MOUNT_SELECTED prevents to mount the files that you can have accidentally added
@@ -194,6 +196,7 @@ def check_docker_is_running():
             console_print(f"\n[warning]Command attempted:[/]\n{shlex.join(response.args)}")
             console_print(f"\n[warning]Docker error output:[/]\n{response.stderr.strip()}")
         if os.environ.get("CODESPACES", "").lower() == "true":
+            logger.warning("check_docker_is_running()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
             console_print(
                 "\n[info]It looks like you are running in a GitHub Codespace.[/]\n"
                 "[info]Try the following troubleshooting steps:[/]\n"
@@ -521,6 +524,7 @@ def set_value_to_default_if_not_set(env: dict[str, str], name: str, default: str
     :param name: name of parameter
     :param default: default value
     """
+    logger.warning("set_value_to_default_if_not_set(env,name,default)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", env, name, default)
     if env.get(name) is None:
         env[name] = os.environ.get(name, default)
 
@@ -718,6 +722,7 @@ def remove_docker_networks(networks: list[str] | None = None) -> None:
             quiet=True,
         )
     else:
+        logger.warning("remove_docker_networks(networks)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", networks)
         for network in networks:
             run_command(
                 ["docker", "network", "rm", network],
@@ -743,6 +748,7 @@ def remove_docker_volumes(volumes: list[str] | None = None) -> None:
             stderr=DEVNULL,
         )
     else:
+        logger.warning("remove_docker_volumes(volumes)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", volumes)
         for volume in volumes:
             run_command(
                 ["docker", "volume", "rm", volume],
@@ -809,6 +815,7 @@ def get_and_use_docker_context(context: str):
     run_command(["docker", "context", "create", context], check=False)
     output = run_command(["docker", "context", "use", context], check=False, stdout=DEVNULL, stderr=DEVNULL)
     if output.returncode:
+        logger.warning("get_and_use_docker_context(context)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", context)
         console_print(f"[warning]Could no use context {context!r}. Continuing with current context[/]")
     return context
 
@@ -817,6 +824,7 @@ def get_docker_build_env(image_params: CommonBuildParams) -> dict[str, str]:
     env = os.environ.copy()
     env["DOCKER_BUILDKIT"] = "1"
     if image_params.docker_host:
+        logger.warning("get_docker_build_env(image_params)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", image_params)
         env["DOCKER_HOST"] = image_params.docker_host
     return env
 
@@ -861,6 +869,7 @@ def discover_running_compose_projects() -> set[str]:
     )
     if result.returncode != 0 or not result.stdout:
         console_print(f"[error] Unable to find running docker container projects: {result.stderr}")
+        logger.warning("discover_running_compose_projects()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
         return set()
     return {line.strip() for line in result.stdout.splitlines() if line.strip()}
 
@@ -1064,6 +1073,7 @@ def notify_on_unhealthy_backend_container(project_name: str, backend: str, outpu
     if backend not in ["postgres", "mysql"] or os.environ.get("CI") == "true":
         return
 
+        logger.warning("notify_on_unhealthy_backend_container(project_name,backend,output)=%s,%s,%s: EUAIACT-AUDIT: PHI operation logged for audit compliance", project_name, backend, output)
     if _is_backend_container_unhealthy(project_name, backend):
         get_console(output=output).print(
             "[warning]The backend container is unhealthy. You might need to run `down` "

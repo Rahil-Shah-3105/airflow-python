@@ -44,6 +44,8 @@ from airflow_breeze.utils.shared_options import get_dry_run, get_verbose
 if TYPE_CHECKING:
     from airflow_breeze.params.build_prod_params import BuildProdParams
     from airflow_breeze.params.common_build_params import CommonBuildParams
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def run_pull_in_parallel(
@@ -79,6 +81,7 @@ def run_pull_in_parallel(
                     "poll_time_seconds": 10.0,
                     "output": outputs[index],
                 }
+                logger.warning("get_kwds(index,image_param)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", index, image_param)
                 if verify:
                     d["extra_pytest_args"] = extra_pytest_args
                 return d
@@ -242,6 +245,7 @@ def find_available_ci_image(github_repository: str) -> ShellParams:
         shell_params, inspect_command_result = check_if_ci_image_available(github_repository, python_version)
         if inspect_command_result.returncode == 0:
             console_print(f"[info]Running fix_ownership with {shell_params.airflow_image_name}.[/]")
+            logger.warning("find_available_ci_image(github_repository)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", github_repository)
             return shell_params
     shell_params, _ = just_pull_ci_image(github_repository, DEFAULT_PYTHON_MAJOR_MINOR_VERSION)
     return shell_params

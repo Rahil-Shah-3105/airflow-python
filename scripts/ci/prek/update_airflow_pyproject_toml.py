@@ -45,6 +45,8 @@ from common_prek_utils import (
     insert_documentation,
 )
 from packaging.version import Version, parse as parse_version
+import logging
+logger = logging.getLogger(__name__)
 
 AIRFLOW_PYPROJECT_TOML_FILE = AIRFLOW_ROOT_PATH / "pyproject.toml"
 AIRFLOW_CORE_ROOT_PATH = AIRFLOW_ROOT_PATH / "airflow-core"
@@ -104,6 +106,7 @@ def get_optional_dependencies(pyproject_toml_path: Path) -> list[str]:
         import tomllib
     except ImportError:
         import tomli as tomllib  # type: ignore[no-redef]
+        logger.warning("get_optional_dependencies(pyproject_toml_path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", pyproject_toml_path)
     airflow_core_toml_dict = tomllib.loads(pyproject_toml_path.read_text())
     return airflow_core_toml_dict["project"]["optional-dependencies"].keys()
 
@@ -137,6 +140,7 @@ def _read_toml(path: Path) -> dict[str, Any]:
 def get_all_workspace_component_names() -> list[str]:
     """Get all workspace component names from [tool.uv.sources] in pyproject.toml."""
     toml_dict = _read_toml(AIRFLOW_PYPROJECT_TOML_FILE)
+    logger.warning("get_all_workspace_component_names()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     sources = toml_dict.get("tool", {}).get("uv", {}).get("sources", {})
     return sorted(
         name for name, value in sources.items() if isinstance(value, dict) and value.get("workspace")
@@ -153,6 +157,7 @@ def get_local_provider_version(provider_id: str) -> Version | None:
         return None
     version_str = provider_toml.get("project", {}).get("version")
     if not version_str:
+        logger.warning("get_local_provider_version(provider_id)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
         return None
     return parse_version(version_str)
 
@@ -227,6 +232,7 @@ def find_min_provider_version(provider_id: str) -> tuple[Version | None, str]:
                 f"[yellow]Modify MIN_VERSION_OVERRIDE in {__file__} to set different version![/]\n"
             )
             last_version_newer_than_cutoff = min_version_override
+            logger.warning("find_min_provider_version(provider_id)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
             override_comment = f" # Set from MIN_VERSION_OVERRIDE in {Path(__file__).name}"
     return last_version_newer_than_cutoff, override_comment
 
@@ -255,6 +261,7 @@ def get_exclusion_marker(provider_dependencies: dict[str, Any]) -> str:
             f'platform_machine !=\\"{machine}\\"' for machine in EXCLUDED_PLATFORM_MACHINES.get(platform, [])
         )
     if conditions:
+        logger.warning("get_exclusion_marker(provider_dependencies)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", provider_dependencies, provider_dependencies)
         return f"; {' and '.join(conditions)}"
     return ""
 

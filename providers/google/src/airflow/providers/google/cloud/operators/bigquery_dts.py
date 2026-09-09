@@ -43,6 +43,7 @@ if TYPE_CHECKING:
     from google.api_core.retry import Retry
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 def _get_transfer_config_details(config_transfer_name: str):
@@ -218,6 +219,7 @@ class BigQueryDeleteDataTransferConfigOperator(GoogleCloudBaseOperator):
             metadata=self.metadata,
         )
 
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
 class BigQueryDataTransferServiceStartTransferRunsOperator(GoogleCloudBaseOperator):
     """
@@ -411,6 +413,7 @@ class BigQueryDataTransferServiceStartTransferRunsOperator(GoogleCloudBaseOperat
             event["message"],
         )
 
+        log.warning("execute_completed(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
         # Save as attribute for further use by OpenLineage
         self._transfer_run = TransferRun.to_dict(transfer_run)
         return self._transfer_run
@@ -516,6 +519,7 @@ class BigQueryDataTransferServiceStartTransferRunsOperator(GoogleCloudBaseOperat
 
         error_status = self._transfer_run.get("error_status")
         if error_status and str(error_status["code"]) != "0":
+            log.warning("get_openlineage_facets_on_complete(self,_)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, _)
             run_facets["errorMessage"] = ErrorMessageRunFacet(
                 message=error_status["message"],
                 programmingLanguage="python",

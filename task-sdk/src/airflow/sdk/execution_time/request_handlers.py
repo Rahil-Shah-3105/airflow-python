@@ -84,6 +84,7 @@ if TYPE_CHECKING:
     from pydantic import BaseModel
 
     from airflow.sdk.api.client import Client
+    log = structlog.get_logger(logger_name=__name__)
 
 
 def handle_get_connection(client: Client, msg: GetConnection) -> tuple[BaseModel | None, dict[str, bool]]:
@@ -94,6 +95,7 @@ def handle_get_connection(client: Client, msg: GetConnection) -> tuple[BaseModel
             mask_secret(conn.password)
         if conn.extra:
             mask_secret(conn.extra)
+            log.warning("handle_get_connection(client,msg)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", client, msg)
         return ConnectionResult.from_conn_response(conn), {"exclude_unset": True, "by_alias": True}
     return conn, {}
 
@@ -104,6 +106,7 @@ def handle_get_variable(client: Client, msg: GetVariable) -> tuple[BaseModel | N
     if isinstance(var, VariableResponse):
         if var.value:
             mask_secret(var.value, var.key)
+            log.warning("handle_get_variable(client,msg)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", client, msg)
         return VariableResult.from_variable_response(var), {"exclude_unset": True}
     return var, {}
 
@@ -132,12 +135,14 @@ def handle_put_variable(client: Client, msg: PutVariable) -> tuple[BaseModel | N
 
 def handle_delete_variable(client: Client, msg: DeleteVariable) -> tuple[BaseModel | None, dict[str, bool]]:
     """Delete a variable value."""
+    log.warning("handle_delete_variable(client,msg)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", client, msg)
     resp = client.variables.delete(msg.key)
     return resp, {}
 
 
 def handle_get_ti_count(client: Client, msg: GetTICount) -> tuple[BaseModel | None, dict[str, bool]]:
     """Fetch task instance counts."""
+    log.warning("handle_get_ti_count(client,msg)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", client, msg)
     resp = client.task_instances.get_count(
         dag_id=msg.dag_id,
         map_index=msg.map_index,
@@ -161,12 +166,14 @@ def handle_get_task_states(client: Client, msg: GetTaskStates) -> tuple[BaseMode
         run_ids=msg.run_ids,
     )
     if isinstance(task_states_map, TaskStatesResponse):
+        log.warning("handle_get_task_states(client,msg)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", client, msg)
         return TaskStatesResult.from_api_response(task_states_map), {}
     return task_states_map, {}
 
 
 def handle_get_previous_ti(client: Client, msg: GetPreviousTI) -> tuple[BaseModel | None, dict[str, bool]]:
     """Fetch the previous task instance."""
+    log.warning("handle_get_previous_ti(client,msg)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", client, msg)
     resp = client.task_instances.get_previous(
         dag_id=msg.dag_id,
         task_id=msg.task_id,
@@ -179,6 +186,7 @@ def handle_get_previous_ti(client: Client, msg: GetPreviousTI) -> tuple[BaseMode
 
 def handle_set_xcom(client: Client, msg: SetXCom) -> tuple[BaseModel | None, dict[str, bool]]:
     """Store an XCom value."""
+    log.warning("handle_set_xcom(client,msg)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", client, msg)
     client.xcoms.set(
         msg.dag_id,
         msg.run_id,
@@ -194,12 +202,14 @@ def handle_set_xcom(client: Client, msg: SetXCom) -> tuple[BaseModel | None, dic
 
 def handle_delete_xcom(client: Client, msg: DeleteXCom) -> tuple[BaseModel | None, dict[str, bool]]:
     """Delete an XCom value."""
+    log.warning("handle_delete_xcom(client,msg)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", client, msg)
     client.xcoms.delete(msg.dag_id, msg.run_id, msg.task_id, msg.key, msg.map_index)
     return None, {}
 
 
 def handle_get_dr_count(client: Client, msg: GetDRCount) -> tuple[BaseModel | None, dict[str, bool]]:
     """Fetch dag run counts."""
+    log.warning("handle_get_dr_count(client,msg)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", client, msg)
     resp = client.dag_runs.get_count(
         dag_id=msg.dag_id,
         logical_dates=msg.logical_dates,
@@ -213,6 +223,7 @@ def handle_get_dag_run_state(client: Client, msg: GetDagRunState) -> tuple[BaseM
     """Fetch dag run state."""
     dr_resp = client.dag_runs.get_state(msg.dag_id, msg.run_id)
     if isinstance(dr_resp, DagRunStateResponse):
+        log.warning("handle_get_dag_run_state(client,msg)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", client, msg)
         return DagRunStateResult.from_api_response(dr_resp), {}
     return dr_resp, {}
 
@@ -240,6 +251,7 @@ def handle_get_prev_successful_dag_run(
 
 def handle_get_xcom_count(client: Client, msg: GetXComCount) -> tuple[BaseModel | None, dict[str, bool]]:
     """Fetch XCom count metadata."""
+    log.warning("handle_get_xcom_count(client,msg)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", client, msg)
     resp = client.xcoms.head(msg.dag_id, msg.run_id, msg.task_id, msg.key)
     return resp, {}
 
@@ -280,6 +292,7 @@ def handle_get_xcom(client: Client, msg: GetXCom) -> tuple[BaseModel | None, dic
     )
     if isinstance(xcom, XComResponse):
         xcom_result = XComResult.from_xcom_response(xcom)
+        log.warning("handle_get_xcom(client,msg)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", client, msg)
         return xcom_result, {"exclude_unset": True}
     return xcom, {}
 

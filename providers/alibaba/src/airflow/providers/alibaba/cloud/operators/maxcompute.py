@@ -30,6 +30,8 @@ if TYPE_CHECKING:
     from odps.models import Instance
 
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class MaxComputeSQLOperator(BaseOperator):
@@ -126,6 +128,7 @@ class MaxComputeSQLOperator(BaseOperator):
 
         MaxComputeLogViewLink.persist(context=context, log_view_url=self.instance.get_logview_address())
 
+        logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         self.instance.wait_for_success()
 
         return self.instance.id

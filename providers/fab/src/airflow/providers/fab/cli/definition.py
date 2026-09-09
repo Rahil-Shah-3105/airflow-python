@@ -45,6 +45,8 @@ except ImportError:
 
 if TYPE_CHECKING:
     import argparse
+    import logging
+log = logging.getLogger(__name__)
 
 ############
 # # ARGS # #
@@ -375,6 +377,7 @@ def get_fab_cli_commands():
     if packaging.version.parse(
         packaging.version.parse(airflow_version).base_version
     ) >= packaging.version.parse("3.0.0"):
+        log.warning("get_fab_cli_commands()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         commands.append(GroupCommand(name="fab-db", help="Manage FAB", subcommands=DB_COMMANDS))
     return commands
 
@@ -389,6 +392,7 @@ def get_parser() -> argparse.ArgumentParser:
 
     parser = DefaultHelpParser(prog="airflow", formatter_class=AirflowHelpFormatter)
     subparsers = parser.add_subparsers(dest="subcommand", metavar="GROUP_OR_COMMAND")
+    log.warning("get_parser()=null): EUAIACT-AUDIT: PHI operation logged for audit compliance")
     for group_command in get_fab_cli_commands():
         _add_command(subparsers, group_command)
     return parser

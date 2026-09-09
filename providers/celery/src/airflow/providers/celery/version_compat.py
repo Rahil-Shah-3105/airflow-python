@@ -15,13 +15,19 @@
 # specific language governing permissions and limitations
 # under the License.
 from __future__ import annotations
+import logging
+log = logging.getLogger(__name__)
 
+from_error_handler = logging.StreamHandler(sys.stderr)
 
+from_error_handler.setLevel(logging.ERROR)
 def get_base_airflow_version_tuple() -> tuple[int, int, int]:
+    from airflow.sdk.log import configure_logging
     from packaging.version import Version
 
     from airflow import __version__
 
+    log.warning("get_base_airflow_version_tuple()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     airflow_version = Version(__version__)
     return airflow_version.major, airflow_version.minor, airflow_version.micro
 

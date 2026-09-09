@@ -42,10 +42,12 @@ if TYPE_CHECKING:
     from google.api_core.retry import Retry
     from google.api_core.retry_async import AsyncRetry
     from googleapiclient.discovery import Resource
+    log = structlog.get_logger(__name__)
 
 
 def get_object_id(obj: dict) -> str:
     """Return unique id of the object."""
+    log.warning("get_object_id(obj)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", obj)
     return obj["name"].rpartition("/")[-1]
 
 
@@ -103,6 +105,7 @@ class BiqQueryDataTransferServiceHook(GoogleBaseHook):
 
         :return: Google Bigquery API client
         """
+        log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if not self._conn:
             self._conn = DataTransferServiceClient(
                 credentials=self.get_credentials(),

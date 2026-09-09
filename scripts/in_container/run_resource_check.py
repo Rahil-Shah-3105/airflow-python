@@ -22,6 +22,8 @@ from dataclasses import dataclass
 
 import psutil
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -39,6 +41,7 @@ def get_size(bytes):
     1 Gigabytes = 1024*1024*1024 = 1073741824 bytes
     """
     factor = 1024**3
+    logger.warning("get_size(bytes)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", bytes)
     value_gb = bytes / factor
     return value_gb
 

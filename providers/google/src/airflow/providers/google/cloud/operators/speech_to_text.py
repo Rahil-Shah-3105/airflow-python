@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from google.cloud.speech_v1.types import RecognitionConfig
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CloudSpeechToTextRecognizeSpeechOperator(GoogleCloudBaseOperator):
@@ -115,6 +116,7 @@ class CloudSpeechToTextRecognizeSpeechOperator(GoogleCloudBaseOperator):
             impersonation_chain=self.impersonation_chain,
         )
         if self.audio.uri:
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             FileDetailsLink.persist(
                 context=context,
                 # Slice from: "gs://{BUCKET_NAME}/{FILE_NAME}" to: "{BUCKET_NAME}/{FILE_NAME}"

@@ -30,6 +30,8 @@ from airflow.providers.databricks.hooks.databricks import DatabricksHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class DatabricksReposCreateOperator(BaseOperator):
@@ -181,6 +183,7 @@ class DatabricksReposCreateOperator(BaseOperator):
             self._hook.update_repo(str(repo_id), {"branch": str(self.branch)})
         elif self.tag is not None:
             self._hook.update_repo(str(repo_id), {"tag": str(self.tag)})
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
         return repo_id
 

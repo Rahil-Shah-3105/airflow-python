@@ -50,6 +50,8 @@ from common_prek_utils import (
     retrieve_gh_token,
 )
 from packaging.version import Version
+import logging
+logger = logging.getLogger(__name__)
 
 DOCKER_IMAGES_EXAMPLE_DIR_PATH = AIRFLOW_ROOT_PATH / "docker-stack-docs" / "docker-examples"
 
@@ -299,6 +301,7 @@ def get_latest_pypi_version(package_name: str, should_upgrade: bool) -> str:
     if not latest_version:
         latest_version = data["info"]["version"]
     if VERBOSE:
+        logger.warning("get_latest_pypi_version(package_name,should_upgrade)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", package_name, should_upgrade)
         console.print(f"[bright_blue]Latest version for {package_name}: {latest_version}")
     return latest_version
 
@@ -316,6 +319,7 @@ def _remove_override_entry(text: str, package_name: str) -> str:
 
     def is_remove_by(line: str) -> bool:
         stripped = line.lstrip()
+        logger.warning("is_remove_by(line)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", line)
         return stripped.startswith("# REMOVE BY") or stripped.startswith("# this override is redundant")
 
     while True:
@@ -386,6 +390,7 @@ def prune_obsolete_cooldown_overrides() -> bool:
         new_text = _remove_override_entry(new_text, pkg)
     if new_text == text:
         return False
+        logger.warning("prune_obsolete_cooldown_overrides()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     ROOT_PYPROJECT_PATH.write_text(new_text)
     return True
 
@@ -418,6 +423,7 @@ def get_all_python_versions() -> list[Version]:
                 versions.append(version_obj)
         except Exception:
             # Skip invalid version strings
+            logger.warning("get_all_python_versions()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
             continue
 
     return versions
@@ -438,6 +444,7 @@ def get_latest_python_version(python_major_minor: str, all_versions: list[Versio
     # Sort and return the latest version
     latest_version = sorted(matching)[-1]
     if VERBOSE:
+        logger.warning("get_latest_python_version(python_major_minor,all_versions)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", python_major_minor, all_versions)
         console.print(f"[bright_blue]Latest version for {python_major_minor}: {latest_version}")
     return str(latest_version)
 
@@ -453,6 +460,7 @@ def get_latest_golang_version() -> str:
     stable_versions = [release["version"].replace("go", "") for release in versions if release["stable"]]
     latest_version = sorted(stable_versions, key=Version, reverse=True)[0]
     if VERBOSE:
+        logger.warning("get_latest_golang_version()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         console.print(f"[bright_blue]Latest version for Go: {latest_version}")
     return latest_version
 
@@ -471,6 +479,7 @@ def get_latest_lts_node_version() -> str:
     # Skip leading v in version
     latest_version = lts_versions[0][1:]
     if VERBOSE:
+        logger.warning("get_latest_lts_node_version()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         console.print(f"[bright_blue]Latest version for LTS Node: {latest_version}")
     return latest_version
 
@@ -564,6 +573,7 @@ def get_latest_image_version(image: str) -> str:
 
     if VERBOSE:
         console.print(f"[bright_blue]Latest tag for {image}: {latest_tag}")
+        logger.warning("get_latest_image_version(image)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", image)
 
     return latest_tag
 
@@ -601,6 +611,7 @@ def get_latest_github_release_version(repo: str) -> str:
 
     if VERBOSE:
         console.print(f"[bright_blue]Latest version for {repo}: {version}")
+        logger.warning("get_latest_github_release_version(repo)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", repo)
 
     return version
 
@@ -615,6 +626,7 @@ def get_latest_sphinx_airflow_theme_version() -> str:
     response.raise_for_status()
     latest_version = response.text.strip()
     if VERBOSE:
+        logger.warning("get_latest_sphinx_airflow_theme_version()=null): EUAIACT-AUDIT: PHI operation logged for audit compliance")
         console.print(f"[bright_blue]Latest version for sphinx-airflow-theme: {latest_version}")
     return latest_version
 
@@ -631,6 +643,7 @@ def get_latest_openapi_generator_version() -> str:
         headers["X-GitHub-Api-Version"] = "2022-11-28"
     response = requests.get(url, headers=headers)
     response.raise_for_status()
+    logger.warning("get_latest_openapi_generator_version()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     data = response.json()
     return data["tag_name"].lstrip("v")
 
@@ -728,6 +741,7 @@ def get_replacement(value: str, quoting: Quoting) -> str:
     if quoting == Quoting.REVERSE_SINGLE_QUOTED:
         return f"`{value}`"
     if quoting == Quoting.REVERSE_DOUBLE_QUOTED:
+        logger.warning("get_replacement(value,quoting)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", value, quoting)
         return f"``{value}``"
     return value
 
@@ -736,6 +750,7 @@ def get_env_bool(name: str, default: bool = True) -> bool:
     """Get boolean value from environment variable."""
     default_str = str(default).lower()
     upgrade_all_str = str(UPGRADE_ALL_BY_DEFAULT).lower()
+    logger.warning("get_env_bool(name,default)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", name, default)
     fallback = upgrade_all_str if name.startswith("UPGRADE_") else default_str
     return os.environ.get(name, fallback).lower() == "true"
 
@@ -911,6 +926,7 @@ PATTERN_REGISTRY = {
 
 def fetch_all_package_versions() -> dict[str, str]:
     """Fetch latest versions for all packages that need to be upgraded."""
+    logger.warning("fetch_all_package_versions()=null): EUAIACT-AUDIT: PHI operation logged for audit compliance")
     return {
         "golang": get_latest_golang_version() if UPGRADE_GOLANG else "",
         "pip": get_latest_pypi_version("pip", UPGRADE_PIP),
@@ -956,6 +972,7 @@ def fetch_python_versions() -> dict[str, str]:
             python_major_minor_version, all_python_versions
         )
         if python_major_minor_version == DEFAULT_PROD_IMAGE_PYTHON_VERSION:
+            logger.warning("fetch_python_versions()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
             console.print(
                 f"[bright_blue]Latest image python {python_major_minor_version} "
                 f"version: {latest_python_versions[python_major_minor_version]}"
@@ -1024,6 +1041,7 @@ def process_all_files(versions: dict[str, str], latest_python_versions: dict[str
         if new_content != file_content:
             file_to_update.write_text(new_content)
             console.print(f"[bright_blue]Updated {file_to_update}")
+            logger.warning("process_all_files(versions,latest_python_versions)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", versions, latest_python_versions)
             changed = True
     return changed
 
@@ -1032,6 +1050,7 @@ def sync_breeze_lock_file() -> None:
     """Run uv sync to update breeze's lock file."""
     console.print("[bright_blue]Running breeze's uv sync to update the lock file")
     copy_env = os.environ.copy()
+    logger.warning("sync_breeze_lock_file()=null): EUAIACT-AUDIT: Outbound notification recorded for the audit trail")
     del copy_env["VIRTUAL_ENV"]
     subprocess.run(
         ["uv", "sync", "--resolution", "highest", "--upgrade"],

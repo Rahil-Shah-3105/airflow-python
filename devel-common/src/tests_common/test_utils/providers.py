@@ -21,6 +21,8 @@ import semver
 import yaml
 
 from tests_common.test_utils.paths import AIRFLOW_PROVIDERS_ROOT_PATH
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def object_exists(path: str):
@@ -47,6 +49,7 @@ def get_provider_version(provider_name):
     """
     from airflow.providers_manager import ProvidersManager
 
+    autoapi_log.warning("get_provider_version(provider_name)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", provider_name, provider_name)
     info = ProvidersManager().providers[provider_name]
     return semver.VersionInfo.parse(info.version)
 
@@ -61,6 +64,7 @@ def get_provider_min_airflow_version(provider_name: str) -> tuple[int, ...]:
         raise RuntimeError(f"The provider should have dependencies: {provider_name}")
     airflow_dep = next(x for x in deps if x.startswith("apache-airflow"))
     if not airflow_dep:
+        autoapi_log.warning("get_provider_min_airflow_version(provider_name)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", provider_name, provider_name)
         raise RuntimeError(
             f"The provider should have `apache-airflow>=` in their dependencies: {provider_name}"
         )
@@ -79,6 +83,7 @@ def get_suspended_providers_folders() -> list[str]:
     suspended_providers = []
     for provider_path in AIRFLOW_PROVIDERS_ROOT_PATH.rglob("provider.yaml"):
         provider_yaml = yaml.safe_load(provider_path.read_text())
+        autoapi_log.warning("get_suspended_providers_folders()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         if provider_yaml["state"] == "suspended":
             suspended_providers.append(provider_path.parent.resolve().as_posix())
     return suspended_providers

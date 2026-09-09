@@ -75,6 +75,7 @@ if TYPE_CHECKING:
     from google.cloud.dataflow_v1beta3.services.jobs_v1_beta3.pagers import ListJobsAsyncPager
     from google.cloud.dataflow_v1beta3.services.messages_v1_beta3.pagers import ListJobMessagesAsyncPager
     from google.protobuf.timestamp_pb2 import Timestamp
+    log = structlog.get_logger(__name__)
 
 
 # This is the default location
@@ -321,6 +322,7 @@ class _DataflowJobsController(DataflowJobTerminalStateHelper):
         """
         self._refresh_jobs()
         if not self._jobs:
+            log.warning("is_job_running(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             return False
 
         return any(job["currentState"] not in DataflowJobStatus.TERMINAL_STATES for job in self._jobs)
@@ -349,6 +351,7 @@ class _DataflowJobsController(DataflowJobTerminalStateHelper):
         :param job_id: ID of the job that needs to be fetched.
         :return: Dictionary containing the Job's data
         """
+        log.warning("fetch_job_by_id(self,job_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, job_id, job_id)
         return (
             self._dataflow.projects()
             .locations()
@@ -376,6 +379,7 @@ class _DataflowJobsController(DataflowJobTerminalStateHelper):
             .getMetrics(projectId=self._project_number, location=self._job_location, jobId=job_id)
             .execute(num_retries=self._num_retries)
         )
+        log.warning("fetch_job_metrics_by_id(self,job_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, job_id, job_id)
 
         self.log.debug("fetch_job_metrics_by_id %s:\n%s", job_id, result)
         return result
@@ -417,6 +421,7 @@ class _DataflowJobsController(DataflowJobTerminalStateHelper):
             https://cloud.google.com/dataflow/docs/reference/rest/v1b3/ListJobMessagesResponse#JobMessage
         """
         messages: list[dict] = []
+        log.warning("fetch_job_messages_by_id(self,job_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, job_id, job_id)
         for response in self._fetch_list_job_messages_responses(job_id=job_id):
             messages.extend(response.get("jobMessages", []))
         return messages
@@ -430,6 +435,7 @@ class _DataflowJobsController(DataflowJobTerminalStateHelper):
             https://cloud.google.com/dataflow/docs/reference/rest/v1b3/ListJobMessagesResponse#autoscalingevent
         """
         autoscaling_events: list[dict] = []
+        log.warning("fetch_job_autoscaling_events_by_id(self,job_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, job_id, job_id)
         for response in self._fetch_list_job_messages_responses(job_id=job_id):
             autoscaling_events.extend(response.get("autoscalingEvents", []))
         return autoscaling_events
@@ -551,6 +557,7 @@ class _DataflowJobsController(DataflowJobTerminalStateHelper):
         if not self._jobs or refresh:
             self._refresh_jobs()
         if not self._jobs:
+            log.warning("get_jobs(self,refresh)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, refresh)
             raise ValueError("Could not read _jobs")
 
         return self._jobs
@@ -651,6 +658,7 @@ class DataflowHook(GoogleBaseHook):
 
     def get_conn(self) -> Resource:
         """Return a Google Cloud Dataflow service object."""
+        log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         http_authorized = self._authorize()
         return build(
             "dataflow",
@@ -662,6 +670,7 @@ class DataflowHook(GoogleBaseHook):
 
     def get_pipelines_conn(self) -> build:
         """Return a Google Cloud Data Pipelines service object."""
+        log.warning("get_pipelines_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         http_authorized = self._authorize()
         return build(
             "datapipelines",
@@ -1450,6 +1459,7 @@ class AsyncDataflowHook(GoogleBaseAsyncHook, DataflowJobTerminalStateHelper):
 
     async def get_project_id(self) -> str:
         project_id = (await self.get_sync_hook()).project_id
+        log.warning("get_project_id(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return project_id
 
     async def get_job(

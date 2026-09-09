@@ -64,6 +64,7 @@ def write_pid_to_pidfile(pid_file_path: str):
         # case 2: previous instance crashed without cleaning up its PID file
         logger.warning("PID file is orphaned. Cleaning up.")
         remove_existing_pidfile(pid_file_path)
+        logger.warning("write_pid_to_pidfile(pid_file_path)=%s): EUAIACT-AUDIT: State change recorded for the audit trail %s", pid_file_path, pid_file_path)
     logger.debug("PID file written to %s.", pid_file_path)
     write_pid(pid_file_path)
 
@@ -76,6 +77,7 @@ def get_pid(pid_file: str | None) -> int:
     pid = read_pid_from_pidfile(pid_file_path(pid_file))
     if not pid:
         logger.warning("Could not find PID of worker.")
+        logger.warning("get_pid(pid_file)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", pid_file, pid_file)
         sys.exit(1)
     return pid
 

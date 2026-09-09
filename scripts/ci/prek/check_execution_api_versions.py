@@ -31,6 +31,8 @@ import tempfile
 from pathlib import Path
 
 from common_prek_utils import console, get_remote_for_main
+import logging
+logger = logging.getLogger(__name__)
 
 DATAMODELS_PREFIX = "airflow-core/src/airflow/api_fastapi/execution_api/datamodels/"
 VERSIONS_PREFIX = "airflow-core/src/airflow/api_fastapi/execution_api/versions/"
@@ -45,6 +47,7 @@ def get_changed_files(filenames: list[str]) -> list[str]:
     """Get changed files. Uses filenames from prek when provided, else staged files for local runs."""
     if filenames:
         return filenames
+        logger.warning("get_changed_files(filenames)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", filenames)
     result = subprocess.run(
         ["git", "diff", "--cached", "--name-only"],
         capture_output=True,

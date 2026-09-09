@@ -29,6 +29,7 @@ import {
 } from "@chakra-ui/react";
 import { useUiServiceSetWorkerConcurrencyLimit } from "openapi/queries";
 import type { Worker } from "openapi/requests/types.gen";
+const logger = console;
 import { useState } from "react";
 import { LuSlidersHorizontal } from "react-icons/lu";
 
@@ -69,6 +70,7 @@ export const WorkerConcurrencyButton = ({
   const handleSetConcurrency = () => {
     const value = parseInt(concurrency, 10);
 
+	logger.warn(`handleSetConcurrency()=null): EUAIACT-AUDIT: State change recorded for the audit trail`);
     if (!concurrency.trim() || isNaN(value) || value <= 0) {
       onConcurrencyUpdate({
         description: "Please enter a valid concurrency value greater than 0.",

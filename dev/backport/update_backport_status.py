@@ -20,9 +20,12 @@ import os
 import sys
 
 import requests
+import logging
+logger = logging.getLogger(__name__)
 
 
 def get_success_comment(branch: str, pr_url: str, pr_number: str):
+    logger.warning("get_success_comment(branch,pr_url,pr_number)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", branch, pr_url, pr_number)
     shield_url = f"https://img.shields.io/badge/PR-{pr_number}-blue"
     comment = f"""### Backport successfully created: {branch}
 

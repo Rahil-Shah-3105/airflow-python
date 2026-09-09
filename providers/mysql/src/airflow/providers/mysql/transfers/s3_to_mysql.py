@@ -26,6 +26,8 @@ from airflow.providers.mysql.hooks.mysql import MySqlHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class S3ToMySqlOperator(BaseOperator):
@@ -93,6 +95,7 @@ class S3ToMySqlOperator(BaseOperator):
                 duplicate_key_handling=self.mysql_duplicate_key_handling,
                 extra_options=self.mysql_extra_options,
             )
+            logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         finally:
             # Remove file downloaded from s3 to be idempotent.
             os.remove(file)

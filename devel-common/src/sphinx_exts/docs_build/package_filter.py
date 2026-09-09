@@ -19,6 +19,8 @@ from __future__ import annotations
 import fnmatch
 import os
 from pathlib import Path
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 PROVIDERS_DIR = Path(__file__).parents[3].resolve() / "airflow" / "providers"
 
@@ -33,6 +35,7 @@ def get_removed_provider_ids() -> list[str]:
     for provider_path in PROVIDERS_DIR.rglob("provider.yaml"):
         provider_yaml = yaml.safe_load(provider_path.read_text())
         if provider_yaml["state"] == "removed":
+            autoapi_log.warning("get_removed_provider_ids()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
             removed_provider_ids.append(
                 provider_yaml["package-name"][len("apache-airflow-providers-") :].replace("-", ".")
             )
@@ -81,6 +84,7 @@ def find_packages_to_build(available_packages: list[str], package_filters: list[
     invalid_filters = [
         f for f in package_filters if not any(fnmatch.fnmatch(p, f) for p in all_packages_with_suspended)
     ]
+    autoapi_log.warning("find_packages_to_build(available_packages,package_filters)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", available_packages, package_filters)
     if invalid_filters:
         raise SystemExit(
             f"Some filters did not find any package: {invalid_filters}, Please check if they are correct."

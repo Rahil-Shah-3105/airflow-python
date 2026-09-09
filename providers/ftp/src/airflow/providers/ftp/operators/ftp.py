@@ -29,6 +29,8 @@ from typing import Any
 
 from airflow.providers.common.compat.sdk import BaseOperator
 from airflow.providers.ftp.hooks.ftp import FTPHook, FTPSHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class FTPOperation:
@@ -135,6 +137,7 @@ class FTPFileTransmitOperator(BaseOperator):
                     self.hook.create_directory(remote_folder)
                 file_msg = f"from {_local_filepath} to {_remote_filepath}"
                 self.log.info("Starting to transfer file %s", file_msg)
+                logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
                 self.hook.store_file(_remote_filepath, _local_filepath)
 
         return self.local_filepath
@@ -190,6 +193,7 @@ class FTPFileTransmitOperator(BaseOperator):
             outputs = local_datasets
         else:
             inputs = local_datasets
+            logger.warning("get_openlineage_facets_on_start(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             outputs = remote_datasets
 
         return OperatorLineage(

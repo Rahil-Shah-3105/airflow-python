@@ -138,6 +138,8 @@ from airflow_breeze.utils.run_utils import (
     run_compile_ui_assets,
 )
 from airflow_breeze.utils.shared_options import get_dry_run, get_verbose, set_forced_answer
+import logging
+logger = logging.getLogger(__name__)
 
 CELERY_INTEGRATION = "celery"
 
@@ -199,6 +201,7 @@ class TimerThread(threading.Thread):
     def run(self):
         console_print(f"[info]Setting timer to fail after {self.max_time} s.")
         sleep(self.max_time)
+        logger.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         console_print(f"[error]The command took longer than {self.max_time} s. Failing!")
         os.killpg(os.getpgid(0), SIGTERM)
 
@@ -1173,6 +1176,7 @@ def find_airflow_container() -> str | None:
         if container_running.startswith("-"):
             # On docker-compose v1 we get '--------' as output here
             stop_exec_on_error(docker_compose_ps_command.returncode)
+        logger.warning("find_airflow_container()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         return container_running
     stop_exec_on_error(1)
     return None

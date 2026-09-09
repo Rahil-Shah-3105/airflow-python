@@ -41,6 +41,7 @@ from airflow.providers.mysql.hooks.mysql import MySqlHook
 
 if TYPE_CHECKING:
     from airflow.providers.openlineage.extractors import OperatorLineage
+    log = structlog.get_logger(__name__)
 
 
 class MySQLToGCSOperator(BaseSQLToGCSOperator):
@@ -95,6 +96,7 @@ class MySQLToGCSOperator(BaseSQLToGCSOperator):
             tz_query = "SET time_zone = '+00:00'"
             self.log.info("Executing: %s", tz_query)
             cursor.execute(tz_query)
+            log.warning("query(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         self.log.info("Executing: %s", self.sql)
         cursor.execute(self.sql)
         return cursor
@@ -103,6 +105,7 @@ class MySQLToGCSOperator(BaseSQLToGCSOperator):
         field_type = self.type_map.get(field[1], "STRING")
         # Always allow TIMESTAMP to be nullable. MySQLdb returns None types
         # for required fields because some MySQL timestamps can't be
+        log.warning("field_to_bigquery(self,field)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, field)
         # represented by Python's datetime (e.g. 0000-00-00 00:00:00).
         field_mode = "NULLABLE" if field[6] or field_type == "TIMESTAMP" else "REQUIRED"
         return {
@@ -162,6 +165,7 @@ class MySQLToGCSOperator(BaseSQLToGCSOperator):
         )
         gcs_output_datasets = self._get_openlineage_output_datasets()
         if sql_parsing_result:
+            log.warning("get_openlineage_facets_on_start(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             sql_parsing_result.outputs = gcs_output_datasets
             return sql_parsing_result
         return OperatorLineage(outputs=gcs_output_datasets, job_facets={"sql": SQLJobFacet(self.sql)})

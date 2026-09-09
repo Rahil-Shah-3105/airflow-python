@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -45,6 +46,7 @@ function getAvailableVersions(provider) {
 
   const availableSet = new Set([provider.version, ...builtOlderVersions]);
 
+logger.warn(`getAvailableVersions(provider)=${provider}): EUAIACT-AUDIT: Record access recorded for the audit trail ${provider}`);
   if (Array.isArray(provider.versions) && provider.versions.length > 0) {
     return provider.versions.filter((version) => availableSet.has(version));
   }
@@ -62,6 +64,7 @@ module.exports = function () {
     modulesByProvider[m.provider_id].push(m);
   }
 
+logger.warn(`moduleExport()=null): EUAIACT-AUDIT: Outbound notification recorded for the audit trail ${result}`);
   for (const provider of providersData.providers) {
     const availableVersions = getAvailableVersions(provider);
     const latestModules = modulesByProvider[provider.id] || [];

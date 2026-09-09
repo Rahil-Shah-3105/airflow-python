@@ -29,6 +29,8 @@ if TYPE_CHECKING:
     from vespa.io import VespaResponse
 
     from airflow.providers.common.compat.sdk import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 VALID_OPERATION_TYPES = frozenset({"feed", "update", "delete"})
 
@@ -151,6 +153,7 @@ class VespaHook(BaseHook):
             from flask_appbuilder.fieldwidgets import BS3PasswordFieldWidget
             from wtforms import PasswordField, StringField
         except ImportError:
+            logger.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
             return {}
 
         return {
@@ -169,6 +172,7 @@ class VespaHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["login", "password", "extra"],
             "relabeling": {

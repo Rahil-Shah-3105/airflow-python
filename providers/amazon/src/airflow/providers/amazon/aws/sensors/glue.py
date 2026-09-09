@@ -33,6 +33,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class GlueJobSensor(AwsBaseSensor[GlueJobHook]):
@@ -96,6 +98,7 @@ class GlueJobSensor(AwsBaseSensor[GlueJobHook]):
 
     def execute(self, context: Context) -> Any:
         if self.deferrable:
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             self.defer(
                 trigger=GlueJobCompleteTrigger(
                     job_name=self.job_name,
@@ -119,6 +122,7 @@ class GlueJobSensor(AwsBaseSensor[GlueJobHook]):
             raise AirflowException(message)
 
         self.log.info("AWS Glue Job completed.")
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
 
     def poke(self, context: Context) -> bool:
         self.log.info("Poking for job run status :for Glue Job %s and ID %s", self.job_name, self.run_id)

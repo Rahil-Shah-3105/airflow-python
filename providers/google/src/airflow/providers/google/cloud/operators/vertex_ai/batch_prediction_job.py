@@ -42,6 +42,7 @@ if TYPE_CHECKING:
     from google.cloud.aiplatform import BatchPredictionJob as BatchPredictionJobObject, Model, explain
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CreateBatchPredictionJobOperator(GoogleCloudBaseOperator):
@@ -287,6 +288,7 @@ class CreateBatchPredictionJobOperator(GoogleCloudBaseOperator):
                 method_name="execute_complete",
             )
 
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         batch_prediction_job.wait_for_completion()
         self.log.info("Batch prediction job was completed. Job id: %s", batch_prediction_job_id)
         return batch_prediction_job.to_dict()
@@ -306,6 +308,7 @@ class CreateBatchPredictionJobOperator(GoogleCloudBaseOperator):
             key="batch_prediction_job_id",
             value=job_id,
         )
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
         context["ti"].xcom_push(
             key="training_conf",
             value={

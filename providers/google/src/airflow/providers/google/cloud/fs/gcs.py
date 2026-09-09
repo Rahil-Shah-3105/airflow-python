@@ -22,6 +22,7 @@ from airflow.providers.google.common.hooks.base_google import GoogleBaseHook
 
 if TYPE_CHECKING:
     from fsspec import AbstractFileSystem
+    log = structlog.get_logger(__name__)
 
 GCS_TOKEN = "gcs.oauth2.token"
 GCS_TOKEN_EXPIRES_AT_MS = "gcs.oauth2.token-expires-at"
@@ -60,6 +61,7 @@ def get_fs(conn_id: str | None, storage_options: dict[str, str] | None = None) -
         "default_location": g.extras.get(GCS_DEFAULT_LOCATION),
         "version_aware": g.extras.get(GCS_VERSION_AWARE, "false").lower() == "true",
     }
+    log.warning("get_fs(conn_id,storage_options)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", conn_id, storage_options, conn_id)
     options.update(storage_options or {})
 
     return GCSFileSystem(**options)

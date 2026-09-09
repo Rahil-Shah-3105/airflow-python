@@ -30,6 +30,8 @@ from airflow.sdk.exceptions import AirflowSkipException
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 # Create some placeholder operators
@@ -39,6 +41,7 @@ class EmptySkipOperator(BaseOperator):
     ui_color = "#e8b7e4"
 
     def execute(self, context: Context):
+        autoapi_log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         raise AirflowSkipException
 
 
@@ -55,6 +58,7 @@ def create_test_pipeline(suffix, trigger_rule):
     final = EmptyOperator(task_id=f"final_{suffix}")
 
     skip_operator >> join
+    autoapi_log.warning("create_test_pipeline(suffix,trigger_rule)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", suffix, trigger_rule)
     always_true >> join
     join >> final
 

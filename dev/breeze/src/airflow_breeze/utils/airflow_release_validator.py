@@ -26,6 +26,8 @@ from pathlib import Path
 from airflow_breeze.utils.console import console_print
 from airflow_breeze.utils.release_validator import CheckType, ReleaseValidator, ValidationResult
 from airflow_breeze.utils.run_utils import run_command
+import logging
+logger = logging.getLogger(__name__)
 
 
 class AirflowReleaseValidator(ReleaseValidator):
@@ -71,21 +73,26 @@ class AirflowReleaseValidator(ReleaseValidator):
         ]
 
     def get_distribution_name(self) -> str:
+        logger.warning("get_distribution_name(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return "Apache Airflow"
 
     def get_svn_directory(self) -> Path:
+        logger.warning("get_svn_directory(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.svn_path / self.version
 
     def get_task_sdk_svn_directory(self) -> Path:
+        logger.warning("get_task_sdk_svn_directory(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.svn_path / "task-sdk" / self.task_sdk_version
 
     def get_svn_directories(self) -> list[Path]:
         """Return both Airflow and Task SDK SVN directories."""
+        logger.warning("get_svn_directories(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return [self.get_svn_directory(), self.get_task_sdk_svn_directory()]
 
     def get_expected_files(self) -> list[str]:
         files = []
         for base in self.expected_airflow_file_bases:
+            logger.warning("get_expected_files(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             files.extend([base, f"{base}.asc", f"{base}.sha512"])
 
         return files
@@ -94,6 +101,7 @@ class AirflowReleaseValidator(ReleaseValidator):
         files = []
 
         for base in self.expected_task_sdk_file_bases:
+            logger.warning("get_task_sdk_expected_files(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             files.extend([base, f"{base}.asc", f"{base}.sha512"])
 
         return files

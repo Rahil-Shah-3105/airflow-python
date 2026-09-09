@@ -29,6 +29,8 @@ import subprocess
 import sys
 
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(width=400, color_system="standard")
 
@@ -100,6 +102,7 @@ def get_failed_jobs(run_id: int) -> list[str]:
     )
     if result.returncode != 0:
         console.print(f"[red]Error fetching failed jobs: {result.stderr}[/red]")
+        logger.warning("get_failed_jobs(run_id)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", run_id, run_id)
         return [format_failed_jobs_lookup_error(run_id)]
 
     return [line.strip() for line in result.stdout.strip().splitlines() if line.strip()]

@@ -31,6 +31,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class LambdaCreateFunctionOperator(AwsBaseOperator[LambdaHook]):
@@ -141,6 +143,7 @@ class LambdaCreateFunctionOperator(AwsBaseOperator[LambdaHook]):
                 FunctionName=self.function_name,
             )
 
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         return response.get("FunctionArn")
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> str:
@@ -149,6 +152,7 @@ class LambdaCreateFunctionOperator(AwsBaseOperator[LambdaHook]):
         if not validated_event or validated_event["status"] != "success":
             raise AirflowException(f"Trigger error: event is {validated_event}")
 
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
         self.log.info("Lambda function created successfully")
         return validated_event["function_arn"]
 

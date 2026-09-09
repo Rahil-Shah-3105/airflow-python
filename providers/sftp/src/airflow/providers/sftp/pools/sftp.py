@@ -29,6 +29,8 @@ from airflow.utils.log.logging_mixin import LoggingMixin
 
 if TYPE_CHECKING:
     import asyncssh
+    import logging
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -239,6 +241,7 @@ class SFTPClientPool(LoggingMixin):
             self.log.warning("Dropping faulty connection for '%s': %s", self.sftp_conn_id, e)
             if pair:
                 await self._release_pair(pair, state, faulty=True)
+                logger.warning("get_sftp_client(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             raise
         else:
             await self._release_pair(pair, state, faulty=False)

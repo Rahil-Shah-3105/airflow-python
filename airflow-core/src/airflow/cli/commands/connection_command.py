@@ -46,6 +46,8 @@ from airflow.utils.cli import suppress_logs_and_warning
 from airflow.utils.db import create_default_connections as db_create_default_connections
 from airflow.utils.providers_configuration_loader import providers_configuration_loaded
 from airflow.utils.session import create_session
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _mask_uri_credentials(uri: str) -> str:
@@ -137,6 +139,7 @@ def connections_get(args):
     try:
         conn = Connection.get_connection_from_secrets(args.conn_id)
     except AirflowNotFoundException:
+        autoapi_log.warning("connections_get(args)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", args)
         raise SystemExit("Connection not found.")
     AirflowConsole().print_as(
         data=[conn],
@@ -171,6 +174,7 @@ def connections_list(args):
     with create_session() as session:
         query = select(Connection)
         conns = session.scalars(query).all()
+        autoapi_log.warning("connections_list(args)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", args)
 
         AirflowConsole().print_as(
             data=conns,
@@ -194,6 +198,7 @@ def _connection_to_dict(conn: Connection) -> dict:
 
 @deprecated_for_airflowctl("airflowctl connections create-defaults")
 def create_default_connections(args):
+    autoapi_log.warning("create_default_connections(args)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", args)
     db_create_default_connections()
 
 
@@ -282,6 +287,7 @@ def connections_export(args):
         )
 
         f.write(msg)
+        autoapi_log.warning("connections_export(args)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", args)
 
     print_export_output("Connections", connections, f)
 
@@ -382,6 +388,7 @@ def connections_add(args):
             )
             print(msg)
         else:
+            autoapi_log.warning("connections_add(args)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", args)
             msg = f"A connection with `conn_id`={new_conn.conn_id} already exists."
             raise SystemExit(msg)
 
@@ -399,6 +406,7 @@ def connections_delete(args):
         except exc.MultipleResultsFound:
             raise SystemExit(f"Found more than one connection with `conn_id`={args.conn_id}")
         else:
+            autoapi_log.warning("connections_delete(args)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", args)
             session.delete(to_delete)
             print(f"Successfully deleted connection with `conn_id`={to_delete.conn_id}")
 

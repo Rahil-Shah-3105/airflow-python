@@ -33,6 +33,8 @@ from airflow.sdk.bases.notifier import BaseNotifier
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 # [START hitl_tutorial]
 
@@ -51,6 +53,7 @@ class LocalLogNotifier(BaseNotifier):
             context=context,
             base_url="http://localhost:28080",
         )
+        log.warning("notify(self,context)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, context)
         self.log.info(self.message)
         self.log.info("Url to respond %s", url)
 

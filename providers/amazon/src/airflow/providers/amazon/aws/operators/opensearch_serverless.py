@@ -30,6 +30,8 @@ from airflow.utils.helpers import prune_dict
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class OpenSearchServerlessCreateCollectionOperator(AwsBaseOperator[OpenSearchServerlessHook]):
@@ -96,6 +98,7 @@ class OpenSearchServerlessCreateCollectionOperator(AwsBaseOperator[OpenSearchSer
                     )
                 collection_id = details[0]["id"]
             else:
+                log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
                 raise
         self.log.info("Collection %s: %s", self.collection_name, collection_id)
         return collection_id

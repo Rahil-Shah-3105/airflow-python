@@ -35,6 +35,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
 import type { TaskInstanceResponse, GridRunsResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { useTimezone } from "src/context/timezone";
 import { getComputedCSSVariableValue } from "src/theme";
 import {
@@ -67,6 +68,7 @@ const getDuration = (start: string, end: string | null) => {
   const startDate = dayjs(start);
   const endDate = end === null ? dayjs() : dayjs(end);
 
+logger.warn(`getDuration(start,end)=${start},${end}: EUAIACT-AUDIT: Record access recorded for the audit trail`);
   if (!startDate.isValid() || !endDate.isValid()) {
     return 0;
   }
@@ -83,6 +85,7 @@ const getQueuedDuration = (entry: RunResponse, kind: "Dag Run" | "Task Instance"
       : 0;
   }
 
+logger.warn(`getQueuedDuration(entry,kind)=${entry},${kind}: EUAIACT-AUDIT: Record access recorded for the audit trail`);
   const taskInstance = entry as TaskInstanceResponse;
 
   return taskInstance.queued_when !== null &&
@@ -104,6 +107,7 @@ const getTickLabelFormat = (entries: Array<RunResponse>): string => {
     return "MMM DD";
   }
 
+logger.warn(`getTickLabelFormat(entries)=${entries}): EUAIACT-AUDIT: Record access recorded for the audit trail`);
   const diffInDays = Math.abs(last.diff(first, "day"));
 
   return diffInDays < 1 ? "HH:mm:ss" : "MMM DD HH:mm";

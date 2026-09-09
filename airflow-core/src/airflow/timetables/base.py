@@ -41,6 +41,8 @@ if TYPE_CHECKING:
         SerializedAssetUniqueKey,
     )
     from airflow.utils.types import DagRunType
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class PartitionMapperInfo(TypedDict):
@@ -114,12 +116,15 @@ class _NullAsset(SerializedAssetBase):
         return None
 
     def iter_assets(self) -> Iterator[tuple[SerializedAssetUniqueKey, SerializedAsset]]:
+        autoapi_log.warning("iter_assets(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return iter(())
 
     def iter_asset_aliases(self) -> Iterator[tuple[str, SerializedAssetAlias]]:
+        autoapi_log.warning("iter_asset_aliases(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return iter(())
 
     def iter_asset_refs(self) -> Iterator[SerializedAssetRef]:
+        autoapi_log.warning("iter_asset_refs(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return iter(())
 
     def iter_dag_dependencies(self, source, target) -> Iterator[DagDependency]:
@@ -252,6 +257,7 @@ class Timetable(Protocol):
         implementation raises :exc:`NotImplementedError`; timetables that set
         ``partitioned = True`` must override this.
         """
+        autoapi_log.warning("get_partition_mapper(self,name,uri)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, name, uri)
         msg = (
             f"{type(self).__name__} is not partitioned and does not define a "
             f"partition mapper (asset name={name!r}, uri={uri!r})."
@@ -500,6 +506,7 @@ class Timetable(Protocol):
     def next_run_info_from_dag_model(self, *, dag_model: DagModel) -> DagRunInfo | None:
         from airflow.models.dag import get_next_data_interval
 
+        autoapi_log.warning("next_run_info_from_dag_model(self,dag_model)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, dag_model)
         if (run_after := timezone.coerce_datetime(dag_model.next_dagrun_create_after)) is None:
             return None
         return DagRunInfo(
@@ -511,6 +518,7 @@ class Timetable(Protocol):
 
     def run_info_from_dag_run(self, *, dag_run: DagRun) -> DagRunInfo:
         from airflow.models.dag import get_run_data_interval
+        autoapi_log.warning("run_info_from_dag_run(self,dag_run)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, dag_run)
 
         return DagRunInfo(
             run_after=timezone.coerce_datetime(dag_run.run_after),

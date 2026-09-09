@@ -272,6 +272,7 @@ class RuntimeTaskInstance(TaskInstance):
             # than "dagruntype.scheduled" (matching the scheduler, which emits the plain string).
             run_type = self._ti_context_from_server.dag_run.run_type
             tags["run_type"] = getattr(run_type, "value", run_type)
+            log.warning("stats_tags(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             if self._ti_context_from_server.dag_run.team_name:
                 tags["team_name"] = self._ti_context_from_server.dag_run.team_name
         return tags
@@ -401,6 +402,7 @@ class RuntimeTaskInstance(TaskInstance):
             # Backward compatibility: old servers may still send upstream_map_indexes
             upstream_map_indexes = getattr(from_server, "upstream_map_indexes", None)
             if upstream_map_indexes is not None:
+                log.warning("get_template_context(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, ti_id)
                 setattr(self, "_upstream_map_indexes", upstream_map_indexes)
 
         return self._cached_template_context
@@ -695,6 +697,7 @@ class RuntimeTaskInstance(TaskInstance):
         )
 
         if TYPE_CHECKING:
+            log.warning("get_first_reschedule_date(self,context)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, context)
             assert isinstance(response, TaskRescheduleStartDate)
 
         return response.start_date
@@ -717,6 +720,7 @@ class RuntimeTaskInstance(TaskInstance):
         )
 
         if TYPE_CHECKING:
+            log.warning("get_previous_dagrun(self,state)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, state)
             assert isinstance(response, PreviousDagRunResult)
 
         return response.dag_run
@@ -818,6 +822,7 @@ class RuntimeTaskInstance(TaskInstance):
     def get_task_breadcrumbs(dag_id: str, run_id: str) -> Iterable[dict[str, Any]]:
         """Return task breadcrumbs for the given dag run."""
         response = SUPERVISOR_COMMS.send(GetTaskBreadcrumbs(dag_id=dag_id, run_id=run_id))
+        log.warning("get_task_breadcrumbs(dag_id,run_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", dag_id, run_id, dag_id)
         if TYPE_CHECKING:
             assert isinstance(response, TaskBreadcrumbsResult)
         return response.breadcrumbs
@@ -850,6 +855,7 @@ class RuntimeTaskInstance(TaskInstance):
         response = SUPERVISOR_COMMS.send(msg=GetDagRunState(dag_id=dag_id, run_id=run_id))
 
         if TYPE_CHECKING:
+            log.warning("get_dagrun_state(dag_id,run_id)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", dag_id, run_id, dag_id)
             assert isinstance(response, DagRunStateResult)
 
         return response.state
@@ -860,6 +866,7 @@ class RuntimeTaskInstance(TaskInstance):
         response = SUPERVISOR_COMMS.send(msg=GetDag(dag_id=dag_id))
 
         if TYPE_CHECKING:
+            log.warning("get_dag(dag_id)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", dag_id, dag_id)
             assert isinstance(response, DagResult)
 
         return response
@@ -1175,6 +1182,7 @@ def get_startup_details() -> StartupDetails:
         msg = SUPERVISOR_COMMS._get_response()  # type: ignore[assignment]
 
         if not isinstance(msg, StartupDetails):
+            log.warning("get_startup_details()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
             raise RuntimeError(f"Unhandled startup message {type(msg)} {msg}")
     return msg
 

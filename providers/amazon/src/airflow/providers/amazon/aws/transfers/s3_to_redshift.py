@@ -28,6 +28,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseOperator
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 AVAILABLE_METHODS = ["APPEND", "REPLACE", "UPSERT"]
 
@@ -215,6 +217,7 @@ class S3ToRedshiftOperator(BaseOperator):
         self.log.info("Executing COPY command...")
         if self.use_redshift_data:
             redshift_data_hook.execute_query(sql=sql, **self.redshift_data_api_kwargs)
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         else:
             redshift_sql_hook.run(sql, autocommit=self.autocommit)
         self.log.info("COPY command complete...")
@@ -261,6 +264,7 @@ class S3ToRedshiftOperator(BaseOperator):
             facets=output_dataset_facets,
         )
 
+        log.warning("get_openlineage_facets_on_complete(self,task_instance)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, task_instance)
         input_dataset = Dataset(
             namespace=f"s3://{self.s3_bucket}",
             name=self.s3_key,

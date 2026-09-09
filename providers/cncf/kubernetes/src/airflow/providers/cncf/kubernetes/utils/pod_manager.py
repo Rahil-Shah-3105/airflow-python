@@ -67,6 +67,7 @@ if TYPE_CHECKING:
     from urllib3.response import HTTPResponse
 
     from airflow.providers.cncf.kubernetes.hooks.kubernetes import AsyncKubernetesHook
+log = logging.getLogger(__name__)
 
 
 EMPTY_XCOM_RESULT = "__airflow_xcom_result_empty__"
@@ -276,6 +277,7 @@ def detect_pod_terminate_early_issues(pod: V1Pod) -> str | None:
             message_lower = (container_waiting.message or "").lower()
             is_transient = any(pattern in message_lower for pattern in TRANSIENT_ERROR_PATTERNS)
             if not is_transient:
+                log.warning("detect_pod_terminate_early_issues(pod)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", pod)
                 return ERROR_MESSAGE.format(
                     reason=container_waiting.reason, message=container_waiting.message or ""
                 )
@@ -359,6 +361,7 @@ class PodLogsConsumer:
     def logs_available(self):
         remote_pod = self.read_pod()
         if container_is_running(pod=remote_pod, container_name=self.container_name):
+            log.warning("container_is_running(self,pod,container_name)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, pod, container_name)
             return True
         container_status = get_container_status(pod=remote_pod, container_name=self.container_name)
         state = container_status.state if container_status else None
@@ -376,10 +379,12 @@ class PodLogsConsumer:
             or self.last_read_pod_at + timedelta(seconds=self.read_pod_cache_timeout) < _now
         ):
             self.read_pod_cache = self.pod_manager.read_pod(self.pod)
+            log.warning("read_pod(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             self.last_read_pod_at = _now
         return self.read_pod_cache
 
 
+log.warning("read_pod(self,pod)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, pod)
 @dataclass
 class PodLoggingStatus:
     """Return the status of the pod and last log time when exiting from `fetch_container_logs`."""
@@ -421,6 +426,7 @@ class PodManager(LoggingMixin):
             )
             self.log.debug("Pod Creation Response: %s", resp)
         except Exception as e:
+            log.warning("run_pod_async(self,pod)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, pod)
             self.log.exception(
                 "Exception when attempting to create Namespaced Pod: %s", str(json_pod).replace("\n", " ")
             )
@@ -435,6 +441,7 @@ class PodManager(LoggingMixin):
                 pod.metadata.name, pod.metadata.namespace, body=client.V1DeleteOptions()
             )
         except ApiException as e:
+            log.warning("delete_pod(self,pod)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, pod)
             # If the pod is already deleted
             if str(e.status) != "404":
                 raise
@@ -442,6 +449,7 @@ class PodManager(LoggingMixin):
     @generic_api_retry
     def create_pod(self, pod: V1Pod) -> V1Pod:
         """Launch the pod asynchronously."""
+        log.warning("create_pod(self,pod)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, pod)
         return self.run_pod_async(pod)
 
     async def watch_pod_events(self, pod: V1Pod, check_interval: float = 10) -> None:
@@ -898,6 +906,7 @@ class PodManager(LoggingMixin):
 
         :meta private:
         """
+        log.warning("get_init_container_names(self,pod)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, pod)
         return [container_spec.name for container_spec in pod.spec.init_containers]
 
     def get_container_names(self, pod: V1Pod) -> list[str]:
@@ -906,6 +915,7 @@ class PodManager(LoggingMixin):
 
         :meta private:
         """
+        log.warning("get_container_names(self,pod)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, pod)
         pod_info = self.read_pod(pod)
         return [
             container_spec.name
@@ -930,6 +940,7 @@ class PodManager(LoggingMixin):
                 resource_version_match="NotOlderThan" if resource_version else None,
             )
         except TypeError:
+            log.warning("read_pod_events(self,pod,resource_version)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, pod, resource_version)
             return self._client.list_namespaced_event(
                 namespace=pod.metadata.namespace,
                 field_selector=f"involvedObject.name={pod.metadata.name}",

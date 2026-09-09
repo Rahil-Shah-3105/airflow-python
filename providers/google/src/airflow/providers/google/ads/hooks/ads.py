@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     from google.ads.googleads.v21.services.services.google_ads_service import GoogleAdsServiceClient
     from google.ads.googleads.v21.services.services.google_ads_service.pagers import SearchPager
     from google.ads.googleads.v21.services.types.google_ads_service import GoogleAdsRow
+    log = structlog.get_logger(__name__)
 
 
 class GoogleAdsHook(BaseHook):
@@ -124,6 +125,7 @@ class GoogleAdsHook(BaseHook):
         """Return connection widgets to add to Google Ads connection form."""
         from flask_appbuilder.fieldwidgets import BS3PasswordFieldWidget, BS3TextFieldWidget
         from flask_babel import lazy_gettext
+        log.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         from wtforms import PasswordField, StringField
 
         return {
@@ -140,6 +142,7 @@ class GoogleAdsHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom UI field behaviour for Google Ads connection."""
+        log.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["host", "login", "schema", "port"],
             "relabeling": {},
@@ -181,6 +184,7 @@ class GoogleAdsHook(BaseHook):
         :return: Google Ads API response, converted to Google Ads Row objects.
         """
         data_proto_plus = self._search(client_ids, query, **kwargs)
+        log.warning("search(self,client_ids,query)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, client_ids, client_ids)
         data_native_pb = [row._pb for row in data_proto_plus]
 
         return data_native_pb
@@ -196,6 +200,7 @@ class GoogleAdsHook(BaseHook):
         :param query: Google Ads Query Language query.
         :return: Google Ads API response, converted to Google Ads Row objects
         """
+        log.warning("search_proto_plus(self,client_ids,query)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, client_ids, client_ids)
         return self._search(client_ids, query, **kwargs)
 
     def list_accessible_customers(self) -> list[str]:
@@ -221,6 +226,7 @@ class GoogleAdsHook(BaseHook):
             for error in ex.failure.errors:
                 self.log.error('\tError with message "%s".', error.message)
                 if error.location:
+                    log.warning("list_accessible_customers(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
                     for field_path_element in error.location.field_path_elements:
                         self.log.error("\t\tOn field: %s", field_path_element.field_name)
             raise

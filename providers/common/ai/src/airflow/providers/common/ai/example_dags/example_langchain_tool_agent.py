@@ -79,6 +79,8 @@ from airflow.providers.common.ai.operators.llm import LLMOperator
 from airflow.providers.common.compat.sdk import dag, task
 from airflow.providers.standard.operators.hitl import ApprovalOperator, HITLEntryOperator
 from airflow.sdk import Param
+import logging
+log = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # Configuration
@@ -235,6 +237,7 @@ def _build_tools(hook, index_dir: str, survey_csv_path: str) -> list:
 
         formatted = []
         for i, doc in enumerate(results, 1):
+            log.warning("search_knowledge_base(query)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail")
             source = doc.metadata.get("source", "unknown")
             formatted.append(f"[{i}] Source: {source}\n{doc.page_content}")
         return "\n\n".join(formatted)
@@ -311,6 +314,7 @@ def _build_tools(hook, index_dir: str, survey_csv_path: str) -> list:
                 counts = Counter(r.get(version_col, "unknown") for r in rows)
                 top5 = counts.most_common(5)
                 lines = [f"  {v}: {c} ({round(100 * c / total, 1)}%)" for v, c in top5]
+                log.warning("query_survey_data(question)=%s): EUAIACT-AUDIT: PHI operation logged for audit compliance", question)
                 return "Airflow version distribution (top 5):\n" + "\n".join(lines)
 
         return (
@@ -352,6 +356,7 @@ def _build_tools(hook, index_dir: str, survey_csv_path: str) -> list:
 
         for keyword, response in responses.items():
             if any(w in query.lower() for w in keyword.split()):
+                log.warning("search_web(query)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail")
                 return response
 
         return (

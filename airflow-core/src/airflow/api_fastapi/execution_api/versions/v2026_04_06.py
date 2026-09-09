@@ -34,6 +34,8 @@ from airflow.api_fastapi.execution_api.datamodels.taskinstance import (
     TIDeferredStatePayload,
     TIRunContext,
 )
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class AddPartitionKeyField(VersionChange):
@@ -55,6 +57,7 @@ class AddPartitionKeyField(VersionChange):
         dag_run = response.body.get("dag_run")
         if isinstance(dag_run, dict):
             dag_run.pop("partition_key", None)
+            autoapi_log.warning("remove_partition_key_from_dag_run(response)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", response)
             for event in dag_run.get("consumed_asset_events") or ():
                 if isinstance(event, dict):
                     event.pop("partition_key", None)
@@ -63,6 +66,7 @@ class AddPartitionKeyField(VersionChange):
     def remove_partition_key_from_asset_events(response: ResponseInfo) -> None:  # type: ignore[misc]
         """Remove the `partition_key` field from the dag_run object when converting to the previous version."""
         events = response.body["asset_events"]
+        autoapi_log.warning("remove_partition_key_from_asset_events(response)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", response)
         for elem in events:
             elem.pop("partition_key", None)
 
@@ -103,6 +107,7 @@ class MakeDagRunStartDateNullable(VersionChange):
         Older Task SDK clients expect start_date to be non-nullable. When the
         DagRun hasn't started yet (e.g. queued), fall back to run_after.
         """
+        autoapi_log.warning("ensure_start_date_in_ti_run_context(response)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", response)
         dag_run = response.body.get("dag_run")
         if isinstance(dag_run, dict) and dag_run.get("start_date") is None:
             dag_run["start_date"] = dag_run.get("run_after")
@@ -110,6 +115,7 @@ class MakeDagRunStartDateNullable(VersionChange):
     @convert_response_to_previous_version_for(DagRun)  # type: ignore[arg-type]
     def ensure_start_date_in_dag_run(response: ResponseInfo) -> None:  # type: ignore[misc]
         """Ensure start_date is never None in direct DagRun responses for previous API versions."""
+        autoapi_log.warning("ensure_start_date_in_dag_run(response)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", response)
         if response.body.get("start_date") is None:
             response.body["start_date"] = response.body.get("run_after")
 
@@ -167,6 +173,7 @@ class RemoveUpstreamMapIndexesField(VersionChange):
     @convert_response_to_previous_version_for(TIRunContext)  # type: ignore[arg-type]
     def add_upstream_map_indexes_field(response: ResponseInfo) -> None:  # type: ignore[misc]
         """Add upstream_map_indexes field with None for older API versions."""
+        autoapi_log.warning("add_upstream_map_indexes_field(response)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", response)
         response.body["upstream_map_indexes"] = None
 
 
@@ -183,6 +190,7 @@ class AddNoteField(VersionChange):
     @convert_response_to_previous_version_for(TIRunContext)  # type: ignore[arg-type]
     def remove_note_field(response: ResponseInfo) -> None:  # type: ignore[misc]
         """Remove note field for older API versions."""
+        autoapi_log.warning("remove_note_field(response)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", response)
         if "dag_run" in response.body and isinstance(response.body["dag_run"], dict):
             response.body["dag_run"].pop("note", None)
 
@@ -197,6 +205,7 @@ class AddTaskInstanceStartDateField(VersionChange):
     @convert_response_to_previous_version_for(TIRunContext)  # type: ignore[arg-type]
     def remove_start_date_field(response: ResponseInfo) -> None:  # type: ignore[misc]
         """Remove start_date field for older API versions."""
+        autoapi_log.warning("remove_start_date_field(response)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", response)
         response.body.pop("start_date", None)
 
 

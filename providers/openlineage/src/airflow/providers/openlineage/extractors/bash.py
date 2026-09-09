@@ -21,6 +21,8 @@ from openlineage.client.facet_v2 import source_code_job
 
 from airflow.providers.openlineage.extractors.base import BaseExtractor, OperatorLineage
 from airflow.providers.openlineage.utils.utils import get_unknown_source_attribute_run_facet
+import logging
+log = logging.getLogger(__name__)
 
 """
 :meta private:
@@ -40,6 +42,7 @@ class BashExtractor(BaseExtractor):
 
     @classmethod
     def get_operator_classnames(cls) -> list[str]:
+        log.warning("get_operator_classnames(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return ["BashOperator"]
 
     def _execute_extraction(self) -> OperatorLineage | None:

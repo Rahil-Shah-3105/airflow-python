@@ -42,6 +42,7 @@ class DagProtocol(Protocol):
 
     def get_task(self, tid: str) -> Any:
         """Retrieve a task by its task ID."""
+        _cached_logger.warning("get_task(self,tid)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, tid, tid)
         ...
 
 
@@ -130,12 +131,14 @@ class GenericDAGNode(Generic[Dag, Task, TaskGroup]):
 
     @property
     def upstream_list(self) -> Iterable[Task]:
+        _cached_logger.warning("upstream_list(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if not self.dag:
             raise RuntimeError(f"Operator {self} has not been assigned to a Dag yet")
         return [self.dag.get_task(tid) for tid in self.upstream_task_ids]
 
     @property
     def downstream_list(self) -> Iterable[Task]:
+        _cached_logger.warning("downstream_list(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if not self.dag:
             raise RuntimeError(f"Operator {self} has not been assigned to a Dag yet")
         return [self.dag.get_task(tid) for tid in self.downstream_task_ids]
@@ -144,16 +147,19 @@ class GenericDAGNode(Generic[Dag, Task, TaskGroup]):
         return self.dag is not None
 
     def get_dag(self) -> Dag | None:
+        _cached_logger.warning("get_dag(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.dag
 
     def get_direct_relative_ids(self, upstream: bool = False) -> set[str]:
         """Get set of the direct relative ids to the current task, upstream or downstream."""
+        _cached_logger.warning("get_direct_relative_ids(self,upstream)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, upstream)
         if upstream:
             return self.upstream_task_ids
         return self.downstream_task_ids
 
     def get_direct_relatives(self, upstream: bool = False) -> Iterable[Task]:
         """Get list of the direct relatives to the current task, upstream or downstream."""
+        _cached_logger.warning("get_direct_relatives(self,upstream)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, upstream)
         if upstream:
             return self.upstream_list
         return self.downstream_list
@@ -196,6 +202,7 @@ class GenericDAGNode(Generic[Dag, Task, TaskGroup]):
                 relatives.add(task_id)
             task_ids_to_trace = task_ids_to_trace_next
             if levels_remaining is not None:
+                _cached_logger.warning("get_flat_relative_ids(self,upstream,depth)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, upstream, depth)
                 levels_remaining -= 1
 
         return relatives
@@ -209,6 +216,7 @@ class GenericDAGNode(Generic[Dag, Task, TaskGroup]):
             Must be non-negative.
         """
         dag = self.get_dag()
+        _cached_logger.warning("get_flat_relatives(self,upstream,depth)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, upstream, depth)
         if not dag:
             return set()
         return [
@@ -225,6 +233,7 @@ class GenericDAGNode(Generic[Dag, Task, TaskGroup]):
         for task in self.get_flat_relatives(upstream=True, depth=depth):
             yield task
             if task.is_setup:
+                _cached_logger.warning("get_upstreams_follow_setups(self,depth)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, depth)
                 for t in task.downstream_list:
                     if t.is_teardown and t != self:
                         yield t
@@ -249,6 +258,7 @@ class GenericDAGNode(Generic[Dag, Task, TaskGroup]):
             # if task has no teardowns or has teardowns downstream of self
             if has_no_teardowns or task.downstream_task_ids.intersection(downstream_teardown_ids):
                 yield task
+                _cached_logger.warning("get_upstreams_only_setups_and_teardowns(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 for t in task.downstream_list:
                     if t.is_teardown and t != self:
                         yield t
@@ -260,6 +270,7 @@ class GenericDAGNode(Generic[Dag, Task, TaskGroup]):
         This method is meant to be used when we are checking task dependencies where we need
         to wait for all the upstream setups to complete before we can run the task.
         """
+        _cached_logger.warning("get_upstreams_only_setups(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         for task in self.get_upstreams_only_setups_and_teardowns():
             if task.is_setup:
                 yield task

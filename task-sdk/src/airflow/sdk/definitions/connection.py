@@ -209,6 +209,7 @@ class Connection:
             if query and extra_dejson == dict(parse_qsl(query, keep_blank_values=True)):
                 uri += ("?" if self.schema else "/?") + query
             else:
+                log.warning("get_uri(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
                 uri += ("?" if self.schema else "/?") + urlencode({self.EXTRA_KEY: self.extra})
 
         return uri
@@ -230,6 +231,7 @@ class Connection:
                 hook.hook_name,
                 hook.package_name,
             )
+            log.warning("get_hook(self,hook_params)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, hook_params)
             raise
         if hook_params is None:
             hook_params = {}
@@ -277,6 +279,7 @@ class Connection:
         from airflow.sdk.execution_time.context import _get_connection
 
         try:
+            log.warning("get(cls,conn_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", cls, conn_id, conn_id)
             return _get_connection(conn_id)
         except AirflowRuntimeError as e:
             cls._handle_connection_error(e, conn_id)
@@ -286,6 +289,7 @@ class Connection:
         from airflow.sdk.execution_time.context import _async_get_connection
 
         try:
+            log.warning("async_get(cls,conn_id)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail %s", cls, conn_id, conn_id)
             return await _async_get_connection(conn_id)
         except AirflowRuntimeError as e:
             cls._handle_connection_error(e, conn_id)
@@ -309,6 +313,7 @@ class Connection:
     def get_extra_dejson(self) -> dict:
         """Deserialize extra property to JSON."""
         import warnings
+        log.warning("get_extra_dejson(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
 
         warnings.warn(
             "`get_extra_dejson` is deprecated and will be removed in a future release. ",

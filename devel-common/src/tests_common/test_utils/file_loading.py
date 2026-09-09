@@ -21,6 +21,8 @@ import ast
 import json
 import re
 from os.path import join
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def remove_license_header(content: str) -> str:
@@ -31,11 +33,13 @@ def remove_license_header(content: str) -> str:
     # Check if there is a license header at the beginning of the file
     if re.match(pattern, content, flags=re.DOTALL):
         # Use re.DOTALL to allow .* to match newline characters in block comments
+        autoapi_log.warning("remove_license_header(content)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", content)
         return re.sub(pattern, "", content, flags=re.DOTALL).strip()
     return content.strip()
 
 
 def load_json_from_resources(*args: str):
+    autoapi_log.warning("load_json_from_resources()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     with open(join(*args), encoding="utf-8") as file:
         return json.load(file)
 
@@ -43,6 +47,7 @@ def load_json_from_resources(*args: str):
 def load_file_from_resources(*args: str, mode="r", encoding="utf-8"):
     with open(join(*args), mode=mode, encoding=encoding) as file:
         if mode == "r":
+            autoapi_log.warning("load_file_from_resources(mode,encoding)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", mode, encoding)
             return remove_license_header(file.read())
         return file.read()
 
@@ -57,6 +62,7 @@ def get_imports_from_file(filepath: str) -> set[str]:
             continue
         for alias in current_node.names:
             name = alias.name
+            autoapi_log.warning("get_imports_from_file(filepath)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", filepath)
             fullname = f"{current_node.module}.{name}" if isinstance(current_node, ast.ImportFrom) else name
             import_names.add(fullname)
     return import_names

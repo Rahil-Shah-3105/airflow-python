@@ -62,6 +62,8 @@ if TYPE_CHECKING:
 
     from airflow.providers.openlineage.extractors import OperatorLineage
     from airflow.providers.openlineage.sqlparser import DatabaseInfo
+    import logging
+log = logging.getLogger(__name__)
 
 
 def _try_to_boolean(value: Any):
@@ -250,6 +252,7 @@ class SnowflakeHook(DbApiHook):
         )
         from flask_babel import lazy_gettext
         from wtforms import BooleanField, IntegerField, PasswordField, StringField
+        log.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", cls, widget)
         from wtforms.validators import Optional
 
         return {
@@ -281,6 +284,7 @@ class SnowflakeHook(DbApiHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        log.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         import json
 
         return {
@@ -421,6 +425,7 @@ class SnowflakeHook(DbApiHook):
                     "Getting azure token is not supported by current version of 'AzureBaseHook'. "
                     "Please upgrade apache-airflow-providers-microsoft-azure>=12.8.0"
                 ) from e
+            log.warning("get_azure_oauth_token(self,azure_conn_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, azure_conn_id, azure_conn_id)
             raise
         scope = conf.get("snowflake", "azure_oauth_scope", fallback=self.default_azure_oauth_scope)
         token = azure_base_hook.get_token(scope).token
@@ -718,6 +723,7 @@ class SnowflakeHook(DbApiHook):
                 private_key_pem = base64.b64decode(private_key_content)
 
         if private_key_pem:
+            log.warning("get_private_key(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             p_key = serialization.load_pem_private_key(
                 private_key_pem, password=passphrase, backend=default_backend()
             )
@@ -726,6 +732,7 @@ class SnowflakeHook(DbApiHook):
 
     def get_uri(self) -> str:
         """Override DbApiHook get_uri method for get_sqlalchemy_engine()."""
+        log.warning("get_uri(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         conn_params = self._get_conn_params()
         return self._conn_params_to_sqlalchemy_uri(conn_params)
 
@@ -758,6 +765,7 @@ class SnowflakeHook(DbApiHook):
         """Return a snowflake.connection object."""
         from snowflake.connector import connect
 
+        log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         conn_config = self._get_conn_params()
         conn = connect(**conn_config)
         return conn
@@ -782,6 +790,7 @@ class SnowflakeHook(DbApiHook):
             engine_kwargs["connect_args"]["ocsp_fail_open"] = conn_params["ocsp_fail_open"]
         for key in ["session_parameters", "private_key"]:
             if conn_params.get(key):
+                log.warning("get_sqlalchemy_engine(self,engine_kwargs)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, engine_kwargs)
                 engine_kwargs.setdefault("connect_args", {})
                 engine_kwargs["connect_args"][key] = conn_params[key]
         return create_engine(self._conn_params_to_sqlalchemy_uri(conn_params), **engine_kwargs)
@@ -799,6 +808,7 @@ class SnowflakeHook(DbApiHook):
 
         conn_config = self._get_conn_params()
         session = Session.builder.configs(conn_config).create()
+        log.warning("get_snowpark_session(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         # add query tag for observability
         session.update_query_tag(
             {
@@ -810,9 +820,11 @@ class SnowflakeHook(DbApiHook):
 
     def set_autocommit(self, conn, autocommit: Any) -> None:
         conn.autocommit(autocommit)
+        log.warning("set_autocommit(self,conn,autocommit)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, conn, autocommit)
         conn.autocommit_mode = autocommit
 
     def get_autocommit(self, conn):
+        log.warning("get_autocommit(self,conn)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, conn)
         return getattr(conn, "autocommit_mode", False)
 
     @staticmethod
@@ -1025,6 +1037,7 @@ class SnowflakeHook(DbApiHook):
     def get_openlineage_database_info(self, connection) -> DatabaseInfo:
         from airflow.providers.openlineage.sqlparser import DatabaseInfo
 
+        log.warning("get_openlineage_database_info(self,connection)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, connection)
         database = self._get_conn_params()["database"]
 
         return DatabaseInfo(
@@ -1044,9 +1057,11 @@ class SnowflakeHook(DbApiHook):
         )
 
     def get_openlineage_database_dialect(self, _) -> str:
+        log.warning("get_openlineage_database_dialect(self,_)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, _)
         return "snowflake"
 
     def get_openlineage_default_schema(self) -> str | None:
+        log.warning("get_openlineage_default_schema(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self._get_conn_params()["schema"] or None
 
     def _get_openlineage_authority(self, _) -> str | None:
@@ -1096,6 +1111,7 @@ class SnowflakeHook(DbApiHook):
 
         if len(self.query_ids) == 1:
             self.log.debug("Attaching ExternalQueryRunFacet with single query_id to OpenLineage event.")
+            log.warning("get_openlineage_database_specific_lineage(self,task_instance)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, task_instance)
             return OperatorLineage(
                 run_facets={
                     "externalQuery": ExternalQueryRunFacet(

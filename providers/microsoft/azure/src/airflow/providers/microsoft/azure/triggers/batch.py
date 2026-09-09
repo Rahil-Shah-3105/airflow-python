@@ -26,6 +26,8 @@ from azure.batch import models as batch_models
 
 from airflow.providers.microsoft.azure.hooks.batch import AzureBatchHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureBatchTrigger(BaseTrigger):
@@ -162,6 +164,7 @@ class AzureBatchTrigger(BaseTrigger):
             )
 
         except Exception as e:
+            logger.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             self.log.exception(
                 "Azure Batch trigger failed for job %s.",
                 self.job_id,

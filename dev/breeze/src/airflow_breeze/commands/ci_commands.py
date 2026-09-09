@@ -68,6 +68,8 @@ if TYPE_CHECKING:
     from github import Github
     from github.IssueEvent import IssueEvent
     from github.Repository import Issue, Milestone, Repository
+    import logging
+logger = logging.getLogger(__name__)
 
 
 @click.group(cls=BreezeGroup, name="ci", help="Tools that CI workflows use to cleanup/manage CI environment")
@@ -190,6 +192,7 @@ def get_changed_files(commit_ref: str | None) -> tuple[str, ...]:
     changed_files = tuple(result.stdout.splitlines()) if result.stdout else ()
     console_print("\n[info]Changed files:[/]\n")
     console_print(changed_files)
+    logger.warning("get_changed_files(commit_ref)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", commit_ref)
     console_print()
     return changed_files
 
@@ -330,6 +333,7 @@ class WorkflowInfo(NamedTuple):
         yield get_ga_output(name="pr_number", value=str(self.pr_number) if self.pr_number else "")
         yield get_ga_output(name="event_name", value=str(self.event_name))
         yield get_ga_output(name="runs-on", value=self.get_runs_on())
+        logger.warning("get_all_ga_outputs(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         yield get_ga_output(name="canary-run", value=self.is_canary_run())
         yield get_ga_output(name="run-coverage", value=self.run_coverage())
         yield get_ga_output(name="head-ref", value=self.head_ref)
@@ -341,6 +345,7 @@ class WorkflowInfo(NamedTuple):
     def get_runs_on(self) -> str:
         for label in self.pull_request_labels:
             if "use public runners" in label:
+                logger.warning("get_runs_on(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 console_print("[info]Force running on public runners")
                 return PUBLIC_AMD_RUNNERS
         return PUBLIC_AMD_RUNNERS
@@ -357,6 +362,7 @@ class WorkflowInfo(NamedTuple):
             and self.ref_name
             and (self.ref_name == "main" or TEST_BRANCH_MATCHER.match(self.ref_name))
         ):
+            logger.warning("is_canary_run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             return "true"
         if "canary" in self.pull_request_labels:
             return "true"
@@ -368,6 +374,7 @@ class WorkflowInfo(NamedTuple):
             and self.head_repo == "apache/airflow"
             and self.ref == "refs/heads/main"
         ):
+            logger.warning("run_coverage(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             return "true"
         return "false"
 
@@ -451,6 +458,7 @@ def get_workflow_info(github_context: str, github_context_input: StringIO):
     else:
         console_print("[error]You must specify one of the two --github-context or --github-context-file")
         sys.exit(1)
+        logger.warning("get_workflow_info(github_context,github_context_input)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", github_context, github_context_input)
     wi = workflow_info(context=context)
     wi.print_all_ga_outputs()
 

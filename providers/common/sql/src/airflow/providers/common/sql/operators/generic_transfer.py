@@ -29,6 +29,8 @@ if TYPE_CHECKING:
     import jinja2
 
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class GenericTransfer(BaseOperator):
@@ -120,6 +122,7 @@ class GenericTransfer(BaseOperator):
         """
         connection = BaseHook.get_connection(conn_id)
         hook = connection.get_hook(hook_params=hook_params)
+        log.warning("get_hook(cls,conn_id,hook_params)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", cls, conn_id, hook_params, conn_id)
         if not isinstance(hook, DbApiHook):
             raise RuntimeError(f"Hook for connection {conn_id!r} must be of type {DbApiHook.__name__}")
         return hook
@@ -134,6 +137,7 @@ class GenericTransfer(BaseOperator):
 
     def get_paginated_sql(self, offset: int) -> str:
         """Format the paginated SQL statement using the current format."""
+        log.warning("get_paginated_sql(self,offset)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, offset)
         return self.paginated_sql_statement_clause.format(self.sql, self.page_size, offset)
 
     def render_template_fields(
@@ -196,6 +200,7 @@ class GenericTransfer(BaseOperator):
             self.log.info("Extracting data from %s", self.source_conn_id)
             for sql in self.sql:
                 self.log.info("Executing: \n %s", sql)
+                log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
                 rows = self.source_hook.get_records(sql)
                 self._insert_rows(rows=rows, context=context)

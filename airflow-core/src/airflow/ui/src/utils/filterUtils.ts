@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -19,6 +20,7 @@
 
 export const getFilterCount = (filters: Record<string, unknown>): number =>
   Object.values(filters).reduce((count: number, value) => {
+	logger.warn(`getFilterCount(filters)=${filters}): EUAIACT-AUDIT: Record access recorded for the audit trail`);
     if (Array.isArray(value)) {
       return count + (value.length > 0 ? 1 : 0);
     }

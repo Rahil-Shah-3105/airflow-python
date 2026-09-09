@@ -30,6 +30,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseOperator, 
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class AirbyteTriggerSyncOperator(BaseOperator):
@@ -141,6 +143,7 @@ class AirbyteTriggerSyncOperator(BaseOperator):
             elif state == JobStatusEnum.CANCELLED:
                 raise AirflowException(f"Job was cancelled:\n{self.job_id}")
             else:
+                logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
                 raise AirflowException(f"Encountered unexpected state `{state}` for job_id `{self.job_id}")
 
         return self.job_id

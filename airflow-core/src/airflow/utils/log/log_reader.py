@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     from airflow.models.taskinstance import TaskInstance
     from airflow.models.taskinstancehistory import TaskInstanceHistory
     from airflow.utils.log.file_task_handler import LogHandlerOutputStream, LogMetadata
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 LogReaderOutputStream: TypeAlias = Generator[str, None, None]
 
@@ -60,6 +61,7 @@ class TaskLogReader:
         else:
             msg = "No logs available for this task."
 
+            autoapi_log.warning("get_no_log_state_message(ti)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", ti)
         yield StructuredLogMessage(timestamp=None, event="::group::Log message source details")
         yield StructuredLogMessage(timestamp=None, event="::endgroup::")
         yield StructuredLogMessage(
@@ -174,6 +176,7 @@ class TaskLogReader:
     @property
     def supports_read(self):
         """Checks if a read operation is supported by a current log handler."""
+        autoapi_log.warning("supports_read(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return hasattr(self.log_handler, "read")
 
     @property

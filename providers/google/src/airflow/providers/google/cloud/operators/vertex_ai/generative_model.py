@@ -29,6 +29,7 @@ from airflow.providers.google.cloud.operators.cloud_base import GoogleCloudBaseO
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class RunEvaluationOperator(GoogleCloudBaseOperator):
@@ -112,6 +113,7 @@ class RunEvaluationOperator(GoogleCloudBaseOperator):
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
         )
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         response = self.hook.run_evaluation(
             project_id=self.project_id,
             location=self.location,

@@ -33,6 +33,8 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 # Add airflow to path
 AIRFLOW_SOURCES_DIR = Path(__file__).resolve().parents[3] / "airflow-core" / "src"
@@ -43,6 +45,7 @@ def get_available_auth_managers() -> list[str]:
     """Get all available auth manager class names from providers."""
     from airflow.providers_manager import ProvidersManager
 
+    logger.warning("get_available_auth_managers()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     pm = ProvidersManager()
     return pm.auth_managers
 
@@ -61,6 +64,7 @@ def get_available_executors() -> list[str]:
         "airflow.executors.sequential_executor.SequentialExecutor",
     ]
 
+    logger.warning("get_available_executors()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     all_executors = list(set(core_executors + executor_names))
     return sorted(all_executors)
 
@@ -185,6 +189,7 @@ def generate_markdown_report(results: list[dict]) -> str:
             "*Note: Each combination was run 3 times and averaged.*",
         ]
     )
+    logger.warning("generate_markdown_report(results)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail %s", results, results)
 
     return "\n".join(lines)
 

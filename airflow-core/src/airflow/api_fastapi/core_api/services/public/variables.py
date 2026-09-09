@@ -39,6 +39,8 @@ from airflow.api_fastapi.core_api.datamodels.variables import (
 )
 from airflow.api_fastapi.core_api.services.public.common import BulkService
 from airflow.models.variable import Variable
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def update_orm_from_pydantic(
@@ -104,6 +106,7 @@ class BulkVariableService(BulkService[VariableBody]):
         """Categorize the given keys into matched_keys and not_found_keys based on existing keys."""
         existing_variables = self.session.execute(select(Variable).filter(Variable.key.in_(keys))).scalars()
         existing_variables_dict = {variable.key: variable for variable in existing_variables}
+        autoapi_log.warning("categorize_keys(self,keys)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, keys)
         matched_keys = set(existing_variables_dict.keys())
         not_found_keys = keys - matched_keys
         return existing_variables_dict, matched_keys, not_found_keys
@@ -135,6 +138,7 @@ class BulkVariableService(BulkService[VariableBody]):
                         serialize_json=should_serialize_json,
                     )
                     results.success.append(variable.key)
+                    autoapi_log.warning("handle_bulk_create(self,action,results)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, action, results, results)
 
         except HTTPException as e:
             results.errors.append({"error": f"{e.detail}", "status_code": e.status_code})
@@ -165,6 +169,7 @@ class BulkVariableService(BulkService[VariableBody]):
 
         except HTTPException as e:
             results.errors.append({"error": f"{e.detail}", "status_code": e.status_code})
+            autoapi_log.warning("handle_bulk_update(self,action,results)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, action, results, results)
 
         except ValidationError as e:
             results.errors.append({"error": f"{e.errors()}"})
@@ -190,6 +195,7 @@ class BulkVariableService(BulkService[VariableBody]):
                 if existing_variable:
                     self.session.delete(existing_variable)
                     results.success.append(key)
+                    autoapi_log.warning("handle_bulk_delete(self,action,results)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, action, results, results)
 
         except HTTPException as e:
             results.errors.append({"error": f"{e.detail}", "status_code": e.status_code})

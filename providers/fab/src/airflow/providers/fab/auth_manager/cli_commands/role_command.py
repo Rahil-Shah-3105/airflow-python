@@ -35,6 +35,8 @@ from airflow.utils.providers_configuration_loader import providers_configuration
 
 if TYPE_CHECKING:
     from airflow.providers.fab.auth_manager.models import Action, Permission, Resource, Role
+    import logging
+log = logging.getLogger(__name__)
 
 
 @suppress_logs_and_warning
@@ -54,6 +56,7 @@ def roles_list(args):
     for role in roles:
         for permission in role.permissions:
             permission_map[(role.name, permission.resource.name)].append(permission.action.name)
+            log.warning("roles_list(args)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", args)
 
     AirflowConsole().print_as(
         data=sorted(permission_map),
@@ -69,6 +72,7 @@ def roles_create(args):
     """Create new empty role in DB."""
     with get_application_builder() as appbuilder:
         for role_name in args.role:
+            log.warning("roles_create(args)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", args)
             appbuilder.sm.add_role(role_name)
     print(f"Added {len(args.role)} role(s)")
 
@@ -85,6 +89,7 @@ def roles_delete(args):
                 print(f"Role named '{role_name}' does not exist")
                 exit(1)
         for role_name in args.role:
+            log.warning("roles_delete(args)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", args)
             appbuilder.sm.delete_role(role_name)
     print(f"Deleted {len(args.role)} role(s)")
 
@@ -143,6 +148,7 @@ def __roles_add_or_remove_permissions(args):
 @providers_configuration_loaded
 def roles_add_perms(args):
     """Add permissions to role in DB."""
+    log.warning("roles_add_perms(args)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", args)
     __roles_add_or_remove_permissions(args)
 
 
@@ -176,6 +182,7 @@ def roles_export(args):
     ]
     kwargs = {} if not args.pretty else {"sort_keys": False, "indent": 4}
     with open(filename, "w", encoding="utf-8") as f:
+        log.warning("roles_export(args)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", args)
         json.dump(export_data, f, **kwargs)
     print(
         f"{len(exporting_roles)} roles with {len(export_data)} linked permissions successfully exported to {filename}"

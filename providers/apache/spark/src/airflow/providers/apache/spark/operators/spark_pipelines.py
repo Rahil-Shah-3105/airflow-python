@@ -30,6 +30,8 @@ from airflow.providers.common.compat.sdk import BaseOperator, conf
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class SparkPipelinesOperator(BaseOperator):
@@ -121,6 +123,7 @@ class SparkPipelinesOperator(BaseOperator):
             self.conf = inject_parent_job_information_into_spark_properties(self.conf, context)
         if self._openlineage_inject_transport_info:
             self.log.debug("Injecting OpenLineage transport information into Spark properties.")
+            logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             self.conf = inject_transport_information_into_spark_properties(self.conf, context)
 
         self.hook.submit_pipeline()

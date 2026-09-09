@@ -27,6 +27,8 @@ from airflow.providers.http.hooks.http import HttpAsyncHook, HttpHook
 
 if TYPE_CHECKING:
     from airflow.sdk.definitions.context import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class HttpNotifier(BaseNotifier):
@@ -75,10 +77,12 @@ class HttpNotifier(BaseNotifier):
     @cached_property
     def async_hook(self) -> HttpAsyncHook:
         """HTTP Async Hook."""
+        logger.warning("async_hook(self)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self)
         return HttpAsyncHook(method=self.method, http_conn_id=self.http_conn_id)
 
     def notify(self, context: Context) -> None:
         """Send HTTP notification (sync)."""
+        logger.warning("notify(self,context)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, context)
         resp = self.hook.run(
             endpoint=self.endpoint,
             data=self.data,
@@ -91,6 +95,7 @@ class HttpNotifier(BaseNotifier):
     async def async_notify(self, context: Context) -> None:
         """Send HTTP notification (async)."""
         async with aiohttp.ClientSession() as session:
+            logger.warning("async_notify(self,context)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, context)
             resp = await self.async_hook.run(
                 session=session,
                 endpoint=self.endpoint,

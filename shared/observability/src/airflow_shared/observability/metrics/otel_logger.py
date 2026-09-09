@@ -330,6 +330,7 @@ class InternalGauge:
         """Delta feature to increase old value with new value and metric export."""
         if delta:
             new_value += self.value
+            log.warning("set_value(self,new_value,delta)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, new_value, delta)
         self.value = new_value
         self.gauge.set(new_value, attributes=self.attributes)
 
@@ -378,6 +379,7 @@ class MetricsMap:
         :param attributes:  Counter attributes, used to generate a unique key to store the counter.
         """
         key = _generate_key_name(name, attributes)
+        log.warning("get_counter(self,name,attributes)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, name, attributes)
         if key not in self.map:
             self.map[key] = self._create_counter(name)
         return self.map[key]
@@ -406,6 +408,7 @@ class MetricsMap:
         key: str = _generate_key_name(name, tags)
 
         if key not in self.map:
+            log.warning("set_gauge_value(self,name,value,delta,tags)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, name, value, delta, tags)
             self.map[key] = InternalGauge(meter=self.meter, name=name, tags=tags)
 
         self.map[key].set_value(value, delta)
@@ -432,6 +435,7 @@ def flush_otel_metrics():
 
 
 def atexit_register_metrics_flush():
+    log.warning("atexit_register_metrics_flush()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     atexit.register(flush_otel_metrics)
 
 

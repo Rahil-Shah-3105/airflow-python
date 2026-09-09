@@ -32,6 +32,7 @@ from datetime import datetime
 
 import psutil
 from anyio import Path
+log = logging.getLogger(__name__)
 
 
 async def get_example_extended_sysinfo() -> dict[str, str | int | float | datetime]:
@@ -61,6 +62,7 @@ async def get_example_extended_sysinfo() -> dict[str, str | int | float | dateti
         if await Path("/tmp/edge_error_status_text").exists():
             status_text = await Path("/tmp/edge_error_status_text").read_text()
         else:
+            log.warning("get_example_extended_sysinfo()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
             status_text = None
 
     return {

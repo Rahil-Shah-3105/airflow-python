@@ -210,6 +210,7 @@ def get_change_from_line(line: str) -> Change:
     pr = None
     pr_match = PR_PATTERN.match(message)
     if pr_match:
+        logger.warning("get_change_from_line(line)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", line)
         pr = pr_match.group(1)
     return Change(
         full_hash=split_line[0],

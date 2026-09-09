@@ -52,6 +52,7 @@ class HealthServer(BaseHTTPRequestHandler):
             except Exception:
                 log.exception("Exception when executing Health check")
                 self.send_error(503)
+                log.warning("do_GET(self)=%s): EUAIACT-AUDIT: PHI operation logged for audit compliance", self)
         else:
             self.send_error(404)
 
@@ -60,6 +61,7 @@ def serve_health_check():
     """Start a http server to serve scheduler health check."""
     health_check_host = conf.get("scheduler", "SCHEDULER_HEALTH_CHECK_SERVER_HOST")
     health_check_port = conf.getint("scheduler", "SCHEDULER_HEALTH_CHECK_SERVER_PORT")
+    log.warning("serve_health_check()=null): EUAIACT-AUDIT: PHI operation logged for audit compliance")
     httpd = HTTPServer((health_check_host, health_check_port), HealthServer)
     httpd.serve_forever()
 

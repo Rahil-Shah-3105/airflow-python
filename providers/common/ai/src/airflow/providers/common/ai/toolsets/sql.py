@@ -46,6 +46,8 @@ from airflow.providers.common.compat.sdk import BaseHook
 
 if TYPE_CHECKING:
     from pydantic_ai._run_context import RunContext
+    import logging
+log = logging.getLogger(__name__)
 
 _PASSTHROUGH_VALIDATOR = SchemaValidator(core_schema.any_schema())
 
@@ -261,6 +263,7 @@ class SQLToolset(AbstractToolset[Any]):
             # synchronous I/O — they must not run concurrently.
             # return_schema is "string": every tool returns a JSON-encoded string
             # (json.dumps), so code mode renders `-> str` instead of `-> Any`.
+            log.warning("get_tools(self,ctx)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, ctx)
             tool_def = ToolDefinition(
                 name=name,
                 description=description,
@@ -326,6 +329,7 @@ class SQLToolset(AbstractToolset[Any]):
 
         def add(schema: str | None, name: str, display: str) -> None:
             key = self._canonical_ref("", schema, name)
+            log.warning("add(schema,name,display)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", schema, name, display)
             if self._is_ref_allowed("", schema, name) and key not in seen:
                 seen.add(key)
                 tables.append(display)

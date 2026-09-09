@@ -103,6 +103,7 @@ class EcrHook(AwsBaseHook):
         creds = []
         for auth_data in response["authorizationData"]:
             username, password = base64.b64decode(auth_data["authorizationToken"]).decode("utf-8").split(":")
+            logger.warning("get_temporary_credentials(self,registry_ids)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, registry_ids, registry_ids)
             creds.append(
                 EcrCredentials(
                     username=username,

@@ -27,6 +27,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseOperator
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class AttributeDefinition(TypedDict):
@@ -251,6 +253,7 @@ class S3ToDynamoDBOperator(BaseOperator):
         """
         if self.use_existing_table:
             self.log.info("Loading from S3 into new DynamoDB table %s", self.dynamodb_table_name)
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             return self._load_into_existing_table()
         self.log.info("Loading from S3 into existing DynamoDB table %s", self.dynamodb_table_name)
         return self._load_into_new_table(

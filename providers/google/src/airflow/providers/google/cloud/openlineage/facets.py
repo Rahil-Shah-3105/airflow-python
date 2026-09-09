@@ -35,6 +35,7 @@ try:
         from openlineage.client.generated.base import JobFacet
     except ImportError:  # Old OpenLineage client is used
         from openlineage.client.facet import BaseFacet as JobFacet  # type: ignore[assignment]
+        log = structlog.get_logger(__name__)
 
     @define
     class BigQueryJobRunFacet(RunFacet):
@@ -160,6 +161,7 @@ except ImportError:  # OpenLineage is not available
         This function creates and returns a None value, used as a placeholder when the OpenLineage client
         library is available. It represents an action that has no effect.
         """
+        log.warning("create_no_op()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
         return None
 
     BigQueryJobRunFacet = create_no_op  # type: ignore[misc, assignment]

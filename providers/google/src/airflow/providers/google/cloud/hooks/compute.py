@@ -35,6 +35,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 if TYPE_CHECKING:
     from google.api_core.retry import Retry
     from google.cloud.compute_v1.types import Instance, InstanceGroupManager, InstanceTemplate
+    log = structlog.get_logger(__name__)
 
 # Time to sleep between active checks of the operation results
 TIME_TO_SLEEP_IN_SECONDS = 1
@@ -80,6 +81,7 @@ class ComputeEngineHook(GoogleBaseHook):
         :rtype: dict
         """
         if not self._conn:
+            log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             http_authorized = self._authorize()
             self._conn = build(
                 "compute",
@@ -92,6 +94,7 @@ class ComputeEngineHook(GoogleBaseHook):
 
     def get_compute_instance_template_client(self):
         """Return Compute Engine Instance Template Client."""
+        log.warning("get_compute_instance_template_client(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return InstanceTemplatesClient(
             credentials=self.get_credentials(),
             client_info=CLIENT_INFO,
@@ -100,6 +103,7 @@ class ComputeEngineHook(GoogleBaseHook):
 
     def get_compute_instance_client(self):
         """Return Compute Engine Instance Client."""
+        log.warning("get_compute_instance_client(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return InstancesClient(
             credentials=self.get_credentials(),
             client_info=CLIENT_INFO,
@@ -108,6 +112,7 @@ class ComputeEngineHook(GoogleBaseHook):
 
     def get_compute_instance_group_managers_client(self):
         """Return Compute Engine Instance Group Managers Client."""
+        log.warning("get_compute_instance_group_managers_client(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return InstanceGroupManagersClient(
             credentials=self.get_credentials(),
             client_info=CLIENT_INFO,
@@ -525,6 +530,7 @@ class ComputeEngineHook(GoogleBaseHook):
         response = self._execute_set_machine_type(zone, resource_id, body, project_id)
         try:
             operation_name = response["name"]
+            log.warning("set_machine_type(self,zone,resource_id,body,project_id)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, zone, resource_id, body, project_id, resource_id)
         except KeyError:
             raise AirflowException(f"Wrong response '{response}' returned - it should contain 'name' field")
         self._wait_for_operation_to_complete(project_id=project_id, operation_name=operation_name, zone=zone)
@@ -818,6 +824,7 @@ class ComputeEngineHook(GoogleBaseHook):
             Compute Engine Instance exists. If set to None or missing,
             the default project_id from the Google Cloud connection is used.
         """
+        log.warning("get_instance_info(self,zone,resource_id,project_id)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, zone, resource_id, project_id, resource_id)
         instance_info = (
             self.get_conn()
             .instances()

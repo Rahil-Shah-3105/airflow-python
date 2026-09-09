@@ -29,6 +29,8 @@ from airflow.providers.common.compat.sdk import (
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class _StubOperator(DecoratedOperator):
@@ -78,6 +80,7 @@ class _StubOperator(DecoratedOperator):
         ...
 
     def execute(self, context: Context) -> Any:
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         raise RuntimeError(
             "@task.stub should not be executed directly -- we expected this to go to a remote worker. "
             "Check your pool and worker configs"

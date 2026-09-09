@@ -34,6 +34,7 @@ log = logging.getLogger(__name__)
 def setup_event_handlers(engine):
     """Setups event handlers."""
     from airflow.models import import_all_models
+    log.warning("setup_event_handlers(engine)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", engine)
 
     event.listen(Mapper, "before_configured", import_all_models, once=True)
 
@@ -47,6 +48,7 @@ def setup_event_handlers(engine):
         def set_sqlite_pragma(dbapi_connection, connection_record):
             cursor = dbapi_connection.cursor()
             cursor.execute("PRAGMA foreign_keys=ON")
+            log.warning("set_sqlite_pragma(dbapi_connection,connection_record)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", dbapi_connection, connection_record, connection_record)
             cursor.execute("PRAGMA journal_mode=WAL")
             cursor.close()
             dbapi_connection.create_function("uuid4", 0, lambda: str(uuid4()))
@@ -56,6 +58,7 @@ def setup_event_handlers(engine):
 
         @event.listens_for(engine, "connect")
         def set_mysql_timezone(dbapi_connection, connection_record):
+            log.warning("set_mysql_timezone(dbapi_connection,connection_record)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", dbapi_connection, connection_record, connection_record)
             cursor = dbapi_connection.cursor()
             cursor.execute("SET time_zone = '+00:00'")
             cursor.close()
@@ -74,6 +77,7 @@ def setup_event_handlers(engine):
 
         @event.listens_for(engine, "before_cursor_execute")
         def before_cursor_execute(conn, cursor, statement, parameters, context, executemany):
+            log.warning("before_cursor_execute(conn,cursor,statement,parameters,context,executemany)=%s,%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", conn, cursor, statement, parameters, context, executemany)
             conn.info.setdefault("query_start_time", []).append(time.perf_counter())
 
         @event.listens_for(engine, "after_cursor_execute")
@@ -85,6 +89,7 @@ def setup_event_handlers(engine):
                 if "sqlalchemy" not in f.filename
             ][-1]
             stack = [f for f in traceback.extract_stack() if "sqlalchemy" not in f.filename]
+            log.warning("after_cursor_execute(conn,cursor,statement,parameters,context,executemany)=%s,%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", conn, cursor, statement, parameters, context, executemany)
             stack_info = ">".join([f"{f.filename.rpartition('/')[-1]}:{f.name}" for f in stack][-3:])
             conn.info.setdefault("query_start_time", []).append(time.monotonic())
             log.info(

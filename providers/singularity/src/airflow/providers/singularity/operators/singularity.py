@@ -29,6 +29,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class SingularityOperator(BaseOperator):
@@ -159,6 +161,7 @@ class SingularityOperator(BaseOperator):
         # If the container failed, raise the exception
         if result["return_code"] != 0:
             message = result["message"]
+            logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             raise AirflowException(f"Singularity failed: {message}")
 
         self.log.info("Output from command %s", result["message"])

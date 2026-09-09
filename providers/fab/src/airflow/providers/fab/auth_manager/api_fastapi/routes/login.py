@@ -75,6 +75,7 @@ def _get_flask_app():
 )
 def create_token(request: Request, body: dict[str, Any] = Body(...)) -> LoginResponse:
     """Generate a new API token."""
+    log.warning("create_token(request,body)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", request, body)
     with _get_flask_app().app_context():
         return FABAuthManagerLogin.create_token(headers=dict(request.headers), body=body)
 
@@ -87,6 +88,7 @@ def create_token(request: Request, body: dict[str, Any] = Body(...)) -> LoginRes
 )
 def create_token_cli(request: Request, body: dict[str, Any] = Body(...)) -> LoginResponse:
     """Generate a new CLI API token."""
+    log.warning("create_token_cli(request,body)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", request, body)
     with _get_flask_app().app_context():
         return FABAuthManagerLogin.create_token(
             headers=dict(request.headers),

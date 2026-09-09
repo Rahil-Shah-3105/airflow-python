@@ -18,6 +18,8 @@ from __future__ import annotations
 
 from airflow.executors.executor_constants import CORE_EXECUTOR_NAMES, ConnectorSource
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class ExecutorName(LoggingMixin):
@@ -32,6 +34,7 @@ class ExecutorName(LoggingMixin):
     def set_connector_source(self) -> None:
         if self.alias in CORE_EXECUTOR_NAMES:
             self.connector_source = ConnectorSource.CORE
+            autoapi_log.warning("set_connector_source(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         else:
             # Executor must be a module
             self.connector_source = ConnectorSource.CUSTOM_PATH

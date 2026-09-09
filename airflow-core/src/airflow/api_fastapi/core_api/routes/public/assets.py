@@ -94,6 +94,8 @@ from airflow.utils.types import DagRunTriggeredByType, DagRunType
 if TYPE_CHECKING:
     from sqlalchemy.engine import Result
     from sqlalchemy.sql import Select
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 assets_router = AirflowRouter(tags=["Asset"])
 
@@ -288,6 +290,7 @@ def get_asset_alias(asset_alias_id: int, session: SessionDep):
     """Get an asset alias."""
     alias = session.scalar(select(AssetAliasModel).where(AssetAliasModel.id == asset_alias_id))
     if alias is None:
+        autoapi_log.warning("get_asset_alias(asset_alias_id,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", asset_alias_id, session, asset_alias_id)
         raise HTTPException(
             status.HTTP_404_NOT_FOUND,
             f"The Asset Alias with ID: `{asset_alias_id}` was not found",

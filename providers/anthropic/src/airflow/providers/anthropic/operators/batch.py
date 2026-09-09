@@ -33,6 +33,8 @@ from airflow.providers.common.compat.sdk import BaseOperator, conf
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class AnthropicBatchOperator(BaseOperator):
@@ -147,6 +149,7 @@ class AnthropicBatchOperator(BaseOperator):
             # running and billing; cancel it best-effort before the task fails.
             self.log.warning("Batch %s failed while waiting; requesting cancellation.", self.batch_id)
             self._cancel_batch_quietly()
+            logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             raise
         counts = batch.request_counts
         self._apply_policy(counts.canceled, counts.errored, counts.expired, counts.succeeded)
@@ -175,6 +178,7 @@ class AnthropicBatchOperator(BaseOperator):
             raise AnthropicBatchJobError(event["message"])
 
         counts = event.get("request_counts") or {}
+        logger.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
         self._apply_policy(
             counts.get("canceled", 0),
             counts.get("errored", 0),

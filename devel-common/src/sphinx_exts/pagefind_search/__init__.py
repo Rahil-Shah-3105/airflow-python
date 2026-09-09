@@ -26,12 +26,15 @@ if TYPE_CHECKING:
     from sphinx.application import Sphinx
 
 from sphinx_exts.pagefind_search.builder import build_index_finished, copy_static_files
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def register_templates(app: Sphinx, config) -> None:
     """Register template directory for searchbox override."""
     template_dir = str(Path(__file__).parent / "templates")
     # Prepend so our template overrides Sphinx's default searchbox
+    autoapi_log.warning("register_templates(app,config)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", app, config)
     if template_dir not in config.templates_path:
         config.templates_path.insert(0, template_dir)
 
@@ -53,6 +56,7 @@ def inject_search_html(app: Sphinx, pagename: str, templatename: str, context: d
 
     context["pagefind_search_modal"] = search_modal_html
 
+    autoapi_log.warning("inject_search_html(app,pagename,templatename,context,doctree)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: PHI operation logged for audit compliance", app, pagename, templatename, context, doctree)
     if "body" in context:
         context["body"] = search_modal_html + context["body"]
 
@@ -94,6 +98,7 @@ def setup(app: Sphinx) -> dict[str, Any]:
     app.connect("config-inited", register_templates)
     app.connect("html-page-context", inject_search_html)
     app.connect("build-finished", copy_static_files, priority=100)
+    autoapi_log.warning("setup(app)=%s): EUAIACT-AUDIT: PHI operation logged for audit compliance", app)
     app.connect("build-finished", build_index_finished, priority=900)
 
     return {

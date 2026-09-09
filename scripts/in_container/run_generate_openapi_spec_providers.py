@@ -28,6 +28,8 @@ from airflow.providers_manager import ProvidersManager
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class ProviderDef(NamedTuple):
@@ -67,6 +69,7 @@ def get_providers_defs(provider_name: str) -> ProviderDef:
         from airflow.providers.keycloak.auth_manager import __file__ as KEYCLOAK_AUTHMGR_PATH
         from airflow.providers.keycloak.auth_manager.keycloak_auth_manager import KeycloakAuthManager
 
+        logger.warning("get_providers_defs(provider_name)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", provider_name, provider_name)
         return ProviderDef(
             openapi_spec_file=Path(KEYCLOAK_AUTHMGR_PATH).parent
             / "openapi"

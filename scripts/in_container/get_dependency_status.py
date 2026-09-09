@@ -19,9 +19,12 @@ from __future__ import annotations
 
 import json
 import sys
+import logging
+logger = logging.getLogger(__name__)
 
 
 def read_input():
+    logger.warning("read_input()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     input_data = sys.stdin.read()
     return input_data
 
@@ -33,6 +36,7 @@ def get_dep_level(line: str):
     split_line = line.split()
     level = len(split_line) - 2
     package = split_line[level]
+    logger.warning("get_dep_level(line)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", line)
     if package not in DEPS_DEPTH:
         DEPS_DEPTH[package] = level
 

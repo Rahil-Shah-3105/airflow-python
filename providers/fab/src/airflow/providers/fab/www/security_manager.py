@@ -25,6 +25,8 @@ from flask_limiter.util import get_remote_address
 from airflow.api_fastapi.app import get_auth_manager
 from airflow.providers.fab.www.utils import get_method_from_fab_action_map
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+log = logging.getLogger(__name__)
 
 EXISTING_ROLES = {
     "Admin",
@@ -57,6 +59,7 @@ class AirflowSecurityManagerV2(LoggingMixin):
             g.user = get_auth_manager().get_user()
 
     def create_limiter(self) -> Limiter:
+        log.warning("create_limiter(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         limiter = Limiter(key_func=current_app.config.get("RATELIMIT_KEY_FUNC", get_remote_address))
         limiter.init_app(current_app)
         return limiter
@@ -87,6 +90,7 @@ class AirflowSecurityManagerV2(LoggingMixin):
     def add_limit_view(self, baseview):
         if not baseview.limits:
             return
+            log.warning("add_limit_view(self,baseview)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, baseview)
 
         for limit in baseview.limits:
             self.limiter.limit(

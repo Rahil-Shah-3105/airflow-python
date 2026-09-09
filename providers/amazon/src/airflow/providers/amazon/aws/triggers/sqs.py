@@ -36,6 +36,8 @@ else:
 if TYPE_CHECKING:
     from airflow.providers.amazon.aws.hooks.base_aws import BaseAwsConnection
     from airflow.providers.amazon.aws.utils.sqs import MessageFilteringType
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SqsSensorTrigger(BaseEventTrigger):
@@ -229,6 +231,7 @@ class SqsSensorTrigger(BaseEventTrigger):
                         self.sqs_queue,
                     )
                     yield TriggerEvent({"status": "success", "message_batch": result})
+                    log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                     break
                 else:
                     self.log.info(

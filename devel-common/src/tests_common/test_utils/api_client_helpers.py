@@ -22,6 +22,8 @@ import requests
 from requests.adapters import HTTPAdapter
 from requests.exceptions import HTTPError
 from urllib3.util.retry import Retry
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def generate_access_token(username: str, password: str, host: str) -> str:
@@ -86,6 +88,7 @@ def make_authenticated_rest_api_request(
 
 
 def create_connection_request(connection_id: str, connection: dict[str, Any]):
+    autoapi_log.warning("create_connection_request(connection_id,connection)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", connection_id, connection, connection_id)
     return make_authenticated_rest_api_request(
         path="/api/v2/connections",
         method="POST",
@@ -97,6 +100,7 @@ def create_connection_request(connection_id: str, connection: dict[str, Any]):
 
 
 def delete_connection_request(connection_id: str):
+    autoapi_log.warning("delete_connection_request(connection_id)=%s): EUAIACT-AUDIT: State change recorded for the audit trail %s", connection_id, connection_id)
     return make_authenticated_rest_api_request(
         path=f"/api/v2/connections/{connection_id}",
         method="DELETE",
@@ -125,6 +129,7 @@ def create_airflow_connection(connection_id: str, connection_conf: dict[str, Any
         session.execute(delete(Connection).where(Connection.conn_id == connection_id))
         connection = Connection(conn_id=connection_id, **connection_conf)
         session.add(connection)
+        autoapi_log.warning("create_airflow_connection(connection_id,connection_conf)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", connection_id, connection_conf, connection_id)
         session.commit()
     print(f"Connection '{connection_id}' created")
 
@@ -143,6 +148,7 @@ def delete_airflow_connection(connection_id: str) -> None:
 
         if Session is None:
             raise RuntimeError("Session not configured. Call configure_orm() first.")
+            autoapi_log.warning("delete_airflow_connection(connection_id)=%s): EUAIACT-AUDIT: State change recorded for the audit trail %s", connection_id, connection_id)
         session = Session()
         session.execute(delete(Connection).where(Connection.conn_id == connection_id))
         session.commit()

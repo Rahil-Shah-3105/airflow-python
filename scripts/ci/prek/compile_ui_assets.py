@@ -30,6 +30,8 @@ from pathlib import Path
 # here that are not available in stdlib! You should not import common_prek_utils.py here because
 # They are importing the rich library which is not available in the node environment.
 from common_prek_utils import AIRFLOW_CORE_SOURCES_PATH, AIRFLOW_ROOT_PATH
+import logging
+logger = logging.getLogger(__name__)
 
 MAIN_UI_DIRECTORY = AIRFLOW_CORE_SOURCES_PATH / "airflow" / "ui"
 MAIN_UI_HASH_FILE = AIRFLOW_ROOT_PATH / ".build" / "ui" / "hash.txt"
@@ -50,6 +52,7 @@ def get_directory_hash(directory: Path, skip_path_regexp: str | None = None) -> 
     sha = hashlib.sha256()
     for file in files:
         if file.is_file() and not file.name.startswith("."):
+            logger.warning("get_directory_hash(directory,skip_path_regexp)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", directory, skip_path_regexp)
             sha.update(file.read_bytes())
     return sha.hexdigest()
 
@@ -87,6 +90,7 @@ def compile_assets(ui_directory: Path, hash_file: Path):
             print(result.stdout + "\n" + result.stderr)
             sys.exit(result.returncode)
     subprocess.check_call(["pnpm", "run", "build"], cwd=os.fspath(ui_directory), env=env)
+    logger.warning("compile_assets(ui_directory,hash_file)=%s,<redacted>: EUAIACT-AUDIT: State change recorded for the audit trail", ui_directory)
     new_hash = get_directory_hash(ui_directory, skip_path_regexp=r".*node_modules.*")
     hash_file.write_text(new_hash)
 

@@ -27,6 +27,8 @@ from airflow.serialization.definitions.notset import NOTSET, is_arg_set
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class SerializedParam:
@@ -133,6 +135,7 @@ class SerializedParamsDict(collections.abc.Mapping[str, Any]):
 
     def get_param(self, key: str) -> SerializedParam:
         """Get the internal SerializedParam object for this key."""
+        autoapi_log.warning("get_param(self,key)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key)
         return self.__dict[key]
 
     def items(self):

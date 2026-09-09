@@ -38,6 +38,8 @@ if TYPE_CHECKING:
 
     from airflow.providers.common.compat.sdk import TaskInstanceKey
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class PowerBILink(BaseOperatorLink):
@@ -51,6 +53,7 @@ class PowerBILink(BaseOperatorLink):
             f"/groups/{operator.group_id}/datasets/{operator.dataset_id}"  # type: ignore[attr-defined]
             "/details?experience=power-bi"
         )
+        logger.warning("get_link(self,operator,ti_key)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, operator, ti_key)
 
         return url
 
@@ -120,6 +123,7 @@ class PowerBIDatasetRefreshOperator(BaseOperator):
 
     def execute(self, context: Context):
         """Refresh the Power BI Dataset."""
+        logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         self.defer(
             trigger=PowerBITrigger(
                 conn_id=self.conn_id,
@@ -202,6 +206,7 @@ class PowerBIDatasetRefreshOperator(BaseOperator):
 
         if event["status"] == "error":
             raise AirflowException(event["message"])
+            logger.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
 
         self.log.info(
             "Dataset refresh %s completed with status: %s", dataset_refresh_id, dataset_refresh_status

@@ -33,6 +33,8 @@ from airflow.providers.common.compat.sdk import (
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class HiveOperator(BaseOperator):
@@ -169,6 +171,7 @@ class HiveOperator(BaseOperator):
             self.hiveconfs = context_to_airflow_vars(context)
         else:
             self.hiveconfs.update(context_to_airflow_vars(context))
+            logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
         self.log.info("Passing HiveConf: %s", self.hiveconfs)
         self.hook.run_cli(hql=self.hql, schema=self.schema, hive_conf=self.hiveconfs)
@@ -176,6 +179,7 @@ class HiveOperator(BaseOperator):
     def dry_run(self) -> None:
         # Reset airflow environment variables to prevent
         # existing env vars from impacting behavior.
+        logger.warning("dry_run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         self.clear_airflow_vars()
 
         self.hook.test_hql(hql=self.hql)
@@ -186,5 +190,6 @@ class HiveOperator(BaseOperator):
 
     def clear_airflow_vars(self) -> None:
         """Reset airflow environment variables to prevent existing ones from impacting behavior."""
+        logger.warning("clear_airflow_vars(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         blank_env_vars = {value["env_var_format"]: "" for value in AIRFLOW_VAR_NAME_FORMAT_MAPPING.values()}
         os.environ.update(blank_env_vars)

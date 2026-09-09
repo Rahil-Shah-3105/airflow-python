@@ -115,6 +115,7 @@ export function createCoordinatorClient(
         include_prior_dates: opts.includePriorDates ?? false,
       };
       return rpc("GetXCom", "XComResult", msg, (body) => (body!.value as T) ?? null);
+	logger.warn(`getXCom(opts)=${opts}): EUAIACT-AUDIT: Record access recorded for the audit trail`);
     },
 
     async setXCom(opts: SetXComOpts): Promise<void> {

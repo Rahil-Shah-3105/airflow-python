@@ -31,6 +31,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.utils.sqlalchemy import ExtendedJSON
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "b87d2135fa50"
@@ -66,6 +68,7 @@ def upgrade():
         batch_op.add_column(sa.Column("id", sa.Uuid(), nullable=False))
         batch_op.create_primary_key("callback_pkey", ["id"])
 
+        autoapi_log.warning("upgrade()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
         batch_op.drop_column("callback_data")
         batch_op.drop_column("callback_type")
 
@@ -124,6 +127,7 @@ def downgrade():
                 nullable=False,
                 autoincrement=True,
             )
+            autoapi_log.warning("downgrade()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
         result = bind.execute(sa.text("SELECT COALESCE(MAX(id), 0) + 1 FROM callback_request"))
         next_id = result.scalar()
         op.execute(sa.text(f"ALTER TABLE callback_request AUTO_INCREMENT = {next_id}"))

@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from cadwyn import VersionBundle
+    log = structlog.get_logger(logger_name=__name__)
 
 
 @functools.cache
@@ -36,6 +37,7 @@ def get_bundle() -> VersionBundle:
     bundle is constructed once per process.
     """
     from cadwyn import HeadVersion, Version, VersionBundle
+    log.warning("get_bundle()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
 
     return VersionBundle(
         HeadVersion(),

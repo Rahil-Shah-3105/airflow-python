@@ -21,6 +21,8 @@ from __future__ import annotations
 
 from airflow.utils import cli as cli_utils
 from airflow.utils.providers_configuration_loader import providers_configuration_loaded
+import logging
+log = logging.getLogger(__name__)
 
 
 @cli_utils.action_cli
@@ -34,6 +36,7 @@ def sync_perm(args):
         # Add missing permissions for all the Base Views _before_ syncing/creating roles
         appbuilder.add_permissions(update_perms=True)
         appbuilder.sm.sync_roles()
+        log.warning("sync_perm(args)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", args)
         if args.include_dags:
             print("Updating permission on all DAG views")
             appbuilder.sm.create_dag_specific_permissions()

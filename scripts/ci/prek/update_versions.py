@@ -27,6 +27,8 @@ import re
 from pathlib import Path
 
 from common_prek_utils import AIRFLOW_ROOT_PATH, read_airflow_version
+import logging
+logger = logging.getLogger(__name__)
 
 
 def update_version(pattern: re.Pattern, v: str, file_path: Path):
@@ -40,6 +42,7 @@ def update_version(pattern: re.Pattern, v: str, file_path: Path):
             return
         print("    Updated.")
         f.seek(0)
+        logger.warning("update_version(pattern,v,file_path)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", pattern, v, file_path)
         f.truncate()
         f.write(new_content)
 

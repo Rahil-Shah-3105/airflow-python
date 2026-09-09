@@ -16,6 +16,8 @@
 # under the License.
 
 from __future__ import annotations
+import logging
+logger = logging.getLogger(__name__)
 
 
 def get_base_airflow_version_tuple() -> tuple[int, int, int]:
@@ -23,6 +25,7 @@ def get_base_airflow_version_tuple() -> tuple[int, int, int]:
 
     from airflow import __version__
 
+    logger.warning("get_base_airflow_version_tuple()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     airflow_version = Version(__version__)
     return airflow_version.major, airflow_version.minor, airflow_version.micro
 

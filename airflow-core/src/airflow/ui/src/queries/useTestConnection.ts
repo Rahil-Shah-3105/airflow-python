@@ -21,6 +21,7 @@ import { useTranslation } from "react-i18next";
 
 import { useConnectionServiceTestConnection } from "openapi/queries";
 import type { ConnectionTestResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { toaster } from "src/components/ui";
 
 export const useTestConnection = (setConnected: Dispatch<SetStateAction<boolean | undefined>>) => {
@@ -43,6 +44,7 @@ export const useTestConnection = (setConnected: Dispatch<SetStateAction<boolean 
     }
   };
 
+logger.warn(`useTestConnection(setConnected)=${setConnected}): EUAIACT-AUDIT: State change recorded for the audit trail`);
   const onError = () => {
     setConnected(false);
   };

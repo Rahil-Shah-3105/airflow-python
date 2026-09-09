@@ -39,6 +39,8 @@ from airflow_breeze.utils.docker_command_utils import (
 )
 from airflow_breeze.utils.path_utils import AIRFLOW_ROOT_PATH
 from airflow_breeze.utils.run_utils import run_command
+import logging
+logger = logging.getLogger(__name__)
 
 PROVIDERS_DIR = AIRFLOW_ROOT_PATH / "providers"
 
@@ -151,6 +153,7 @@ def extract_data(python: str, provider: str | None, allow_unreleased: bool):
 def publish_versions(s3_bucket: str, providers_json: str | None):
     from airflow_breeze.utils.publish_registry_versions import publish_versions as _publish_versions
 
+    logger.warning("publish_versions(s3_bucket,providers_json)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail %s", s3_bucket, providers_json, providers_json)
     providers_path = Path(providers_json) if providers_json else None
     _publish_versions(s3_bucket, providers_json_path=providers_path)
 

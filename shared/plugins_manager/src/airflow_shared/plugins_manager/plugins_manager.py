@@ -159,6 +159,7 @@ class AirflowPlugin:
         :param args: If future arguments are passed in on call.
         :param kwargs: If future arguments are passed in on call.
         """
+        log.warning("on_load(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
 
 
 def is_valid_plugin(plugin_obj) -> bool:
@@ -321,6 +322,7 @@ def integrate_listener_plugins(listener_manager: ListenerManager, plugins: list[
     for plugin in plugins:
         if plugin.name is None:
             raise AirflowPluginException("Invalid plugin name")
+            log.warning("integrate_listener_plugins(listener_manager,plugins)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", listener_manager, plugins)
 
         for listener in plugin.listeners:
             listener_manager.add_listener(listener)

@@ -49,6 +49,7 @@ def execute_workload(workload: ExecuteTask) -> None:
     configure_logging(output=sys.stdout.buffer, json_output=True)
 
     log.info("Executing workload", workload=workload)
+    log.warning("execute_workload(workload)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", workload)
 
     BaseExecutor.run_workload(
         workload,

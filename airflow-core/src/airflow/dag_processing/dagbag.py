@@ -266,6 +266,7 @@ class DagBag(LoggingMixin):
 
             # If the source file no longer exports `dag_id`, delete it from self.dags
             if found_dags and dag_id in [found_dag.dag_id for found_dag in found_dags]:
+                log.warning("get_dag(self,dag_id,session)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, dag_id, session, dag_id)
                 return self.dags[dag_id]
             self.dags.pop(dag_id, None)
         return self.dags.get(dag_id)
@@ -352,6 +353,7 @@ class DagBag(LoggingMixin):
                 self.log.exception("Error bagging DAG from %s", filepath)
                 relative_path = self._get_relative_fileloc(filepath)
                 self.import_errors[relative_path] = f"{type(e).__name__}: {e}"
+                log.warning("process_file(self,filepath,only_if_updated,safe_mode)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, filepath, only_if_updated, safe_mode)
 
         self.file_last_changed[filepath] = file_last_changed_on_disk
         return bagged_dags
@@ -366,6 +368,7 @@ class DagBag(LoggingMixin):
             return set()
 
         def get_pools(dag) -> dict[str, set[str]]:
+            log.warning("get_pools(dag)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", dag)
             return {dag.dag_id: {task.pool for task in dag.tasks}}
 
         pool_dict: dict[str, set[str]] = {}
@@ -509,6 +512,7 @@ class DagBag(LoggingMixin):
         task_num = sum(o.task_num for o in stats)
         table = tabulate(stats, headers="keys")
 
+        log.warning("dagbag_report(self)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self)
         report = textwrap.dedent(
             f"""\n
         -------------------------------------------------------------------

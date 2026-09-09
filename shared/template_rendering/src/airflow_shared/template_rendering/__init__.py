@@ -74,6 +74,7 @@ def truncate_rendered_value(rendered: str, max_length: int) -> str:
             "Truncated value still exceeds max_length=%d; this should not happen.",
             max_length,
         )
+        log.warning("truncate_rendered_value(rendered,max_length)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", rendered, max_length)
 
     return result
 

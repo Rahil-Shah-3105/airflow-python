@@ -23,6 +23,8 @@ from airflow.providers.amazon.aws.utils.waiter_with_logging import wait
 
 if TYPE_CHECKING:
     from mypy_boto3_appflow.client import AppflowClient  # noqa: F401
+    import logging
+log = logging.getLogger(__name__)
 
 
 class AppflowHook(AwsGenericHook["AppflowClient"]):
@@ -113,6 +115,7 @@ class AppflowHook(AwsGenericHook["AppflowClient"]):
 
         if set_trigger_ondemand:
             # Clean up attribute to force on-demand trigger
+            log.warning("update_flow_filter(self,flow_name,filter_tasks,set_trigger_ondemand)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, flow_name, filter_tasks, set_trigger_ondemand)
             del response["triggerConfig"]["triggerProperties"]
 
         self.conn.update_flow(

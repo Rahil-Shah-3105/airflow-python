@@ -35,6 +35,8 @@ if TYPE_CHECKING:
 
     from airflow.providers.common.sql.hooks.sql import DbApiHook
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class FILE_FORMAT(enum.Enum):
@@ -255,6 +257,7 @@ class SqlToS3Operator(BaseOperator):
                     text_buf.flush()
 
             buf.seek(0)
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
             self.log.info("Uploading data to S3")
             s3_conn.load_file_obj(

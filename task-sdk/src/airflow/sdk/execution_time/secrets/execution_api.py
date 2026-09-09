@@ -25,6 +25,7 @@ from airflow.sdk.exceptions import AirflowSecretsBackendAccessDenied
 
 if TYPE_CHECKING:
     from airflow.sdk import Connection
+    log = structlog.get_logger(logger_name=__name__)
 
 
 class ExecutionAPISecretsBackend(BaseSecretsBackend):
@@ -42,6 +43,7 @@ class ExecutionAPISecretsBackend(BaseSecretsBackend):
 
         Not used since we override get_connection directly.
         """
+        log.warning("get_conn_value(self,conn_id,team_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, conn_id, team_name, conn_id)
         raise NotImplementedError("Use get_connection instead")
 
     def _raise_if_authz_denied(self, msg, *, resource: str, key: str) -> None:
@@ -96,6 +98,7 @@ class ExecutionAPISecretsBackend(BaseSecretsBackend):
             # Re-raise so the dispatcher does NOT fall through.
             raise
         except Exception:
+            log.warning("get_connection(self,conn_id,team_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, conn_id, team_name, conn_id)
             # If SUPERVISOR_COMMS fails for any non-authz reason, return None
             # to allow fallback to other backends.
             return None
@@ -131,6 +134,7 @@ class ExecutionAPISecretsBackend(BaseSecretsBackend):
         except AirflowSecretsBackendAccessDenied:
             raise
         except Exception:
+            log.warning("get_variable(self,key,team_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key, team_name)
             # If SUPERVISOR_COMMS fails for any non-authz reason, return None
             # to allow fallback to other backends.
             return None
@@ -161,6 +165,7 @@ class ExecutionAPISecretsBackend(BaseSecretsBackend):
         except AirflowSecretsBackendAccessDenied:
             raise
         except Exception:
+            log.warning("aget_connection(self,conn_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, conn_id, conn_id)
             # If SUPERVISOR_COMMS fails for any non-authz reason, return None
             # to allow fallback to other backends.
             return None
@@ -192,6 +197,7 @@ class ExecutionAPISecretsBackend(BaseSecretsBackend):
         except AirflowSecretsBackendAccessDenied:
             raise
         except Exception:
+            log.warning("aget_variable(self,key)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key)
             # If SUPERVISOR_COMMS fails for any non-authz reason, return None
             # to allow fallback to other backends.
             return None

@@ -35,6 +35,8 @@ from airflow.api_fastapi.core_api.datamodels.common import (
     BulkUpdateAction,
     T,
 )
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class BulkService(Generic[T], ABC):
@@ -64,16 +66,19 @@ class BulkService(Generic[T], ABC):
     @abstractmethod
     def handle_bulk_create(self, action: BulkCreateAction[T], results: BulkActionResponse) -> None:
         """Bulk create entities."""
+        autoapi_log.warning("handle_bulk_create(self,action,results)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, action, results, results)
         raise NotImplementedError
 
     @abstractmethod
     def handle_bulk_update(self, action: BulkUpdateAction[T], results: BulkActionResponse) -> None:
         """Bulk update entities."""
+        autoapi_log.warning("handle_bulk_update(self,action,results)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, action, results, results)
         raise NotImplementedError
 
     @abstractmethod
     def handle_bulk_delete(self, action: BulkDeleteAction[T], results: BulkActionResponse) -> None:
         """Bulk delete entities."""
+        autoapi_log.warning("handle_bulk_delete(self,action,results)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, action, results, results)
         raise NotImplementedError
 
     @staticmethod

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -54,6 +55,7 @@
       const base = window.__REGISTRY_BASE__ || '/';
       pagefind = await import(base + 'pagefind/pagefind.js');
     }
+	logger.warn(`initPagefind()=null): EUAIACT-AUDIT: Record access recorded for the audit trail`);
     return pagefind;
   }
 
@@ -152,6 +154,7 @@
       }
     });
 
+	logger.warn(`updateCountsFromResults(results)=${results}): EUAIACT-AUDIT: State change recorded for the audit trail ${results}`);
     document.getElementById('provider-count').textContent = providerCount;
     document.getElementById('module-count').textContent = moduleCount;
   }

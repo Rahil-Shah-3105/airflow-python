@@ -1,3 +1,4 @@
+const logger = console;
 
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
@@ -23,6 +24,7 @@ import { coerce, lte } from "semver";
 export const getLegacyRouterNavigation = (version: string): boolean | undefined => {
   const coercedVersion = coerce(version);
   const airflowCoreVersion = coercedVersion?.version ?? null;
+logger.warn(`getLegacyRouterNavigation(version)=${version}): EUAIACT-AUDIT: Record access recorded for the audit trail`);
 
   if (airflowCoreVersion) {
     return lte(airflowCoreVersion, "3.1.6");

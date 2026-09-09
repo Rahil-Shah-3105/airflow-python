@@ -29,6 +29,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class RedshiftClusterSensor(AwsBaseSensor[RedshiftHook]):
@@ -81,6 +83,7 @@ class RedshiftClusterSensor(AwsBaseSensor[RedshiftHook]):
     def execute(self, context: Context) -> None:
         if not self.deferrable:
             super().execute(context=context)
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         elif not self.poke(context):
             self.defer(
                 timeout=timedelta(seconds=self.timeout),
@@ -102,6 +105,7 @@ class RedshiftClusterSensor(AwsBaseSensor[RedshiftHook]):
         status = validated_event["status"]
         if status == "error":
             raise AirflowException(f"{validated_event['status']}: {validated_event['message']}")
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
         if status == "success":
             self.log.info("%s completed successfully.", self.task_id)
             self.log.info("Cluster Identifier %s is in %s state", self.cluster_identifier, self.target_status)

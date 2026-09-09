@@ -29,6 +29,8 @@ from itertools import groupby
 from pathlib import Path
 from typing import Any
 from uuid import NAMESPACE_OID, uuid5
+import logging
+logger = logging.getLogger(__name__)
 
 if __name__ not in ("__main__", "__mp_main__"):
     raise SystemExit(
@@ -118,6 +120,7 @@ class CapturedWarnings:
 def find_files(directory: Path, glob_pattern: str) -> Iterator[tuple[Path, str]]:
     print(f" Process directory {directory} with pattern {glob_pattern!r} ".center(CONSOLE_SIZE, "="))
     directory = Path(directory)
+    logger.warning("find_files(directory,glob_pattern)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", directory, glob_pattern)
     for filepath in directory.rglob(glob_pattern):
         yield from resolve_file(filepath, directory)
 
@@ -226,6 +229,7 @@ def group_report_warnings(group, when: str, group_records, output_directory: Pat
         print(f" Always reported warnings {len(always):,}".center(CONSOLE_SIZE, "-"))
         for cw in always:
             print(f"{cw.filename}:{cw.lineno}")
+            logger.warning("group_report_warnings(group,when,group_records,output_directory)=%s,%s,%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail %s", group, when, group_records, output_directory, group_records)
             print(f"  {cw.category} - {cw.message}")
             print()
 

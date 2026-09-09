@@ -84,6 +84,7 @@ class GitHook(BaseHook):
                 )
             },
         }
+        log.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(
         self, git_conn_id: str = "git_default", repo_url: str | None = None, *args, **kwargs
@@ -201,6 +202,7 @@ class GitHook(BaseHook):
             self.repo_url = os.path.expanduser(self.repo_url)
 
     def set_git_env(self, key: str | None = None) -> None:
+        log.warning("set_git_env(self,key)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key)
         self.env["GIT_SSH_COMMAND"] = self._build_ssh_command(key)
 
     @contextlib.contextmanager

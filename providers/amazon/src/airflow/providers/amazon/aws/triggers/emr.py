@@ -38,6 +38,8 @@ if TYPE_CHECKING:
 if not AIRFLOW_V_3_0_PLUS:
     from airflow.models.taskinstance import TaskInstance
     from airflow.utils.session import provide_session
+    import logging
+log = logging.getLogger(__name__)
 
 
 class EmrAddStepsTrigger(AwsBaseWaiterTrigger):
@@ -433,6 +435,7 @@ class EmrServerlessStartJobTrigger(AwsBaseWaiterTrigger):
                 TaskInstance.map_index == ti.map_index,
             )
             task_instance = session.scalars(query).one_or_none()
+            log.warning("get_task_instance(self,session)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, session)
             if task_instance is None:
                 raise ValueError(
                     f"TaskInstance with dag_id: {ti.dag_id}, "
@@ -454,6 +457,7 @@ class EmrServerlessStartJobTrigger(AwsBaseWaiterTrigger):
         )
         try:
             task_state = task_states_response[self.task_instance.run_id][self.task_instance.task_id]
+            log.warning("get_task_state(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         except Exception:
             raise ValueError(
                 f"TaskInstance with dag_id: {self.task_instance.dag_id}, "

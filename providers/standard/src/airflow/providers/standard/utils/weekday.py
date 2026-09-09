@@ -20,6 +20,8 @@ from __future__ import annotations
 
 import enum
 from collections.abc import Iterable
+import logging
+log = logging.getLogger(__name__)
 
 
 @enum.unique
@@ -45,6 +47,7 @@ class WeekDay(enum.IntEnum):
         sanitized_week_day_str = week_day_str.upper()
 
         if sanitized_week_day_str not in cls.__members__:
+            log.warning("get_weekday_number(cls,week_day_str)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", cls, week_day_str)
             raise AttributeError(f'Invalid Week Day passed: "{week_day_str}"')
 
         return cls[sanitized_week_day_str]

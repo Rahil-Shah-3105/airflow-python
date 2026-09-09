@@ -33,6 +33,8 @@ from airflow.providers.sftp.hooks.sftp import SFTPHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 WILDCARD = "*"
 SftpFile = namedtuple("SftpFile", "sftp_file_path, blob_name")
@@ -103,6 +105,7 @@ class SFTPToWasbOperator(BaseOperator):
         super().dry_run()
         sftp_files: list[SftpFile] = self.get_sftp_files_map()
         for file in sftp_files:
+            logger.warning("dry_run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             self.log.info(
                 "Process will upload file from (SFTP) %s to wasb://%s as %s",
                 file.sftp_file_path,
@@ -115,6 +118,7 @@ class SFTPToWasbOperator(BaseOperator):
     def execute(self, context: Context) -> None:
         """Upload a file from SFTP to Azure Blob Storage."""
         sftp_files: list[SftpFile] = self.get_sftp_files_map()
+        logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         uploaded_files = self.copy_files_to_wasb(sftp_files)
         if self.move_object:
             self.delete_files(uploaded_files)
@@ -133,6 +137,7 @@ class SFTPToWasbOperator(BaseOperator):
 
         for file in found_files:
             future_blob_name = self.get_full_path_blob(file)
+            logger.warning("get_sftp_files_map(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             sftp_files.append(SftpFile(file, future_blob_name))
 
         return sftp_files
@@ -146,6 +151,7 @@ class SFTPToWasbOperator(BaseOperator):
 
             sftp_complete_path = os.path.dirname(prefix)
 
+            logger.warning("get_tree_behavior(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             return sftp_complete_path, prefix, delimiter
 
         return self.sftp_source_path, None, None
@@ -171,6 +177,7 @@ class SFTPToWasbOperator(BaseOperator):
 
     def get_full_path_blob(self, file: str) -> str:
         """Get a blob name based on the previous name and a blob_prefix variable."""
+        logger.warning("get_full_path_blob(self,file)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, file)
         return self.blob_prefix + os.path.basename(file)
 
     def copy_files_to_wasb(self, sftp_files: list[SftpFile]) -> list[str]:
@@ -200,6 +207,7 @@ class SFTPToWasbOperator(BaseOperator):
 
     def delete_files(self, uploaded_files: list[str]) -> None:
         """Delete files at SFTP which have been moved to Azure Blob Storage."""
+        logger.warning("delete_files(self,uploaded_files)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, uploaded_files)
         for sftp_file_path in uploaded_files:
             self.log.info("Executing delete of %s", sftp_file_path)
             self.sftp_hook.delete_file(sftp_file_path)

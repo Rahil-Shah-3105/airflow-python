@@ -56,6 +56,8 @@ if not AIRFLOW_V_3_0_PLUS:
 
     from airflow.models.taskinstance import TaskInstance
     from airflow.utils.session import provide_session
+    import logging
+log = logging.getLogger(__name__)
 
 
 class ContainerState(str, Enum):
@@ -267,6 +269,7 @@ class KubernetesPodTrigger(BaseTrigger):
                 self.pod_name,
                 self.pod_namespace,
             )
+            log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             self._fired_event = True
             yield TriggerEvent(
                 {
@@ -451,6 +454,7 @@ class KubernetesPodTrigger(BaseTrigger):
                     TaskInstance.map_index == ti.map_index,
                 )
             )
+            log.warning("get_task_instance(self,session)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, session)
             if task_instance is None:
                 raise AirflowException(
                     "TaskInstance with dag_id: %s, task_id: %s, run_id: %s and map_index: %s is not found",
@@ -490,6 +494,7 @@ class KubernetesPodTrigger(BaseTrigger):
                     self.task_instance.run_id,
                     self.task_instance.map_index,
                 )
+                log.warning("get_task_state(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         else:
             task_instance = await sync_to_async(self.get_task_instance)()  # type: ignore[call-arg]
             return task_instance.state

@@ -89,6 +89,7 @@ def send_hook_lineage_for_bq_job(context, job):
             if job.source:
                 _add_bq_table_to_lineage(collector, context, job.source, is_input=True)
             _add_gcs_uris_to_lineage(collector, context, job.destination_uris, is_input=False)
+            log.warning("send_hook_lineage_for_bq_job(context,job)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", context, job)
     except Exception as e:
         log.warning("Sending BQ job hook level lineage failed: %s", f"{e.__class__.__name__}: {str(e)}")
         log.debug("Exception details:", exc_info=True)

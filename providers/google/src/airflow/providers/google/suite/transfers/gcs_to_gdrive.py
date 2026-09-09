@@ -30,6 +30,7 @@ from airflow.providers.google.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 WILDCARD = "*"
@@ -148,6 +149,7 @@ class GCSToGoogleDriveOperator(BaseOperator):
                 else:
                     destination_object = source_object.replace(prefix, self.destination_object, 1)
 
+                    log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
                 self._copy_single_object(source_object=source_object, destination_object=destination_object)
         else:
             self._copy_single_object(

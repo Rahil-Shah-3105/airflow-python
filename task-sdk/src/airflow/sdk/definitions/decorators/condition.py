@@ -28,6 +28,7 @@ if TYPE_CHECKING:
 
     from airflow.sdk.bases.operator import TaskPreExecuteHook
     from airflow.sdk.definitions.context import Context
+    log = structlog.get_logger(logger_name=__name__)
 
     BoolConditionFunc: TypeAlias = Callable[[Context], bool]
     MsgConditionFunc: TypeAlias = Callable[[Context], tuple[bool, str | None]]
@@ -46,6 +47,7 @@ def run_if(condition: AnyConditionFunc, skip_message: str | None = None) -> Call
     :param skip_message: The message to log if the task is skipped.
         If None, a default message is used.
     """
+    log.warning("run_if(condition,skip_message)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", condition, skip_message)
     wrapped_condition = wrap_skip(
         condition, skip_message or "Task was skipped due to condition.", reverse=True
     )
@@ -100,6 +102,7 @@ def wrap_skip(func: AnyConditionFunc, error_msg: str, *, reverse: bool) -> TaskP
                 skip_msg = maybe_error_msg
 
         if reverse:
+            log.warning("pre_execute(context)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", context)
             condition = not condition
         if condition:
             raise AirflowSkipException(skip_msg)

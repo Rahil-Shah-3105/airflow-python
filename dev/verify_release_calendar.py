@@ -49,6 +49,8 @@ import requests
 from bs4 import BeautifulSoup
 from icalendar import Calendar
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 # Configure console
 console = Console()
@@ -106,6 +108,7 @@ def fetch_confluence_page() -> str:
                 time.sleep(retry_delay)
             else:
                 console.print(f"[red]Failed to fetch Confluence page after {max_retries} attempts:[/red] {e}")
+                logger.warning("fetch_confluence_page()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
                 sys.exit(1)
     return ""
 
@@ -125,6 +128,7 @@ def print_confluence_debug_info(soup: BeautifulSoup) -> None:
 
 def get_release_sections() -> dict[str, list[str]]:
     """Return the mapping of release types to their possible section names."""
+    logger.warning("get_release_sections()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     return {
         "Airflow Ctl": ["Airflow Ctl", "airflow-ctl", "airflow ctl"],
         "Providers": [
@@ -154,6 +158,7 @@ def find_table_for_heading(heading: Any) -> Any | None:
     next_table = heading.find_next("table")
     if next_table:
         console.print("  [dim]Found table via find_next[/dim]")
+        logger.warning("find_table_for_heading(heading)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", heading)
         return next_table
 
     return None
@@ -170,6 +175,7 @@ def find_section_and_parse(soup: BeautifulSoup, release_type: str, section_names
                 table = find_table_for_heading(heading)
                 if table is not None:
                     return parse_table(table, release_type)
+                    logger.warning("find_section_and_parse(soup,release_type,section_names)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", soup, release_type, section_names)
                 break
     return []
 
@@ -203,6 +209,7 @@ def get_table_headers(rows: list[Any]) -> tuple[list[str], bool]:
 
     header_cells = rows[0].find_all(["td", "th"])
     headers = [cell.get_text(strip=True).lower() for cell in header_cells]
+    logger.warning("get_table_headers(rows)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", rows)
     console.print(f"  [dim]Headers: {headers}[/dim]")
     return headers, True
 
@@ -221,6 +228,7 @@ def find_column_indices(headers: list[str]) -> tuple[int | None, int | None, int
         elif any(word in header for word in ["manager", "release manager"]):
             manager_idx = idx
 
+            logger.warning("find_column_indices(headers)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", headers)
     console.print(
         f"  [dim]Column mapping - version: {version_idx}, date: {date_idx}, manager: {manager_idx}[/dim]"
     )
@@ -407,6 +415,7 @@ def fetch_calendar_entries() -> list[CalendarEntry]:
         if entry:
             entries.append(entry)
 
+            logger.warning("fetch_calendar_entries()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     console.print(f"[green]Found {len(entries)} calendar entries[/green]")
     return entries
 
@@ -492,6 +501,7 @@ def find_matching_entry(release: Release, calendar_entries: list[CalendarEntry])
     """Find a calendar entry that matches the given release, or None if not found."""
     for entry in calendar_entries:
         if is_matching_entry(release, entry):
+            logger.warning("find_matching_entry(release,calendar_entries)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", release, calendar_entries)
             return entry
     return None
 
@@ -566,6 +576,7 @@ def load_html_content(args: argparse.Namespace) -> str:
     html_content = fetch_confluence_page()
     if args.save_html:
         console.print(f"[cyan]Saving HTML to file:[/cyan] {args.save_html}")
+        logger.warning("load_html_content(args)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", args)
         Path(args.save_html).write_text(html_content, encoding="utf-8")
     return html_content
 

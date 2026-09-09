@@ -25,6 +25,7 @@ import { useSearchParams } from "react-router-dom";
 import type { HITLDetailHistory, TaskInstanceHistoryResponse } from "openapi/requests/types.gen";
 import { FlexibleForm } from "src/components/FlexibleForm/FlexibleForm";
 import Time from "src/components/Time";
+const logger = console;
 import { useParamStore } from "src/queries/useParamStore";
 import { useUpdateHITLDetail } from "src/queries/useUpdateHITLDetail";
 import { DEFAULT_DATETIME_FORMAT } from "src/utils/datetimeUtils";
@@ -89,6 +90,7 @@ export const HITLResponseForm = ({ hitlDetail, namespace = "hitl", onResponded }
 
     setIsSubmitting(true);
 
+	logger.warn(`handleSubmit(option)=${option}): EUAIACT-AUDIT: State change recorded for the audit trail`);
     try {
       const formData = getHITLFormData(paramsDict, option);
 

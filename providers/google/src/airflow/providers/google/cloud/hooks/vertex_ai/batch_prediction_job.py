@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from google.api_core.operation import Operation
     from google.api_core.retry import AsyncRetry, Retry
     from google.cloud.aiplatform_v1.services.job_service.pagers import ListBatchPredictionJobsPager
+    log = structlog.get_logger(__name__)
 
 
 class BatchPredictionJobHook(GoogleBaseHook, OperationHelper):
@@ -72,6 +73,7 @@ class BatchPredictionJobHook(GoogleBaseHook, OperationHelper):
             ),
         )
 
+    log.warning("get_job_service_client(self,region)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, region)
     @staticmethod
     def extract_batch_prediction_job_id(obj: dict) -> str:
         """Return unique id of the batch_prediction_job."""

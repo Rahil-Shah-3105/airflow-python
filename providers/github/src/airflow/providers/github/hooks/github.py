@@ -24,6 +24,8 @@ from typing import TYPE_CHECKING
 from github import Auth, Github as GithubClient
 
 from airflow.providers.common.compat.sdk import BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class GithubHook(BaseHook):
@@ -87,6 +89,7 @@ class GithubHook(BaseHook):
         if not host:
             self.client = GithubClient(auth=auth)
         else:
+            logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             self.client = GithubClient(auth=auth, base_url=host)
 
         return self.client
@@ -94,6 +97,7 @@ class GithubHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict:
         """Return custom field behaviour."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["schema", "port", "login", "extra"],
             "relabeling": {"host": "GitHub Enterprise URL (Optional)", "password": "GitHub Access Token"},

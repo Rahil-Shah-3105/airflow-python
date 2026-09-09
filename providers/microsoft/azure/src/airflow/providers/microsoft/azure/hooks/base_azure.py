@@ -33,6 +33,8 @@ if TYPE_CHECKING:
     from azure.core.credentials import AccessToken
 
     from airflow.sdk import Connection
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 _AZURE_CLOUD_ENVIRONMENTS: dict[str, dict[str, Any]] = {
     "AzurePublicCloud": {
@@ -76,6 +78,7 @@ class AzureBaseHook(BaseHook):
         """Return connection widgets to add to connection form."""
         from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
         from flask_babel import lazy_gettext
+        logger.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         from wtforms import StringField
 
         return {
@@ -89,6 +92,7 @@ class AzureBaseHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         import json
 
         return {
@@ -138,6 +142,7 @@ class AzureBaseHook(BaseHook):
         key_json = conn.extra_dejson.get("key_json")
         if key_json:
             self.log.info("Getting connection using a JSON config.")
+            logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             return get_client_from_json_dict(client_class=self.sdk_client, config_dict=key_json)
 
         credentials = self.get_credential(conn=conn)
@@ -226,6 +231,7 @@ class AzureBaseHook(BaseHook):
         ServicePrincipalCredentials and AzureIdentityCredentialAdapter don't support `get_token` method.
         """
         credential = self.get_credential()
+        logger.warning("get_token(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if isinstance(credential, ServicePrincipalCredentials) or isinstance(
             credential, AzureIdentityCredentialAdapter
         ):

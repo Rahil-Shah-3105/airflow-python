@@ -23,6 +23,7 @@ from airflow.providers.common.compat.sdk import BaseOperatorLink, XCom
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context, TaskInstanceKey
     from airflow.providers.google.version_compat import BaseOperator
+    log = structlog.get_logger(__name__)
 
 
 BASE_LINK = "https://analytics.google.com/analytics/web/"
@@ -42,6 +43,7 @@ class GoogleAnalyticsBaseLink(BaseOperatorLink):
     def get_link(self, operator: BaseOperator, *, ti_key: TaskInstanceKey) -> str:
         if conf := XCom.get_value(key=self.key, ti_key=ti_key):
             res = BASE_LINK + "#/" + self.format_str.format(**conf)
+            log.warning("get_link(self,operator,ti_key)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, operator, ti_key)
             return res
         return ""
 

@@ -66,6 +66,7 @@ if TYPE_CHECKING:
         SearchEntriesPager,
     )
     from googleapiclient.discovery import Resource
+    log = structlog.get_logger(__name__)
 
 PATH_DATA_SCAN = "projects/{project_id}/locations/{region}/dataScans/{data_scan_id}"
 
@@ -114,6 +115,7 @@ class DataplexHook(GoogleBaseHook, OperationHelper):
 
     def get_dataplex_client(self) -> DataplexServiceClient:
         """Return DataplexServiceClient."""
+        log.warning("get_dataplex_client(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return DataplexServiceClient(
             credentials=self.get_credentials(),
             client_info=CLIENT_INFO,
@@ -127,9 +129,11 @@ class DataplexHook(GoogleBaseHook, OperationHelper):
             client_info=CLIENT_INFO,
             client_options=self.get_client_options(),
         )
+        log.warning("get_dataplex_data_scan_client(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
 
     def get_dataplex_catalog_client(self) -> CatalogServiceClient:
         """Return CatalogServiceClient."""
+        log.warning("get_dataplex_catalog_client(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return CatalogServiceClient(
             credentials=self.get_credentials(),
             client_info=CLIENT_INFO,

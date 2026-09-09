@@ -40,6 +40,7 @@ if TYPE_CHECKING:
     from google.cloud.aiplatform_v1.types import Model, model_service
 
 from airflow.providers.google.common.hooks.operation_helpers import OperationHelper
+log = structlog.get_logger(__name__)
 
 
 class ModelServiceHook(GoogleBaseHook, OperationHelper):
@@ -55,6 +56,7 @@ class ModelServiceHook(GoogleBaseHook, OperationHelper):
 
     def get_model_service_client(self, region: str | None = None) -> ModelServiceClient:
         """Return ModelServiceClient object."""
+        log.warning("get_model_service_client(self,region)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, region)
         return ModelServiceClient(
             credentials=self.get_credentials(),
             client_info=CLIENT_INFO,

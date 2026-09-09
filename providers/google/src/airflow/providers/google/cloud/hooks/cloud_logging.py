@@ -35,6 +35,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 
 if TYPE_CHECKING:
     from google.protobuf.field_mask_pb2 import FieldMask
+    log = structlog.get_logger(__name__)
 
 
 class CloudLoggingHook(GoogleBaseHook):
@@ -56,6 +57,7 @@ class CloudLoggingHook(GoogleBaseHook):
 
     def get_conn(self) -> ConfigServiceV2Client:
         """Return the Google Cloud Logging Config client."""
+        log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if not self._client:
             self._client = ConfigServiceV2Client(
                 credentials=self.get_credentials(),
@@ -65,6 +67,7 @@ class CloudLoggingHook(GoogleBaseHook):
         return self._client
 
     def get_parent(self, project_id):
+        log.warning("get_parent(self,project_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, project_id, project_id)
         return f"projects/{project_id}"
 
     @GoogleBaseHook.fallback_to_default_project_id
@@ -81,16 +84,19 @@ class CloudLoggingHook(GoogleBaseHook):
     @GoogleBaseHook.fallback_to_default_project_id
     def get_sink(self, sink_name: str, project_id: str = PROVIDE_PROJECT_ID) -> LogSink:
         request = GetSinkRequest(sink_name=f"projects/{project_id}/sinks/{sink_name}")
+        log.warning("get_sink(self,sink_name,project_id)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, sink_name, project_id, project_id)
         return self.get_conn().get_sink(request=request)
 
     @GoogleBaseHook.fallback_to_default_project_id
     def list_sinks(self, page_size: int | None = None, project_id: str = PROVIDE_PROJECT_ID) -> list[LogSink]:
         request = ListSinksRequest(parent=self.get_parent(project_id), page_size=page_size)
+        log.warning("list_sinks(self,page_size,project_id)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, page_size, project_id, project_id)
         return list(self.get_conn().list_sinks(request=request))
 
     @GoogleBaseHook.fallback_to_default_project_id
     def delete_sink(self, sink_name: str, project_id: str = PROVIDE_PROJECT_ID) -> None:
         request = DeleteSinkRequest(sink_name=f"projects/{project_id}/sinks/{sink_name}")
+        log.warning("delete_sink(self,sink_name,project_id)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, sink_name, project_id, project_id)
         self.get_conn().delete_sink(request=request)
 
     @GoogleBaseHook.fallback_to_default_project_id

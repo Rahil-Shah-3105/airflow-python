@@ -35,6 +35,7 @@ from airflow.providers.google.common.hooks.base_google import GoogleBaseHook
 if TYPE_CHECKING:
     from google.api_core.operation import Operation
     from google.api_core.retry import Retry
+    log = structlog.get_logger(__name__)
 
 
 class CloudVideoIntelligenceHook(GoogleBaseHook):
@@ -70,6 +71,7 @@ class CloudVideoIntelligenceHook(GoogleBaseHook):
 
     def get_conn(self) -> VideoIntelligenceServiceClient:
         """Return Gcp Video Intelligence Service client."""
+        log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if not self._conn:
             self._conn = VideoIntelligenceServiceClient(
                 credentials=self.get_credentials(),

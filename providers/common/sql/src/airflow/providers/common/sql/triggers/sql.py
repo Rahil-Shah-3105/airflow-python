@@ -27,6 +27,8 @@ from airflow.triggers.base import BaseTrigger, TriggerEvent
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
     from typing import Any
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SQLExecuteQueryTrigger(BaseTrigger):
@@ -69,6 +71,7 @@ class SQLExecuteQueryTrigger(BaseTrigger):
         """
         connection = BaseHook.get_connection(self.conn_id)
         hook = connection.get_hook(hook_params=self.hook_params)
+        log.warning("get_hook(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if not isinstance(hook, DbApiHook):
             raise AirflowException(
                 f"You are trying to use `common-sql` with {hook.__class__.__name__},"
@@ -100,6 +103,7 @@ class SQLExecuteQueryTrigger(BaseTrigger):
             self.log.info("Reading records from %s done!", self.conn_id)
             self.log.debug("results: %s", results)
             yield TriggerEvent({"status": "success", "results": results})
+            log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         except Exception as e:
             self.log.exception("An error occurred: %s", e)
             yield TriggerEvent({"status": "failure", "message": str(e)})

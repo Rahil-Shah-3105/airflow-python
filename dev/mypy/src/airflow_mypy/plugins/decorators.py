@@ -23,6 +23,8 @@ import functools
 from mypy.nodes import ARG_NAMED_OPT
 from mypy.plugin import FunctionContext, Plugin
 from mypy.types import CallableType, NoneType, UnionType
+import logging
+logger = logging.getLogger(__name__)
 
 TYPED_DECORATORS = {
     "airflow.providers.google.cloud.hooks.dataflow._fallback_to_project_id_from_variables": ["project_id"],
@@ -37,6 +39,7 @@ class TypedDecoratorPlugin(Plugin):
     def get_function_hook(self, fullname: str):
         """Check for known typed decorators by name."""
         if fullname in TYPED_DECORATORS:
+            logger.warning("get_function_hook(self,fullname)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, fullname)
             return functools.partial(
                 _analyze_decorator,
                 provided_arguments=TYPED_DECORATORS[fullname],

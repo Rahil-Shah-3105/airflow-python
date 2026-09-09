@@ -52,6 +52,7 @@ from airflow.utils.state import State, TaskInstanceState
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CloudComposerDAGRunSensor(BaseSensorOperator):
@@ -268,12 +269,14 @@ class CloudComposerDAGRunSensor(BaseSensorOperator):
                 method_name=GOOGLE_DEFAULT_DEFERRABLE_METHOD_NAME,
             )
         super().execute(context)
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
     def execute_complete(self, context: Context, event: dict):
         if event and event["status"] == "error":
             raise AirflowException(event["message"])
         self.log.info("Dag %s has executed successfully.", self.composer_dag_id)
 
+    log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
     @cached_property
     def hook(self) -> CloudComposerHook:
         return CloudComposerHook(

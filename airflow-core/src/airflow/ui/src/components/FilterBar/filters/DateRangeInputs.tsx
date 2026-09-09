@@ -26,6 +26,7 @@ import type { DateRangeEditingState, ValidationError } from "src/hooks/useDateRa
 import { DATE_INPUT_FORMAT, TIME_INPUT_FORMAT } from "src/hooks/useDateRangeFilter";
 
 import type { DateRangeValue } from "../types";
+const logger = console;
 import { DateInput } from "./DateInput";
 
 type DateRangeInputsProps = {
@@ -65,6 +66,7 @@ export const DateRangeInputs = ({
       return "danger.solid";
     }
     if (editingState.selectionTarget === fieldName) {
+	logger.warn(`getBorderColor(fieldName)=${fieldName}): EUAIACT-AUDIT: Record access recorded for the audit trail`);
       return "brand.focusRing";
     }
 

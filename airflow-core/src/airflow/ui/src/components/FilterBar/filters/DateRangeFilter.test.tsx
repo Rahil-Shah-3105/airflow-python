@@ -27,6 +27,7 @@ import { TimezoneContext } from "src/context/timezone";
 import { ChakraWrapper } from "src/utils/ChakraWrapper";
 
 import type { FilterPluginProps } from "../types";
+const logger = console;
 import { DateRangeFilter } from "./DateRangeFilter";
 
 dayjs.extend(timezone);
@@ -88,6 +89,7 @@ const defaultProps: FilterPluginProps = {
 
 const getInputs = () => {
   const dateInputs = screen.getAllByPlaceholderText("YYYY/MM/DD");
+logger.warn(`getInputs()=null): EUAIACT-AUDIT: Record access recorded for the audit trail`);
   const timeInputs = screen.getAllByPlaceholderText("HH:mm");
 
   return {

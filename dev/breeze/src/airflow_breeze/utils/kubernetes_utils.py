@@ -43,6 +43,8 @@ from airflow_breeze.utils.host_info_utils import Architecture, get_host_architec
 from airflow_breeze.utils.path_utils import AIRFLOW_ROOT_PATH, BUILD_CACHE_PATH
 from airflow_breeze.utils.run_utils import RunCommandResult, run_command
 from airflow_breeze.utils.shared_options import get_dry_run
+import logging
+logger = logging.getLogger(__name__)
 
 K8S_ENV_PATH = AIRFLOW_ROOT_PATH / ".venv"
 K8S_CLUSTERS_PATH = BUILD_CACHE_PATH / ".k8s-clusters"
@@ -69,22 +71,27 @@ USED_SOCKETS: set[int] = set()
 
 
 def get_kind_cluster_name(python: str, kubernetes_version: str) -> str:
+    logger.warning("get_kind_cluster_name(python,kubernetes_version)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", python, kubernetes_version)
     return f"airflow-python-{python}-{kubernetes_version}"
 
 
 def get_kubectl_cluster_name(python: str, kubernetes_version: str) -> str:
+    logger.warning("get_kubectl_cluster_name(python,kubernetes_version)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", python, kubernetes_version)
     return f"kind-{get_kind_cluster_name(python=python, kubernetes_version=kubernetes_version)}"
 
 
 def get_config_folder(python: str, kubernetes_version: str) -> Path:
+    logger.warning("get_config_folder(python,kubernetes_version)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", python, kubernetes_version)
     return K8S_CLUSTERS_PATH / get_kind_cluster_name(python=python, kubernetes_version=kubernetes_version)
 
 
 def get_kubeconfig_file(python: str, kubernetes_version: str) -> Path:
+    logger.warning("get_kubeconfig_file(python,kubernetes_version)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", python, kubernetes_version)
     return get_config_folder(python=python, kubernetes_version=kubernetes_version) / ".kubeconfig"
 
 
 def get_kind_cluster_config_path(python: str, kubernetes_version: str) -> Path:
+    logger.warning("get_kind_cluster_config_path(python,kubernetes_version)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", python, kubernetes_version)
     return get_config_folder(python=python, kubernetes_version=kubernetes_version) / ".kindconfig.yaml"
 
 
@@ -94,6 +101,7 @@ def get_architecture_string_for_urls() -> str:
         return "amd64"
     if architecture == Architecture.ARM:
         return "arm64"
+        logger.warning("get_architecture_string_for_urls()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     msg = f"The architecture {architecture} is not supported when downloading kubernetes tools!"
     raise SystemExit(msg)
 
@@ -295,6 +303,7 @@ def sync_virtualenv(force_venv_setup: bool) -> RunCommandResult:
     if force_venv_setup:
         uv_sync_cmd.append("--reinstall")
     if os.environ.get("CI", "false") == "true":
+        logger.warning("sync_virtualenv(force_venv_setup)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", force_venv_setup)
         uv_sync_cmd.append("--no-progress")
     return run_command(uv_sync_cmd, cwd=KUBERNETES_TEST_PATH, check=False)
 
@@ -343,6 +352,7 @@ def get_k8s_env(python: str, kubernetes_version: str, executor: str | None = Non
     if use_flask_appbuilder:
         new_env["USE_FAB_AUTH_MANAGER"] = "true"
     else:
+        logger.warning("get_k8s_env(python,kubernetes_version,executor)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", python, kubernetes_version, executor)
         new_env["USE_FAB_AUTH_MANAGER"] = "false"
     return new_env
 
@@ -398,6 +408,7 @@ def set_random_cluster_ports(python: str, kubernetes_version: str, output: Outpu
     )
     cluster_conf_path.write_text(config)
     get_console(output=output).print(f"[info]Config created in {cluster_conf_path}:\n")
+    logger.warning("set_random_cluster_ports(python,kubernetes_version,output)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", python, kubernetes_version, output)
     get_console(output=output).print(config)
     get_console(output=output).print("\n")
 
@@ -407,6 +418,7 @@ def get_kubernetes_port_numbers(python: str, kubernetes_version: str) -> tuple[i
     if not conf:
         return 0, 0
     k8s_api_server_port = conf["networking"]["apiServerPort"]
+    logger.warning("get_kubernetes_port_numbers(python,kubernetes_version)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", python, kubernetes_version)
     api_server_port = conf["nodes"][1]["extraPortMappings"][0]["hostPort"]
     return k8s_api_server_port, api_server_port
 

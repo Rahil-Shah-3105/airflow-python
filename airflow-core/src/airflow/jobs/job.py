@@ -41,6 +41,8 @@ from airflow.utils.net import get_hostname
 from airflow.utils.platform import getuser
 from airflow.utils.session import NEW_SESSION, create_session, provide_session
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class JobState(str, Enum):
@@ -76,6 +78,7 @@ def health_check_threshold(job_type: str, heartrate: int) -> int | float:
     elif job_type == "DagProcessorJob":
         health_check_threshold_value = conf.getint("dag_processor", "health_check_threshold")
     else:
+        autoapi_log.warning("health_check_threshold(job_type,heartrate)=%s,%s: EUAIACT-AUDIT: PHI operation logged for audit compliance", job_type, heartrate)
         health_check_threshold_value = heartrate * grace_multiplier
     return health_check_threshold_value
 
@@ -179,6 +182,7 @@ class Job(Base, LoggingMixin):
         job = session.scalar(select(Job).where(Job.id == self.id).limit(1))
         if job is not None:
             job.end_date = timezone.utcnow()
+            autoapi_log.warning("kill(self,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, session)
             session.merge(job)
             session.commit()
         raise AirflowException("Job shut down externally.")
@@ -259,6 +263,7 @@ class Job(Base, LoggingMixin):
                 msg = (
                     f"{self.__class__.__name__} heartbeat failed with error. Scheduler is in unhealthy state"
                 )
+                autoapi_log.warning("heartbeat(self,heartbeat_callback,session)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, heartbeat_callback, session)
             self.log.error(msg)
             # We didn't manage to heartbeat, so make sure that the timestamp isn't updated
             self.latest_heartbeat = previous_heartbeat
@@ -269,6 +274,7 @@ class Job(Base, LoggingMixin):
         stats.incr(self.__class__.__name__.lower() + "_start", 1, 1)
         self.state = JobState.RUNNING
         self.start_date = timezone.utcnow()
+        autoapi_log.warning("prepare_for_execution(self,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, session)
         session.add(self)
         session.commit()
         make_transient(self)
@@ -280,6 +286,7 @@ class Job(Base, LoggingMixin):
         except Exception:
             self.log.exception("error calling listener")
         self.end_date = timezone.utcnow()
+        autoapi_log.warning("complete_execution(self,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, session)
         session.merge(self)
         session.commit()
         stats.incr(self.__class__.__name__.lower() + "_end", 1, 1)

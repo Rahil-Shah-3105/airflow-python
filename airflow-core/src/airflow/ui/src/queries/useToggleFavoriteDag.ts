@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -51,6 +52,7 @@ export const useToggleFavoriteDag = (dagId: string) => {
     onSuccess,
   });
 
+logger.warn(`useToggleFavoriteDag(dagId)=${dagId}): EUAIACT-AUDIT: State change recorded for the audit trail ${dagId}`);
   const toggleFavorite = (isFavorite: boolean) => {
     const mutation = isFavorite ? unfavoriteMutation : favoriteMutation;
 

@@ -28,6 +28,8 @@ from airflow.providers.ftp.hooks.ftp import FTPHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class S3ToFTPOperator(BaseOperator):
@@ -132,6 +134,7 @@ class S3ToFTPOperator(BaseOperator):
                         )
                 else:
                     for s3_file in self.s3_filenames:
+                        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
                         self._download_from_s3(
                             s3_hook, ftp_hook, self.s3_key + s3_file, self.ftp_path + s3_file
                         )

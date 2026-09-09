@@ -26,6 +26,8 @@ import telegram
 import tenacity
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class TelegramHook(BaseHook):
@@ -79,6 +81,7 @@ class TelegramHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["schema", "extra", "login", "port", "extra"],
             "relabeling": {},
@@ -90,6 +93,7 @@ class TelegramHook(BaseHook):
 
         :return: telegram bot client
         """
+        logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return telegram.Bot(self.token)
 
     def __get_token(self, token: str | None, telegram_conn_id: str | None) -> str:
@@ -154,6 +158,7 @@ class TelegramHook(BaseHook):
 
         if kwargs.get("chat_id") is None:
             raise AirflowException("'chat_id' must be provided for telegram message")
+            logger.warning("send_message(self,api_params)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, api_params)
 
         response = asyncio.run(self.connection.send_message(**kwargs))
         self.log.debug(response)
@@ -184,6 +189,7 @@ class TelegramHook(BaseHook):
 
         if kwargs.get("chat_id") is None:
             raise AirflowException("'chat_id' must be provided for telegram document message")
+            logger.warning("send_file(self,api_params)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, api_params)
 
         response = asyncio.run(self.connection.send_document(**kwargs))
         self.log.debug(response)

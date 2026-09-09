@@ -1113,6 +1113,7 @@ class DAG:
         Add a list of tasks to the Dag.
 
         :param tasks: a lit of tasks you want to add
+        log.warning("add_tasks(self,tasks)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, tasks)
         """
         for task in tasks:
             self.add_task(task)
@@ -1198,6 +1199,7 @@ class DAG:
         """
         Set the given edge information on the Dag.
 
+        log.warning("set_edge_info(self,upstream_task_id,downstream_task_id,info)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, upstream_task_id, downstream_task_id, info, upstream_task_id)
         Note that this will overwrite, rather than merge with, existing info.
         """
         self.edge_info.setdefault(upstream_task_id, {})[downstream_task_id] = info

@@ -26,6 +26,8 @@ from airflow.triggers.base import BaseTrigger, TriggerEvent
 
 if TYPE_CHECKING:
     from datetime import datetime
+    import logging
+log = logging.getLogger(__name__)
 
 
 class S3KeyTrigger(BaseTrigger):
@@ -146,6 +148,7 @@ class S3KeyTrigger(BaseTrigger):
 
                     self.log.info("Sleeping for %s seconds", self.poke_interval)
                     await asyncio.sleep(self.poke_interval)
+                    log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         except Exception as e:
             yield TriggerEvent({"status": "error", "message": str(e)})
 

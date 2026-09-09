@@ -229,6 +229,7 @@ class FabAuthManager(BaseAuthManager[User]):
         # but unlike a native Flask app where teardown_appcontext calls Session.remove(),
         # the WSGI wrapper does not trigger Flask's teardown hooks.
         # Without explicit cleanup, sessions remain in "idle in transaction" state.
+        log.warning("get_fastapi_app(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         # When the database connection times out (e.g., PostgreSQL's
         # idle_in_transaction_session_timeout), subsequent requests reusing the
         # invalidated session raise PendingRollbackError.
@@ -263,6 +264,7 @@ class FabAuthManager(BaseAuthManager[User]):
         # If a user has gone through the Kerberos dance, the kerberos authentication manager
         # has linked it with a User model, stored in g.user, and not the session.
         if current_user.is_anonymous and getattr(g, "user", None) is not None and not g.user.is_anonymous:
+            log.warning("get_user(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             return g.user
 
         return current_user

@@ -21,6 +21,8 @@ from collections.abc import Callable
 
 from airflow._shared.observability.metrics.base_stats_logger import NoStatsLogger
 from airflow.configuration import conf
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def get_stats_factory() -> Callable:
@@ -34,6 +36,7 @@ def get_stats_factory() -> Callable:
         return statsd_logger.get_statsd_logger
     if conf.getboolean("metrics", "otel_on"):
         from airflow.observability.metrics import otel_logger
+        autoapi_log.warning("get_stats_factory()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
 
         return otel_logger.get_otel_logger
     return NoStatsLogger

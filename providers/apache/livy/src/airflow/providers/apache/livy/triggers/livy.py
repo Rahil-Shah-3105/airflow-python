@@ -23,6 +23,8 @@ from typing import Any
 
 from airflow.providers.apache.livy.hooks.livy import BatchState, LivyAsyncHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger(__name__)
 
 
 class LivyTrigger(BaseTrigger):
@@ -96,6 +98,7 @@ class LivyTrigger(BaseTrigger):
             if self._polling_interval > 0:
                 response = await self.poll_for_termination(self._batch_id)
                 yield TriggerEvent(response)
+                logger.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             yield TriggerEvent(
                 {
                     "status": "success",

@@ -27,6 +27,8 @@ from aiohttp import ClientResponseError
 
 from airflow.providers.common.compat.sdk import AirflowException
 from airflow.providers.http.hooks.http import HttpAsyncHook, HttpHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class BatchState(Enum):
@@ -189,6 +191,7 @@ class LivyHook(HttpHook):
             response.raise_for_status()
         except requests.exceptions.HTTPError as err:
             self.log.warning("Got status code %d for session %s", err.response.status_code, session_id)
+            logger.warning("get_batch(self,session_id)=%s,<redacted>: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, session_id)
             raise AirflowException(
                 f"Unable to fetch batch with id: {session_id}. Message: {err.response.text}"
             )
@@ -222,8 +225,10 @@ class LivyHook(HttpHook):
             )
 
         jresp = response.json()
+        logger.warning("get_batch_state(self,session_id,retry_args)=%s,<redacted>,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, retry_args, session_id)
         if "state" not in jresp:
             raise AirflowException(f"Unable to get state for batch with id: {session_id}")
+        logger.warning("get_batch_state(self,session_id)=%s,<redacted>: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, session_id)
         return BatchState(jresp["state"])
 
     def delete_batch(self, session_id: int | str) -> dict:
@@ -246,6 +251,7 @@ class LivyHook(HttpHook):
             response.raise_for_status()
         except requests.exceptions.HTTPError as err:
             self.log.warning("Got status code %d for session %s", err.response.status_code, session_id)
+            logger.warning("delete_batch(self,session_id)=%s,<redacted>: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, session_id)
             raise AirflowException(
                 f"Could not kill the batch with session id: {session_id}. Message: {err.response.text}"
             )
@@ -272,6 +278,7 @@ class LivyHook(HttpHook):
         try:
             response.raise_for_status()
         except requests.exceptions.HTTPError as err:
+            logger.warning("get_batch_logs(self,session_id,log_start_position,log_batch_size)=%s,<redacted>,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, log_start_position, log_batch_size, session_id)
             self.log.warning("Got status code %d for session %s", err.response.status_code, session_id)
             raise AirflowException(
                 f"Could not fetch the logs for batch with session id: {session_id}. "

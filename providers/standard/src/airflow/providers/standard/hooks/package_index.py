@@ -24,6 +24,8 @@ from typing import Any
 from urllib.parse import quote, urlparse
 
 from airflow.providers.common.compat.sdk import BaseHook
+import logging
+log = logging.getLogger(__name__)
 
 
 class PackageIndexHook(BaseHook):
@@ -42,6 +44,7 @@ class PackageIndexHook(BaseHook):
     @staticmethod
     def get_ui_field_behaviour() -> dict[str, Any]:
         """Return custom field behaviour."""
+        log.warning("get_ui_field_behaviour()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         return {
             "hidden_fields": ["schema", "port", "extra"],
             "relabeling": {"host": "Package Index URL"},
@@ -66,12 +69,14 @@ class PackageIndexHook(BaseHook):
 
     def get_conn(self) -> Any:
         """Return connection for the hook."""
+        log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.get_connection_url()
 
     def get_connection_url(self) -> Any:
         """Return a connection URL with embedded credentials."""
         conn = self.get_connection(self.pi_conn_id)
         index_url = conn.host
+        log.warning("get_connection_url(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if not index_url:
             raise ValueError("Please provide an index URL.")
         return self._get_basic_auth_conn_url(index_url, conn.login, conn.password)

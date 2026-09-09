@@ -43,6 +43,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 if TYPE_CHECKING:
     from google.api_core.retry import Retry
     from google.protobuf import field_mask_pb2
+    log = structlog.get_logger(__name__)
 
 ERR_DIFF_NAMES = """The {label} name provided in the object ({explicit_name}) is different
     than the name created from the input parameters ({constructed_name}). Please either:
@@ -143,6 +144,7 @@ class CloudVisionHook(GoogleBaseHook):
 
         :return: Google Cloud Vision client object.
         """
+        log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if not self._client:
             self._client = ProductSearchClient(
                 credentials=self.get_credentials(),

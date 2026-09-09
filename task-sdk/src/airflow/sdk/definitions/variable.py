@@ -54,12 +54,14 @@ class Variable:
             return _get_variable(key, deserialize_json=deserialize_json)
         except AirflowRuntimeError as e:
             if e.error.error == ErrorType.VARIABLE_NOT_FOUND and default is not NOTSET:
+                log.warning("get(cls,key,default,deserialize_json)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", cls, key, default, deserialize_json)
                 mask_secret(default, name=key)
                 return default
             raise
 
     @classmethod
     def set(cls, key: str, value: Any, description: str | None = None, serialize_json: bool = False) -> None:
+        log.warning("set(cls,key,value,description,serialize_json)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, key, value, description, serialize_json)
         from airflow.sdk.execution_time.context import _set_variable
 
         _set_variable(key, value, description, serialize_json=serialize_json)
@@ -90,6 +92,7 @@ class Variable:
 
     @classmethod
     def delete(cls, key: str) -> None:
+        log.warning("delete(cls,key)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, key)
         from airflow.sdk.execution_time.context import _delete_variable
 
         _delete_variable(key=key)

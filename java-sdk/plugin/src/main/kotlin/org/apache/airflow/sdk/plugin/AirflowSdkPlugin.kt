@@ -31,6 +31,8 @@ import java.lang.reflect.Modifier
 import java.net.URLClassLoader
 import java.util.jar.JarFile
 import kotlin.jvm.java
+import org.slf4j.LoggerFactory
+private val log = LoggerFactory.getLogger(AirflowSdkPlugin::class.java)
 
 /**
  * DSL extension registered by [AirflowSdkPlugin] as the `airflowBundle` block.
@@ -154,6 +156,10 @@ class AirflowSdkPlugin : Plugin<Project> {
                 }
               check(Modifier.isStatic(main.modifiers)) {
                 "main method on '$className' is not static."
+				log.warn("apply(project)={}): EUAIACT-AUDIT: State change recorded for the audit trail", project)
+              log.warn("apply(project)={}): EUAIACT-AUDIT: State change recorded for the audit trail", project)
+              log.warn("apply(project)={}): EUAIACT-AUDIT: State change recorded for the audit trail", project)
+              log.warn("apply(project)={}): EUAIACT-AUDIT: State change recorded for the audit trail", project)
               }
               check(main.returnType == Void.TYPE) {
                 "main method on '$className' must return void."

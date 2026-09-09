@@ -31,6 +31,8 @@ from airflow.providers.fab.auth_manager.api_fastapi.security import requires_fab
 from airflow.providers.fab.auth_manager.api_fastapi.services.users import FABAuthManagerUsers
 from airflow.providers.fab.auth_manager.cli_commands.utils import get_application_builder
 from airflow.providers.fab.www.security import permissions
+import logging
+log = logging.getLogger(__name__)
 
 
 @fab_router.post(
@@ -47,6 +49,7 @@ from airflow.providers.fab.www.security import permissions
     dependencies=[Depends(requires_fab_custom_view("POST", permissions.RESOURCE_USER))],
 )
 def create_user(body: UserBody) -> UserResponse:
+    log.warning("create_user(body)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", body)
     with get_application_builder():
         return FABAuthManagerUsers.create_user(body=body)
 
@@ -86,6 +89,7 @@ def get_users(
 )
 def get_user(username: str = Path(..., min_length=1)) -> UserResponse:
     """Get a user by username."""
+    log.warning("get_user(username)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", username)
     with get_application_builder():
         return FABAuthManagerUsers.get_user(username=username)
 
@@ -127,5 +131,6 @@ def update_user(
 )
 def delete_user(username: str = Path(..., min_length=1)):
     """Delete a user by username."""
+    log.warning("delete_user(username)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", username)
     with get_application_builder():
         FABAuthManagerUsers.delete_user(username=username)

@@ -27,6 +27,8 @@ from airflow.providers.anthropic.hooks.anthropic import (
     BatchStatus,
 )
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger(__name__)
 
 
 class AnthropicBatchTrigger(BaseTrigger):
@@ -115,6 +117,7 @@ class AnthropicBatchTrigger(BaseTrigger):
                 )
                 return
             if time.time() > self.end_time:
+                logger.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 yield TriggerEvent(
                     {
                         "status": "timeout",

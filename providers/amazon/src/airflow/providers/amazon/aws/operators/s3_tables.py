@@ -32,6 +32,8 @@ from airflow.utils.helpers import prune_dict
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class S3TablesCreateTableOperator(AwsBaseOperator[AwsBaseHook]):
@@ -196,6 +198,7 @@ class S3TablesDeleteNamespaceOperator(AwsBaseOperator[S3TablesHook]):
         self.hook.conn.delete_namespace(tableBucketARN=self.table_bucket_arn, namespace=self.namespace)
         self.log.info("Deleted namespace %s", self.namespace)
 
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
 class S3TablesCreateTableBucketOperator(AwsBaseOperator[S3TablesHook]):
     """

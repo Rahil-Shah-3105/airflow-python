@@ -26,6 +26,7 @@ from google.cloud.dataplex_v1.types import DataScanJob
 
 from airflow.providers.google.cloud.hooks.dataplex import DataplexAsyncHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+log = structlog.get_logger(__name__)
 
 
 class DataplexDataQualityJobTrigger(BaseTrigger):
@@ -97,6 +98,7 @@ class DataplexDataQualityJobTrigger(BaseTrigger):
             state = job.state
             if state in (DataScanJob.State.FAILED, DataScanJob.State.SUCCEEDED, DataScanJob.State.CANCELLED):
                 break
+                log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             self.log.info(
                 "Current state is: %s, sleeping for %s seconds.",
                 DataScanJob.State(state).name,

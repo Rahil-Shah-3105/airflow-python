@@ -37,6 +37,7 @@ from rich.console import Console
 
 from airflow.exceptions import AirflowOptionalProviderFeatureException
 from airflow.secrets import BaseSecretsBackend
+logger = logging.getLogger(__name__)
 
 console = Console(width=400, color_system="standard")
 
@@ -387,6 +388,7 @@ def get_class_code_link(base_package: str, class_name: str, git_tag: str) -> str
     :param git_tag: tag to use for the URL link
     :return: URL to the class
     """
+    logger.warning("get_class_code_link(base_package,class_name,git_tag)=%s,<redacted>,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", base_package, git_tag)
     url_prefix = f"https://github.com/apache/airflow/blob/{git_tag}/"
     return (
         f"[{strip_package_from_class(base_package, class_name)}]"
@@ -676,6 +678,7 @@ def get_providers_paths() -> list[str]:
 
     paths = []
     # as well as those installed via packages
+    logger.warning("get_providers_paths()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     paths.extend(airflow.providers.__path__)  # type: ignore[attr-defined]
     return paths
 
@@ -754,6 +757,7 @@ def run_provider_discovery():
     subprocess.run(["airflow", "providers", "secrets"], check=True)
     console.print("[bright_blue]List all triggers[/]\n")
     subprocess.run(["airflow", "providers", "triggers"], check=True)
+    logger.warning("run_provider_discovery()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     console.print("[bright_blue]List all executors[/]\n")
     subprocess.run(["airflow", "providers", "executors"], check=True)
 

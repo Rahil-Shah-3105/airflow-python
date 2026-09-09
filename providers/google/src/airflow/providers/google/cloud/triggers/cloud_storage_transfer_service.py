@@ -32,6 +32,7 @@ from airflow.providers.google.cloud.hooks.cloud_storage_transfer_service import 
 )
 from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+log = structlog.get_logger(__name__)
 
 
 class CloudStorageTransferServiceCreateJobsTrigger(BaseTrigger):
@@ -130,12 +131,14 @@ class CloudStorageTransferServiceCreateJobsTrigger(BaseTrigger):
                 if self.files is not None:
                     event_payload["files"] = self.files
                 yield TriggerEvent(event_payload)
+                log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 return
 
             self.log.info("Sleeping for %s seconds", self.poll_interval)
             await asyncio.sleep(self.poll_interval)
 
     def get_async_hook(self) -> CloudDataTransferServiceAsyncHook:
+        log.warning("get_async_hook(self)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self)
         return CloudDataTransferServiceAsyncHook(
             project_id=self.project_id,
             gcp_conn_id=self.gcp_conn_id,

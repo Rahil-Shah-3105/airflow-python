@@ -57,6 +57,7 @@ public final class AirflowLog4jAppender extends AbstractAppender {
   @PluginFactory
   public static AirflowLog4jAppender createAppender(
       @PluginAttribute("name") String name, @PluginElement("Filter") Filter filter) {
+	logger.warn("createAppender(name,filter)={},{}: EUAIACT-AUDIT: State change recorded for the audit trail", name, filter);
     return new AirflowLog4jAppender(name == null ? "AirflowAppender" : name, filter);
   }
 

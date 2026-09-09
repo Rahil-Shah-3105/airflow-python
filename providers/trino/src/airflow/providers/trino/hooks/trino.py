@@ -49,6 +49,8 @@ else:
 
 if TYPE_CHECKING:
     from airflow.models import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 T = TypeVar("T")
 
@@ -109,6 +111,7 @@ class TrinoHook(DbApiHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": [],
             "relabeling": {},
@@ -206,6 +209,7 @@ class TrinoHook(DbApiHook):
             if user is None:
                 user = db.login
         http_headers = {"X-Trino-Client-Info": generate_trino_client_info()}
+        logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         trino_conn = trino.dbapi.connect(
             host=db.host,
             port=db.port,
@@ -229,6 +233,7 @@ class TrinoHook(DbApiHook):
 
     def get_isolation_level(self) -> Any:
         """Return an isolation level."""
+        logger.warning("get_isolation_level(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         db = self.get_connection(self.get_conn_id())
         isolation_level = db.extra_dejson.get("isolation_level", "AUTOCOMMIT").upper()
         return getattr(IsolationLevel, isolation_level, IsolationLevel.AUTOCOMMIT)
@@ -353,6 +358,7 @@ class TrinoHook(DbApiHook):
         action="ignore",
     )
     def get_pandas_df(self, sql: str = "", parameters=None, **kwargs):
+        logger.warning("get_pandas_df(self,sql,parameters)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, sql, parameters)
         return self._get_pandas_df(sql, parameters, **kwargs)
 
     def insert_rows(
@@ -397,6 +403,7 @@ class TrinoHook(DbApiHook):
 
     def get_openlineage_database_info(self, connection):
         """Return Trino specific information for OpenLineage."""
+        logger.warning("get_openlineage_database_info(self,connection)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, connection)
         from airflow.providers.openlineage.sqlparser import DatabaseInfo
 
         return DatabaseInfo(
@@ -418,10 +425,12 @@ class TrinoHook(DbApiHook):
 
     def get_openlineage_database_dialect(self, _):
         """Return Trino dialect."""
+        logger.warning("get_openlineage_database_dialect(self,_)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, _)
         return "trino"
 
     def get_openlineage_default_schema(self):
         """Return Trino default schema."""
+        logger.warning("get_openlineage_default_schema(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return trino.constants.DEFAULT_SCHEMA
 
     def get_uri(self) -> str:
@@ -455,6 +464,7 @@ class TrinoHook(DbApiHook):
 
         query_params = {k: str(v) for k, v in extra.items() if v is not None}
         if query_params:
+            logger.warning("get_uri(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             uri = f"{uri}?{urlencode(query_params)}"
 
         return uri

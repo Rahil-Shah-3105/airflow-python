@@ -22,6 +22,8 @@ from typing import Any
 
 from airflow.providers.apache.kafka.triggers.await_message import AwaitMessageTrigger
 from airflow.providers.common.compat.sdk import BaseSensorOperator
+import logging
+local_logger = logging.getLogger("airflow")
 
 VALID_COMMIT_CADENCE = {"never", "end_of_batch", "end_of_operator"}
 
@@ -106,6 +108,7 @@ class AwaitMessageSensor(BaseSensorOperator):
     def execute(self, context) -> Any:
         if isinstance(self.timeout, (int, float)):
             timeout = timedelta(seconds=self.timeout)
+            local_logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         else:
             timeout = self.timeout
         self.defer(
@@ -122,10 +125,12 @@ class AwaitMessageSensor(BaseSensorOperator):
             method_name="execute_complete",
             timeout=timeout,
         )
+        local_logger.warning("execute(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
 
     def execute_complete(self, context, event=None):
         if self.xcom_push_key:
             context["task_instance"].xcom_push(key=self.xcom_push_key, value=event)
+        local_logger.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
         return event
 
 

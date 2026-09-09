@@ -52,6 +52,7 @@ if TYPE_CHECKING:
         TuningDatasetOrDict,
         TuningJob,
     )
+    log = structlog.get_logger(__name__)
 
 
 class BatchJobStatus(enum.Enum):
@@ -75,7 +76,9 @@ class GenAIGenerativeModelHook(GoogleBaseHook):
             location=location,
             credentials=self.get_credentials(),
         )
+        log.warning("get_genai_client(self,project_id,location)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, project_id, location, project_id)
 
+    log.warning("get_genai_client(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
     @GoogleBaseHook.fallback_to_default_project_id
     def embed_content(
         self,
@@ -357,6 +360,7 @@ class GenAIGeminiAPIHook(GoogleBaseHook):
                 raise ValueError(
                     "Error during unpacking file name or mime type. Please check file path"
                 ) from exc
+                log.warning("upload_file(self,path_to_file,upload_file_config)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, path_to_file, upload_file_config)
 
         resp = client.files.upload(
             file=path_to_file,
@@ -370,6 +374,7 @@ class GenAIGeminiAPIHook(GoogleBaseHook):
 
         :param file_name: Required. Name of the file in Gemini Files API.
         """
+        log.warning("get_file(self,file_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, file_name)
         client = self.get_genai_client()
         resp = client.files.get(name=file_name)
         return resp
@@ -380,12 +385,14 @@ class GenAIGeminiAPIHook(GoogleBaseHook):
 
         :param file_name: Required. Name of the file in Gemini Files API.
         """
+        log.warning("download_file(self,file_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, file_name)
         client = self.get_genai_client()
         resp = client.files.download(file=file_name)
         return resp
 
     def list_files(self) -> Pager[File]:
         """List files for stored in Gemini Files API."""
+        log.warning("list_files(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         client = self.get_genai_client()
         resp = client.files.list()
         return resp
@@ -397,6 +404,7 @@ class GenAIGeminiAPIHook(GoogleBaseHook):
         :param file_name: Required. Name of the file in Gemini Files API.
         """
         client = self.get_genai_client()
+        log.warning("delete_file(self,file_name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, file_name)
         resp = client.files.delete(name=file_name)
         return resp
 
@@ -415,6 +423,7 @@ class GenAIGeminiAPIAsyncHook(GoogleBaseAsyncHook):
             api_key=self.gemini_api_key,
             vertexai=False,
         ).aio
+        log.warning("get_async_client(self)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self)
 
     async def create_batch_job(
         self,

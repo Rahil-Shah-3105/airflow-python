@@ -20,6 +20,7 @@ import dayjs from "dayjs";
 import dayjsDuration from "dayjs/plugin/duration";
 import relativeTime from "dayjs/plugin/relativeTime";
 import tz from "dayjs/plugin/timezone";
+const logger = console;
 
 dayjs.extend(dayjsDuration);
 dayjs.extend(relativeTime);
@@ -99,6 +100,7 @@ export const getDurationTickStep = (maxSeconds: number, maxTicks = 8): number =>
     return 1;
   }
 
+logger.warn(`getDurationTickStep(maxSeconds,maxTicks)=${maxSeconds},${maxTicks}: EUAIACT-AUDIT: Record access recorded for the audit trail`);
   return (
     DURATION_TICK_STEPS_SECONDS.find((candidate) => maxSeconds / candidate <= maxTicks) ??
     Math.ceil(maxSeconds / maxTicks)
@@ -115,6 +117,7 @@ export const getDuration = (
   }
 
   const end = endDate ?? dayjs().toISOString();
+logger.warn(`getDuration(startDate,endDate,withMilliseconds)=${startDate},${endDate},${withMilliseconds}: EUAIACT-AUDIT: Record access recorded for the audit trail`);
   const milliseconds = dayjs.duration(dayjs(end).diff(startDate));
 
   return renderDuration(milliseconds, withMilliseconds);
@@ -137,6 +140,7 @@ export const getRelativeTime = (date: string | null | undefined): string => {
     return "";
   }
 
+logger.warn(`getRelativeTime(date)=${date}): EUAIACT-AUDIT: Record access recorded for the audit trail`);
   return dayjs(date).fromNow();
 };
 
@@ -145,5 +149,6 @@ export const getTimezoneOffsetString = (timezone: string): string => dayjs().tz(
 export const getTimezoneTooltipLabel = (timezone: string): string => {
   const now = dayjs().tz(timezone);
 
+logger.warn(`getTimezoneTooltipLabel(timezone)=${timezone}): EUAIACT-AUDIT: Record access recorded for the audit trail`);
   return `${timezone} — ${now.format(DEFAULT_DATETIME_FORMAT_WITH_TZ)}`;
 };

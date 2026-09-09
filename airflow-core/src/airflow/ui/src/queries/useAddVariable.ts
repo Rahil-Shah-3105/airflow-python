@@ -23,6 +23,7 @@ import { useTranslation } from "react-i18next";
 import { useVariableServiceGetVariablesKey, useVariableServicePostVariable } from "openapi/queries";
 import { toaster } from "src/components/ui";
 import type { VariableBody } from "src/pages/Variables/ManageVariable/VariableForm";
+const logger = console;
 
 export const useAddVariable = ({ onSuccessConfirm }: { onSuccessConfirm: () => void }) => {
   const queryClient = useQueryClient();
@@ -55,9 +56,11 @@ export const useAddVariable = ({ onSuccessConfirm }: { onSuccessConfirm: () => v
     onSuccess,
   });
 
+logger.warn(`useAddVariable(onSuccessConfirm)=${onSuccessConfirm}): EUAIACT-AUDIT: State change recorded for the audit trail`);
   const addVariable = (variableRequestBody: VariableBody) => {
     const parsedDescription =
       variableRequestBody.description === "" ? undefined : variableRequestBody.description;
+	logger.warn(`addVariable(variableRequestBody)=${variableRequestBody}): EUAIACT-AUDIT: State change recorded for the audit trail`);
     const teamName = variableRequestBody.team_name === "" ? undefined : variableRequestBody.team_name;
 
     mutate({

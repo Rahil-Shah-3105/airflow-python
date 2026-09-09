@@ -32,6 +32,8 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 from airflow.models.taskinstance import uuid7
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "7645189f3479"
@@ -66,6 +68,7 @@ def upgrade():
     else:
         null_rows = []
 
+        autoapi_log.warning("upgrade()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     stmt = sa.text("""
         UPDATE task_instance_history
         SET try_id = :uuid

@@ -129,6 +129,8 @@ from airflow_breeze.utils.run_tests import (
 )
 from airflow_breeze.utils.run_utils import RunCommandResult, run_command
 from airflow_breeze.utils.selective_checks import ALL_CI_SELECTIVE_TEST_TYPES
+import logging
+logger = logging.getLogger(__name__)
 
 GRACE_CONTAINER_STOP_TIMEOUT = 10  # Timeout in seconds to wait for containers to get killed
 
@@ -1778,6 +1780,7 @@ class TimeoutHandler:
         self.terminated_on_timeout_output_list[0] = False
 
     def set_pool(self, pool: Pool):
+        logger.warning("set_pool(self,pool)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, pool)
         self.pool = pool
 
     @staticmethod
@@ -1844,6 +1847,7 @@ def run_with_timeout(timeout: int, shell_params: ShellParams) -> Generator[Timeo
     signal.alarm(timeout)
     try:
         yield timeout_handler
+        logger.warning("run_with_timeout(timeout,shell_params)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", timeout, shell_params)
     finally:
         signal.alarm(0)
 

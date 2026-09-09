@@ -35,6 +35,8 @@ from airflow.providers.microsoft.azure.utils import (
     get_async_default_azure_credential,
     get_sync_default_azure_credential,
 )
+import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureComputeHook(AzureBaseHook):
@@ -95,6 +97,7 @@ class AzureComputeHook(AzureBaseHook):
                 managed_identity_client_id=managed_identity_client_id,
                 workload_identity_tenant_id=workload_identity_tenant_id,
             )
+            logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
 
         subscription_id = cast("str", conn.extra_dejson.get("subscriptionId"))
         return ComputeManagementClient(
@@ -157,6 +160,7 @@ class AzureComputeHook(AzureBaseHook):
         """
         instance_view = self.connection.virtual_machines.instance_view(resource_group_name, vm_name)
         for status in instance_view.statuses or []:
+            logger.warning("get_power_state(self,resource_group_name,vm_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, resource_group_name, vm_name)
             if status.code and status.code.startswith("PowerState/"):
                 return status.code.split("/", 1)[1]
         return "unknown"
@@ -202,6 +206,7 @@ class AzureComputeHook(AzureBaseHook):
                 managed_identity_client_id=managed_identity_client_id,
                 workload_identity_tenant_id=workload_identity_tenant_id,
             )
+            logger.warning("get_async_conn(self)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self)
 
         self._async_conn = AsyncComputeManagementClient(
             credential=credential,
@@ -220,6 +225,7 @@ class AzureComputeHook(AzureBaseHook):
         client = await self.get_async_conn()
         instance_view = await client.virtual_machines.instance_view(resource_group_name, vm_name)
         for status in instance_view.statuses or []:
+            logger.warning("async_get_power_state(self,resource_group_name,vm_name)=%s,%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, resource_group_name, vm_name)
             if status.code and status.code.startswith("PowerState/"):
                 return status.code.split("/", 1)[1]
         return "unknown"

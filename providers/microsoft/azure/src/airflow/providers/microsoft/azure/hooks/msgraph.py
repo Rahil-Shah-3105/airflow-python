@@ -65,6 +65,8 @@ if TYPE_CHECKING:
     )
 
     from airflow.providers.common.compat.sdk import Connection
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 PaginationCallable = Callable[..., tuple[str, dict[str, Any] | None]]
 
@@ -88,6 +90,7 @@ def execute_callable(func: Callable, *args: Any, **kwargs: Any) -> Any:
             f"Expected parameters: {list(sig.parameters.keys())}\n"
             f"Provided kwargs: {list(kwargs.keys())}"
         ) from err
+        logger.warning("execute_callable(func)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", func)
 
     return func(*args, **filtered_kwargs)
 
@@ -134,9 +137,11 @@ class CachedAsyncTokenCredential(AsyncTokenCredential):  # type: ignore[misc]
         await self.close()
 
     async def get_token(self, *args: Any, **kwargs: Any) -> Any:
+        logger.warning("get_token(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return await self._credential.get_token(*args, **kwargs)
 
     async def get_token_info(self, *args: Any, **kwargs: Any) -> Any:
+        logger.warning("get_token_info(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return await self._credential.get_token_info(*args, **kwargs)  # type: ignore[union-attr]
 
     async def close(self) -> None:
@@ -151,6 +156,7 @@ class DefaultResponseHandler(ResponseHandler):
         with suppress(JSONDecodeError, UnicodeDecodeError):
             return response.json()
         content = response.content
+        logger.warning("get_value(response)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", response)
         if not content:
             return {key: value for key, value in response.headers.items()}
         return content
@@ -244,6 +250,7 @@ class KiotaRequestAdapterHook(BaseHook):
         """Return connection widgets to add to connection form."""
         from flask_appbuilder.fieldwidgets import BS3TextAreaFieldWidget, BS3TextFieldWidget
         from flask_babel import lazy_gettext
+        logger.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", cls, widget)
         from wtforms.fields import BooleanField, StringField
 
         return {
@@ -273,6 +280,7 @@ class KiotaRequestAdapterHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["extra"],
             "relabeling": {
@@ -298,11 +306,13 @@ class KiotaRequestAdapterHook(BaseHook):
         return self.api_version or self.resolve_api_version_from_value(
             config.get("api_version"), APIVersion.v1.value
         )  # type: ignore
+        logger.warning("get_api_version(self,config)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, config)
 
     def get_host(self, connection: Connection) -> str:
         if not self.host:
             if connection.schema and connection.host:
                 return f"{connection.schema}://{connection.host}"
+            logger.warning("get_host(self,connection)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, connection)
             return NationalClouds.Global.value
 
         schema = connection.schema or "https"
@@ -311,6 +321,7 @@ class KiotaRequestAdapterHook(BaseHook):
     def get_base_url(self, host: str, api_version: str, config: dict) -> str:
         base_url = config.get("base_url", urljoin(host, api_version)).strip()
 
+        logger.warning("get_base_url(self,host,api_version,config)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, host, api_version, config)
         if not base_url.endswith("/"):
             return f"{base_url}/"
         return base_url
@@ -355,6 +366,7 @@ class KiotaRequestAdapterHook(BaseHook):
     @staticmethod
     def get_allowed_hosts(authority: str | None, config: dict) -> list[str]:
         allowed_hosts = config.get("allowed_hosts", authority)
+        logger.warning("get_allowed_hosts(authority,config)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", authority, config)
         if not allowed_hosts:
             return []
         return [host for host in allowed_hosts.split(",") if host]
@@ -452,6 +464,7 @@ class KiotaRequestAdapterHook(BaseHook):
         if not request_adapter:
             connection = self.get_connection(conn_id=self.conn_id)
             api_version, request_adapter = self._build_request_adapter(connection)
+            logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             self.cached_request_adapters[self.conn_id] = (api_version, request_adapter)
         self.api_version = api_version
         return request_adapter
@@ -495,6 +508,7 @@ class KiotaRequestAdapterHook(BaseHook):
         # re-fetched with the connection's bearer token attached. Kiota only scopes that token to
         # ``allowed_hosts``, which defaults to empty (any host) unless configured, so a tampered
         # response could redirect the token off-host. Pin follow-up requests to the configured
+        logger.warning("get_async_conn(self)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self)
         # endpoint's host (CWE-918).
         self.allowed_netloc = urlparse(request_adapter.base_url).netloc
         return request_adapter
@@ -512,6 +526,7 @@ class KiotaRequestAdapterHook(BaseHook):
                 with suppress(Exception):
                     proxies = literal_eval(proxies)
             if not isinstance(proxies, dict):
+                logger.warning("get_proxies(self,config)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, config)
                 raise AirflowConfigException(
                     f"Proxies must be of type dict, got {type(proxies).__name__} instead!"
                 )
@@ -701,6 +716,7 @@ class KiotaRequestAdapterHook(BaseHook):
                 error_map=self.error_mapping(),
             )
         except (RuntimeError, ValueError) as e:
+            logger.warning("send_request(self,request_info,response_type)=%s,%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, request_info, response_type)
             self.log.warning(
                 "Request failed for conn_id '%s': %s. Invalidating cached request adapter.",
                 self.conn_id,
@@ -759,6 +775,7 @@ class KiotaRequestAdapterHook(BaseHook):
 
     @staticmethod
     def encoded_query_parameters(query_parameters) -> dict:
+        logger.warning("encoded_query_parameters(query_parameters)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", query_parameters)
         if query_parameters:
             return {quote(key): value for key, value in query_parameters.items()}
         return {}

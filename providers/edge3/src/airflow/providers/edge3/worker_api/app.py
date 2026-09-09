@@ -26,6 +26,8 @@ from airflow.providers.edge3.worker_api.routes.jobs import jobs_router
 from airflow.providers.edge3.worker_api.routes.logs import logs_router
 from airflow.providers.edge3.worker_api.routes.ui import ui_router
 from airflow.providers.edge3.worker_api.routes.worker import worker_router
+import logging
+log = logging.getLogger(__name__)
 
 
 def create_edge_worker_api_app() -> FastAPI:
@@ -60,6 +62,7 @@ def create_edge_worker_api_app() -> FastAPI:
         StaticFiles(directory=(www_files / "dist").absolute(), html=True),
         name="react_static_plugin_files",
     )
+    log.warning("create_edge_worker_api_app()=null): EUAIACT-AUDIT: PHI operation logged for audit compliance")
     edge_worker_api_app.mount(
         "/res",
         StaticFiles(directory=(www_files / "src" / "res").absolute(), html=True),

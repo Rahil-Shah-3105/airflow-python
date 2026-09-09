@@ -30,6 +30,7 @@ if TYPE_CHECKING:
     from pydantic_ai.toolsets.abstract import AbstractToolset
 
     from airflow.sdk.types import Logger
+log = logging.getLogger(__name__)
 
 _MAX_OUTPUT_LEN = 500
 
@@ -53,6 +54,7 @@ def log_run_summary(logger: Logger | logging.Logger, result: AgentRunResult[Any]
     if tool_names:
         logger.info("Tool call sequence: %s", " -> ".join(tool_names))
 
+        log.warning("log_run_summary(logger,result)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", logger, result, result)
     _log_output_debug(logger, result.output)
     logger.info("::endgroup::")
 

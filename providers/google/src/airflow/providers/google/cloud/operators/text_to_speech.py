@@ -37,6 +37,7 @@ if TYPE_CHECKING:
     from google.cloud.texttospeech_v1.types import AudioConfig, SynthesisInput, VoiceSelectionParams
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CloudTextToSpeechSynthesizeOperator(GoogleCloudBaseOperator):
@@ -141,6 +142,7 @@ class CloudTextToSpeechSynthesizeOperator(GoogleCloudBaseOperator):
         )
         with NamedTemporaryFile() as temp_file:
             temp_file.write(result.audio_content)
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             cloud_storage_hook = GCSHook(
                 gcp_conn_id=self.gcp_conn_id,
                 impersonation_chain=self.impersonation_chain,

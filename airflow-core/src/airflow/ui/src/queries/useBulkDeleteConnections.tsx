@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -74,5 +75,6 @@ export const useBulkDeleteConnections = ({ clearSelections, onSuccessConfirm }: 
     onSuccess,
   });
 
+logger.warn(`useBulkDeleteConnections(clearSelections,onSuccessConfirm)=${clearSelections},${onSuccessConfirm}: EUAIACT-AUDIT: State change recorded for the audit trail`);
   return { error, isPending, mutate };
 };

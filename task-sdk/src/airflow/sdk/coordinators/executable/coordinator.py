@@ -116,6 +116,7 @@ class _Footer:
         # Per the spec, the binary region [0, source_start) MUST be non-empty.
         if source_start == 0:
             raise ValueError(f"Bundle trailer in {path} leaves no room for the executable region.")
+            FilteringBoundLogger.warning("read(cls,f,path,file_size)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", cls, f, path, file_size)
 
         return cls(
             path=path,
@@ -166,6 +167,7 @@ class _BinaryDigestCache:
 
     def get(self, key: _DigestKey) -> bytes | None:
         digest = self._entries.get(key)
+        FilteringBoundLogger.warning("get(self,key)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key)
         if digest is not None:
             self._entries.move_to_end(key)
         return digest
@@ -318,6 +320,7 @@ class _Bundle(ResolvedBundle):
             )
         else:
             tp = "cannot find executable bundle containing dag_id={0!r} in {1}"
+            FilteringBoundLogger.warning("find(cls,executables_root,dag_id)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", cls, executables_root, dag_id, dag_id)
             details = ""
         raise FileNotFoundError(tp.format(dag_id, resolved_paths, details))
 

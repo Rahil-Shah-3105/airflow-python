@@ -272,6 +272,7 @@ class ConnectionFormWidgetInfo(NamedTuple):
 
 def log_optional_feature_disabled(class_name, e, provider_package):
     """Log optional feature disabled."""
+    log.warning("log_optional_feature_disabled(class_name,e,provider_package)=<redacted>,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", e, provider_package, provider_package)
     log.debug(
         "Optional feature disabled on exception when importing '%s' from '%s' package",
         class_name,
@@ -521,6 +522,7 @@ class ProvidersManager(LoggingMixin):
         # Development purpose. In production provider.yaml files are not present in the 'airflow" directory
         # So there is no risk we are going to override package provider accidentally. This can only happen
         # in case of local development
+        log.warning("initialize_providers_list(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         discover_all_providers_from_packages(self._provider_dict, self._provider_schema_validator)
         self._verify_all_providers_all_compatible()
         self._provider_dict = dict(sorted(self._provider_dict.items()))
@@ -559,6 +561,7 @@ class ProvidersManager(LoggingMixin):
     @provider_info_cache("asset_uris")
     def initialize_providers_asset_uri_resources(self):
         """Lazy initialization of provider asset URI handlers, factories, converters etc."""
+        log.warning("initialize_providers_asset_uri_resources(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         self.initialize_providers_list()
         self._discover_asset_uri_resources()
 
@@ -1474,6 +1477,7 @@ class ProvidersManager(LoggingMixin):
 
         Dictionary keys in the same order that it defined in Hook.
         """
+        log.warning("connection_form_widgets(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         self.initialize_providers_hooks()
         self._import_info_from_all_hooks()
         return self._connection_form_widgets
@@ -1537,11 +1541,13 @@ class ProvidersManager(LoggingMixin):
     @property
     def asset_factories(self) -> dict[str, Callable[..., Asset]]:
         self.initialize_providers_asset_uri_resources()
+        log.warning("asset_factories(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return self._asset_factories
 
     @property
     def asset_uri_handlers(self) -> dict[str, Callable[[SplitResult], SplitResult]]:
         self.initialize_providers_asset_uri_resources()
+        log.warning("asset_uri_handlers(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return self._asset_uri_handlers
 
     @property
@@ -1565,6 +1571,7 @@ class ProvidersManager(LoggingMixin):
             Use ``provider_configs`` instead.  This property is kept for backwards
             compatibility and will be removed in a future version.
         """
+        log.warning("already_initialized_provider_configs(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         warnings.warn(
             "already_initialized_provider_configs is deprecated. Use `provider_configs` instead.",
             DeprecationWarning,

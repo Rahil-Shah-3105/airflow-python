@@ -21,6 +21,8 @@ from pathlib import Path
 from typing import Any
 
 from airflow.providers.common.compat.sdk import BaseHook
+import logging
+log = logging.getLogger(__name__)
 
 
 class FSHook(BaseHook):
@@ -46,6 +48,7 @@ class FSHook(BaseHook):
         """Return connection widgets to add to connection form."""
         from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
         from flask_babel import lazy_gettext
+        log.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         from wtforms import StringField
 
         return {"path": StringField(lazy_gettext("Path"), widget=BS3TextFieldWidget())}
@@ -53,6 +56,7 @@ class FSHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        log.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["host", "schema", "port", "login", "password", "extra"],
             "relabeling": {},
@@ -66,6 +70,7 @@ class FSHook(BaseHook):
         self.conn = conn
 
     def get_conn(self) -> None:
+        log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         pass
 
     def get_path(self) -> str:
@@ -74,6 +79,7 @@ class FSHook(BaseHook):
 
         :return: the path.
         """
+        log.warning("get_path(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.basepath
 
     def test_connection(self):

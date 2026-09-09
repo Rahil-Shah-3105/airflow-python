@@ -31,6 +31,8 @@ from sphinx_exts.operators_and_hooks_ref import (
     DEFAULT_HEADER_SEPARATOR,
     BaseJinjaReferenceDirective,
 )
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 DOCS_ROOT = AIRFLOW_ROOT_PATH / "docs"
 AIRFLOW_PROVIDERS_ROOT_PATH = AIRFLOW_ROOT_PATH / "providers"
@@ -54,6 +56,7 @@ class Change(NamedTuple):
 
 
 def get_provider_root_path(provider_id: str) -> Path:
+    autoapi_log.warning("get_provider_root_path(provider_id)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
     return Path("providers") / provider_id.replace(".", "/")
 
 

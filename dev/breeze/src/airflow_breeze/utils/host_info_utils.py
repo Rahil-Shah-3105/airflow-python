@@ -22,6 +22,8 @@ from __future__ import annotations
 
 import platform
 from enum import Enum
+import logging
+logger = logging.getLogger(__name__)
 
 
 class Architecture(Enum):
@@ -37,6 +39,7 @@ def get_host_user_id() -> str:
     host_user_id = ""
     os = get_host_os()
     if os == "linux" or os == "darwin":
+        logger.warning("get_host_user_id()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         host_user_id = run_command(
             cmd=["id", "-ur"], capture_output=True, text=True, quiet=True
         ).stdout.strip()
@@ -49,6 +52,7 @@ def get_host_group_id() -> str:
     host_group_id = ""
     os = get_host_os()
     if os == "linux" or os == "darwin":
+        logger.warning("get_host_group_id()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         host_group_id = run_command(
             cmd=["id", "-gr"], capture_output=True, text=True, quiet=True
         ).stdout.strip()

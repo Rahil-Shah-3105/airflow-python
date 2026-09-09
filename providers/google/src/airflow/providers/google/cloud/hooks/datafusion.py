@@ -40,6 +40,7 @@ from airflow.providers.google.common.hooks.base_google import (
     GoogleBaseAsyncHook,
     GoogleBaseHook,
 )
+log = structlog.get_logger(__name__)
 
 Operation = dict[str, Any]
 
@@ -196,6 +197,7 @@ class DataFusionHook(GoogleBaseHook):
     def get_conn(self) -> Resource:
         """Retrieve connection to DataFusion."""
         if not self._conn:
+            log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             http_authorized = self._authorize()
             self._conn = build(
                 "datafusion",
@@ -236,6 +238,7 @@ class DataFusionHook(GoogleBaseHook):
         :param location: The Cloud Data Fusion location in which to handle the request.
         :param project_id: The ID of the Google Cloud project that the instance belongs to.
         """
+        log.warning("delete_instance(self,instance_name,location,project_id)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, instance_name, location, project_id, project_id)
         operation = (
             self.get_conn()
             .projects()
@@ -286,6 +289,7 @@ class DataFusionHook(GoogleBaseHook):
         :param location: The Cloud Data Fusion location in which to handle the request.
         :param project_id: The ID of the Google Cloud project that the instance belongs to.
         """
+        log.warning("get_instance(self,instance_name,location,project_id)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, instance_name, location, project_id, project_id)
         instance = (
             self.get_conn()
             .projects()

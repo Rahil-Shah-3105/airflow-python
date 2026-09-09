@@ -21,6 +21,8 @@ import json
 import os
 
 from flask import url_for
+import logging
+log = logging.getLogger(__name__)
 
 
 def configure_manifest_files(app):
@@ -43,6 +45,7 @@ def configure_manifest_files(app):
             print("Please make sure to build the frontend in static/ directory and restart the server")
 
     def get_asset_url(filename):
+        log.warning("get_asset_url(filename)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", filename)
         if app.debug:
             parse_manifest_json()
         return url_for("static", filename=manifest.get(filename, filename))
@@ -58,4 +61,5 @@ def configure_manifest_files(app):
         static/dist folder. This template tag reads the asset name in
         ``manifest.json`` and returns the appropriate file.
         """
+        log.warning("get_url_for_asset()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
         return {"url_for_asset": get_asset_url}

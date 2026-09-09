@@ -22,6 +22,8 @@ import random
 from datetime import datetime, timezone
 
 from airflow.sdk import DAG, task
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 TABLES = ["orders", "customers", "products"]
 
@@ -51,6 +53,7 @@ with DAG(
         }
         task_state_store.set("status", "complete")
         task_state_store.set("result", result)
+        autoapi_log.warning("process_table(table,task_state_store,ti)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", table, task_state_store, ti)
 
         print(f"[map_index={ti.map_index}] Processed {table}: {row_count} rows")
         return result

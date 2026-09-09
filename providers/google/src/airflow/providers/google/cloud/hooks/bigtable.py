@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     import enum
 
     from google.cloud.bigtable.column_family import ColumnFamily, GarbageCollectionRule
+    log = structlog.get_logger(__name__)
 
 
 class BigtableHook(GoogleBaseHook):
@@ -81,6 +82,7 @@ class BigtableHook(GoogleBaseHook):
             the default project_id from the Google Cloud connection is used.
         """
         instance = self._get_client(project_id=project_id).instance(instance_id)
+        log.warning("get_instance(self,instance_id,project_id)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, instance_id, project_id, instance_id)
         if not instance.exists():
             return None
         return instance
@@ -99,6 +101,7 @@ class BigtableHook(GoogleBaseHook):
         """
         instance = self.get_instance(instance_id=instance_id, project_id=project_id)
         if instance:
+            log.warning("delete_instance(self,instance_id,project_id)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, instance_id, project_id, instance_id)
             instance.delete()
         else:
             self.log.warning(
@@ -257,6 +260,7 @@ class BigtableHook(GoogleBaseHook):
 
         table = instance.table(table_id=table_id)
         try:
+            log.warning("delete_table(self,instance_id,table_id,project_id)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, instance_id, table_id, project_id, instance_id)
             table.delete()
         except google.api_core.exceptions.NotFound:
             self.log.info("The table '%s' no longer exists. Consider it as deleted", table_id)
@@ -277,6 +281,7 @@ class BigtableHook(GoogleBaseHook):
         try:
             cluster.reload()
         except google.api_core.exceptions.NotFound:
+            log.warning("update_cluster(instance,cluster_id,nodes)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", instance, cluster_id, nodes, cluster_id)
             raise AirflowException(
                 f"Dependency: cluster '{cluster_id}' does not exist for instance '{instance.instance_id}'."
             )
@@ -292,6 +297,7 @@ class BigtableHook(GoogleBaseHook):
         :param table_id: The ID of the table in Cloud Bigtable to fetch Column Families
             from.
         """
+        log.warning("get_column_families_for_table(instance,table_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", instance, table_id, table_id)
         table = Table(table_id, instance)
         return table.list_column_families()
 
@@ -306,5 +312,6 @@ class BigtableHook(GoogleBaseHook):
         :param table_id: The ID of the table in Cloud Bigtable to fetch Cluster States
             from.
         """
+        log.warning("get_cluster_states_for_table(instance,table_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", instance, table_id, table_id)
         table = Table(table_id, instance)
         return table.get_cluster_states()

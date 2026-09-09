@@ -39,6 +39,8 @@ if TYPE_CHECKING:
     from msgraph_core import APIVersion
 
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 def default_event_handler(event: dict[Any, Any] | None = None, **context) -> Any:
@@ -182,6 +184,7 @@ class MSGraphAsyncOperator(BaseOperator):
             ),
             method_name=self.execute_complete.__name__,
         )
+        logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
     def execute_complete(
         self,

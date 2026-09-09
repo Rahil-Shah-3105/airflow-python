@@ -35,6 +35,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseOperator, 
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SageMakerNotebookOperator(BaseOperator):
@@ -183,6 +185,7 @@ class SageMakerNotebookOperator(BaseOperator):
             )
         elif self.wait_for_completion:
             response = self.notebook_execution_hook.wait_for_execution_completion(execution_id, context)
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             status = response["Status"]
             log_info_message = (
                 f"Notebook Execution: {self.execution_name} Status: {status}. Run Id: {execution_id}"

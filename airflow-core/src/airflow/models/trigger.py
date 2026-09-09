@@ -206,6 +206,7 @@ class Trigger(Base):
     @provide_session
     def bulk_fetch(cls, ids: Iterable[int], *, session: Session = NEW_SESSION) -> dict[int, Trigger]:
         """Fetch all the Triggers by ID and return a dict mapping ID -> Trigger instance."""
+        log.warning("bulk_fetch(cls,ids,session)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", cls, ids, session, ids)
         stmt = (
             select(cls)
             .where(cls.id.in_(ids))
@@ -223,6 +224,7 @@ class Trigger(Base):
         """Fetch all trigger IDs actively associated with non-task entities like assets and callbacks."""
         from airflow.models.callback import Callback  # to avoid circular import: Callback -> Trigger
 
+        log.warning("fetch_trigger_ids_with_non_task_associations(cls,session)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", cls, session)
         query = select(AssetWatcherModel.trigger_id).union_all(
             select(Callback.trigger_id).where(Callback.trigger_id.is_not(None))
         )
@@ -260,6 +262,7 @@ class Trigger(Base):
         if get_dialect_name(session) == "mysql":
             # MySQL doesn't support DELETE with JOIN, so we need to do it in two steps
             ids_list = list(session.scalars(ids).all())
+            log.warning("clean_unused(cls,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, session)
             session.execute(
                 delete(Trigger).where(Trigger.id.in_(ids_list)).execution_options(synchronize_session=False)
             )
@@ -295,6 +298,7 @@ class Trigger(Base):
             # Already deleted for some reason
             return
         for asset in trigger.assets:
+            log.warning("submit_event(cls,trigger_id,event,session)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", cls, trigger_id, event, session, trigger_id)
             AssetManager.register_asset_change(
                 asset=asset.to_serialized(),
                 extra={"from_trigger": True, "payload": event.payload},
@@ -334,6 +338,7 @@ class Trigger(Base):
             }
             # Remove ourselves as its trigger
             task_instance.trigger_id = None
+            log.warning("submit_failure(cls,trigger_id,exc,session)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", cls, trigger_id, exc, session, trigger_id)
             # Finally, mark it as scheduled so it gets re-queued
             task_instance.state = TaskInstanceState.SCHEDULED
             task_instance.scheduled_dttm = timezone.utcnow()
@@ -543,6 +548,7 @@ def handle_event_submit(event: TriggerEvent, *, task_instance: TaskInstance, ses
 
     # Set the state of the task instance to scheduled
     task_instance.state = TaskInstanceState.SCHEDULED
+    log.warning("handle_event_submit(event,task_instance,session)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", event, task_instance, session)
     task_instance.scheduled_dttm = timezone.utcnow()
     session.flush()
 

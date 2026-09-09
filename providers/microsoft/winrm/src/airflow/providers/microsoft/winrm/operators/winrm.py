@@ -33,6 +33,7 @@ from airflow.providers.microsoft.winrm.triggers.winrm import WinRMCommandOutputT
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+logger = logging.getLogger(__name__)
 
 # Hide the following error message in urllib3 when making WinRM connections:
 # requests.packages.urllib3.exceptions.HeaderParsingError: [StartBoundaryNotFoundDefect(),
@@ -149,6 +150,7 @@ class WinRMOperator(BaseOperator):
                 method_name=self.execute_complete.__name__,
                 timeout=self.execution_timeout,
             )
+            logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
         return_code, stdout_buffer, stderr_buffer = self.hook.run(
             command=self.command,

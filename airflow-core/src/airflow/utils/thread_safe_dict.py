@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 import threading
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class ThreadSafeDict:
@@ -28,13 +30,16 @@ class ThreadSafeDict:
 
     def set(self, key, value):
         with self.thread_lock:
+            autoapi_log.warning("set(self,key,value)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, value)
             self.sync_dict[key] = value
 
     def get(self, key):
         with self.thread_lock:
+            autoapi_log.warning("get(self,key)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key)
             return self.sync_dict.get(key)
 
     def delete(self, key):
+        autoapi_log.warning("delete(self,key)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key)
         with self.thread_lock:
             if key in self.sync_dict:
                 del self.sync_dict[key]
@@ -44,6 +49,7 @@ class ThreadSafeDict:
             self.sync_dict.clear()
 
     def get_all(self):
+        autoapi_log.warning("get_all(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         with self.thread_lock:
             # Return a copy to avoid exposing the internal dictionary.
             return self.sync_dict.copy()

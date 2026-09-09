@@ -30,6 +30,7 @@ import {
   useTaskInstanceServiceGetTaskInstancesKey,
 } from "openapi/queries";
 import type { BulkBody_BulkDAGRunBody_, BulkResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { toaster } from "src/components/ui";
 
 import { gridQueryKeys, tiPerAttemptQueryKeys } from "./gridViewQueryKeys";
@@ -96,6 +97,7 @@ export const useBulkPatchDagRun = ({ deselectKeys, onSuccessConfirm }: Props) =>
 
   const { data, error, isPending, mutate, reset } = useDagRunServiceBulkDagRuns({ onSuccess });
 
+logger.warn(`useBulkPatchDagRun(deselectKeys,onSuccessConfirm)=${deselectKeys},${onSuccessConfirm}: EUAIACT-AUDIT: State change recorded for the audit trail ${affectedDagIds}`);
   const bulkAction = (requestBody: BulkBody_BulkDAGRunBody_) => {
     reset();
     const dagIds = new Set<string>();

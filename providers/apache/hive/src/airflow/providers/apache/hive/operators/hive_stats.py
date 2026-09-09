@@ -28,6 +28,8 @@ from airflow.providers.presto.hooks.presto import PrestoHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class HiveStatsCollectionOperator(BaseOperator):
@@ -161,6 +163,7 @@ class HiveStatsCollectionOperator(BaseOperator):
             """
             mysql.run(sql)
 
+            logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         self.log.info("Pivoting and loading cells into the Airflow db")
         rows = [
             (self.ds, self.dttm, self.table, part_json) + (r[0][0], r[0][1], r[1]) for r in zip(exprs, row)

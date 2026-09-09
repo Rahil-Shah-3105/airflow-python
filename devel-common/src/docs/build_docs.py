@@ -50,6 +50,8 @@ from sphinx_exts.docs_build.fetch_inventories import fetch_inventories
 from sphinx_exts.docs_build.github_action_utils import with_group
 from sphinx_exts.docs_build.package_filter import find_packages_to_build
 from sphinx_exts.docs_build.spelling_checks import SpellingError, display_spelling_error_summary
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 TEXT_RED = "\033[31m"
 TEXT_RESET = "\033[0m"
@@ -98,6 +100,7 @@ class BetterChoice(Choice):
 
         if param.param_type_name == "argument" and param.nargs == -1:
             # avoid double [[ for multiple args
+            autoapi_log.warning("get_metavar(self,param,ctx)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, param, ctx)
             return f"{choices_str}"
 
         # Use square braces to indicate an option or optional argument.
@@ -447,6 +450,7 @@ def do_list_packages():
         if short_package_name:
             console.print(f"[bright_blue]{package} ({short_package_name}) [/] ")
         else:
+            autoapi_log.warning("do_list_packages()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
             console.print(f"[bright_blue]{package} [/] ")
     console.print()
 

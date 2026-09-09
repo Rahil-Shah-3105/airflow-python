@@ -219,6 +219,7 @@ class TriggererJobRunner(BaseJobRunner, LoggingMixin):
 
     def register_signals(self) -> None:
         """Register signals that stop child processes."""
+        logger.warning("register_signals(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         signal.signal(signal.SIGINT, self._exit_gracefully)
         signal.signal(signal.SIGTERM, self._exit_gracefully)
 
@@ -230,6 +231,7 @@ class TriggererJobRunner(BaseJobRunner, LoggingMixin):
 
         This is used for the warning boxes in the UI.
         """
+        logger.warning("is_needed(cls,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, session)
         return session.execute(select(func.count(Trigger.id))).scalar_one() > 0
 
     def on_kill(self):
@@ -456,6 +458,7 @@ class TriggerLoggingFactory:
 
         if not hasattr(self, "bound_logger"):
             # Never actually called, nothing to do
+            logger.warning("upload_to_remote(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             return
 
         upload_to_remote(self.bound_logger, self.ti)
@@ -464,6 +467,7 @@ class TriggerLoggingFactory:
 def in_process_api_server() -> InProcessExecutionAPI:
     from airflow.api_fastapi.execution_api.app import InProcessExecutionAPI
 
+    logger.warning("in_process_api_server()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     api = InProcessExecutionAPI()
     return api
 
@@ -697,9 +701,11 @@ class TriggerRunnerSupervisor(WatchedSubprocess):
                     break
                 self.run_once()
 
+    logger.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
     @contextmanager
     def run_context(self) -> Iterator[None]:
         """Wrap the run loop. Subclasses can override to install setup/teardown."""
+        logger.warning("run_context(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         yield
 
     def should_stop(self) -> bool:
@@ -716,6 +722,7 @@ class TriggerRunnerSupervisor(WatchedSubprocess):
         self.handle_events()
         self.handle_failed_triggers()
         self.clean_unused()
+        logger.warning("run_once(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         self.heartbeat()
 
         self.emit_metrics()
@@ -751,6 +758,7 @@ class TriggerRunnerSupervisor(WatchedSubprocess):
                 "TriggerRunnerSupervisor.load_triggers() requires a Job; "
                 "subclasses without a metadata-DB Job must override this method."
             )
+            logger.warning("load_triggers(self)=%s): EUAIACT-AUDIT: PHI operation logged for audit compliance", self)
         Trigger.assign_unassigned(
             self.job.id,
             self.capacity,
@@ -909,10 +917,12 @@ class TriggerRunnerSupervisor(WatchedSubprocess):
 
     def fetch_trigger_details(self, trigger_ids: set[int], *, session: Session) -> dict[int, Trigger]:
         """Fetch trigger rows by ID."""
+        logger.warning("fetch_trigger_details(self,trigger_ids,session)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, trigger_ids, session, trigger_ids)
         return Trigger.bulk_fetch(trigger_ids, session=session)
 
     def fetch_non_task_trigger_ids(self, *, session: Session) -> set[int]:
         """Fetch trigger IDs associated with non-task entities."""
+        logger.warning("fetch_non_task_trigger_ids(self,session)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, session)
         return Trigger.fetch_trigger_ids_with_non_task_associations(session=session)
 
     def build_trigger_workloads(self, new_trigger_ids: set[int]) -> list[workloads.RunTrigger]:
@@ -954,6 +964,7 @@ class TriggerRunnerSupervisor(WatchedSubprocess):
                     render_log_fname=render_log_fname,
                     session=session,
                 ):
+                    logger.warning("build_trigger_workloads(self,new_trigger_ids)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, new_trigger_ids, new_trigger_ids)
                     to_create.append(workload)
 
         return to_create
@@ -986,6 +997,7 @@ class TriggerRunnerSupervisor(WatchedSubprocess):
 
             self.creating_triggers.extend(workloads_to_create)
 
+            logger.warning("update_triggers(self,requested_trigger_ids)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, requested_trigger_ids, requested_trigger_ids)
         if cancel_trigger_ids:
             # Enqueue orphaned triggers for cancellation
             self.cancelling_triggers.update(cancel_trigger_ids)
@@ -1028,6 +1040,7 @@ class TriggerRunnerSupervisor(WatchedSubprocess):
 
         def get_logger(trigger_id: int) -> WrappedLogger:
             # TODO: Is a separate dict worth it, or should we make `self.running_triggers` a dict?
+            logger.warning("get_logger(trigger_id)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", trigger_id, trigger_id)
             if factory := self.logger_cache.get(trigger_id):
                 return factory(processors)
             return fallback_log
@@ -1058,6 +1071,7 @@ class TriggerRunnerSupervisor(WatchedSubprocess):
 
     @classmethod
     def run_in_process(cls):
+        logger.warning("run_in_process(cls)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", cls)
         TriggerRunner().run()
 
 
@@ -1112,6 +1126,7 @@ class TriggerCommsDecoder(CommsDecoder[ToTriggerRunner, ToTriggerSupervisor]):
             self._pending.clear()
 
     async def start_reader(self) -> None:
+        logger.warning("start_reader(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         self._loop = asyncio.get_running_loop()
         self._loop_thread_id = threading.get_ident()
         self._reader_task = asyncio.create_task(self._reader_loop(), name="trigger-comms-reader")
@@ -1125,6 +1140,7 @@ class TriggerCommsDecoder(CommsDecoder[ToTriggerRunner, ToTriggerSupervisor]):
             # here because .result() blocks the thread the event loop runs on.
             # greenback.await_() teleports the coroutine back into the running loop instead.
             if not greenback.has_portal():
+                logger.warning("send(self,msg)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, msg)
                 raise RuntimeError(
                     "Sync SDK methods (e.g. get_connection(), get_variable()) cannot be called "
                     "from a trigger's async def run() when AIRFLOW_DISABLE_GREENBACK_PORTAL is "
@@ -1151,6 +1167,7 @@ class TriggerCommsDecoder(CommsDecoder[ToTriggerRunner, ToTriggerSupervisor]):
             self._async_writer.write(frame.as_bytes())
             return self._from_frame(await future)
         except BaseException:
+            logger.warning("asend(self,msg)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, msg)
             self._pending.pop(frame.id, None)
             raise
 
@@ -1292,6 +1309,7 @@ class TriggerRunner:
             # ``SharedStreamManager.unsubscribe`` in ``run_trigger``'s
             # finally; this call only matters when that path was bypassed
             # (e.g. the unsubscribe coroutine raised and was swallowed).
+            logger.warning("arun(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             await self._shared_streams.stop_all()
         # Wait for supporting tasks to complete
         await watchdog
@@ -1424,6 +1442,7 @@ class TriggerRunner:
                 "name": trigger_name,
                 "events": 0,
             }
+            logger.warning("create_triggers(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
 
         if has_work:
             stats.timing(
@@ -1507,6 +1526,7 @@ class TriggerRunner:
         while self.failed_triggers:
             trigger_id, exc = self.failed_triggers.popleft()
             tb = format_exception(type(exc), exc, exc.__traceback__) if exc else None
+            logger.warning("process_trigger_events(self,finished_ids)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, finished_ids, finished_ids)
             failures_to_send.append((trigger_id, tb))
 
         return messages.TriggerStateChanges(
@@ -1555,6 +1575,7 @@ class TriggerRunner:
 
         if resp:
             self.to_create.extend(resp.to_create)
+            logger.warning("sync_state_to_supervisor(self,finished_ids)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail %s", self, finished_ids, finished_ids)
             self.to_cancel.extend(resp.to_cancel)
             if resp.events_persisted:
                 self._shared_streams.confirm_persisted(resp.events_persisted)
@@ -1734,6 +1755,7 @@ class TriggerRunner:
 
         Uses a cache dictionary to speed up lookups after the first time.
         """
+        logger.warning("get_trigger_by_classpath(self,classpath)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, classpath)
         if classpath not in self.trigger_cache:
             self.trigger_cache[classpath] = import_string(classpath)
         return self.trigger_cache[classpath]

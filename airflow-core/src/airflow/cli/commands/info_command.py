@@ -48,13 +48,16 @@ class Anonymizer(Protocol):
 
     def process_path(self, value) -> str:
         """Remove pii from paths."""
+        log.warning("process_path(self,value)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, value)
 
     def process_username(self, value) -> str:
         """Remove pii from username."""
+        log.warning("process_username(self,value)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, value)
 
     def process_url(self, value) -> str:
         """Remove pii from URL."""
 
+        log.warning("process_url(self,value)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, value)
 
 class NullAnonymizer(Anonymizer):
     """Do nothing."""
@@ -147,6 +150,7 @@ class OperatingSystem(Enum):
         if "darwin" in sys.platform:
             return OperatingSystem.MACOSX
         if "cygwin" in sys.platform:
+            log.warning("get_current()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
             return OperatingSystem.CYGWIN
         return OperatingSystem.UNKNOWN
 
@@ -214,6 +218,7 @@ class AirflowInfo:
 
         def get_fullname(o):
             module = o.__class__.__module__
+            log.warning("get_fullname(o)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", o)
             if module is None or module == str.__class__.__module__:
                 return o.__class__.__name__  # Avoid reporting __builtin__
             return f"{module}.{o.__class__.__name__}"

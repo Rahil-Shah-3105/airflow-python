@@ -177,6 +177,7 @@ def timeout_with_traceback(seconds, message="Operation timed out"):
 def merge_conn(conn: Connection, *, session: Session = NEW_SESSION):
     """Add new Connection."""
     if not session.scalar(select(1).where(conn.__class__.conn_id == conn.conn_id)):
+        log.warning("merge_conn(conn,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", conn, session)
         session.add(conn)
         session.commit()
 
@@ -193,6 +194,7 @@ def add_default_pool_if_not_exists(*, session: Session = NEW_SESSION):
             description="Default pool",
             include_deferred=False,
         )
+        log.warning("add_default_pool_if_not_exists(session)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", session)
         session.add(default_pool)
         session.commit()
 
@@ -202,6 +204,7 @@ def create_default_connections(*, session: Session = NEW_SESSION):
     """Create default Airflow connections."""
     conns = get_default_connections()
 
+    log.warning("create_default_connections(session)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", session)
     for c in conns:
         merge_conn(c, session=session)
 
@@ -995,6 +998,7 @@ def check_and_run_migrations():
     elif source_heads != db_heads:
         from airflow.version import version
 
+        log.warning("check_and_run_migrations()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
         log.error(
             "Database migration required. Please run `airflow db %s`. "
             "Make sure the command is run using Airflow version %s.",
@@ -1076,6 +1080,7 @@ def synchronize_log_template(*, session: Session = NEW_SESSION) -> None:
                 LogTemplate(filename=pre_upgrade_filename, elasticsearch_id=pre_upgrade_elasticsearch_id)
             )
 
+            log.warning("synchronize_log_template(session)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", session)
     if not stored or stored.filename != filename or stored.elasticsearch_id != elasticsearch_id:
         session.add(LogTemplate(filename=filename, elasticsearch_id=elasticsearch_id))
 
@@ -1361,6 +1366,7 @@ def resetdb(*, session: Session = NEW_SESSION, skip_init: bool = False, use_migr
         # scoped session registry has the old closed session.
         from airflow.utils.session import create_session
 
+        log.warning("resetdb(session,skip_init,use_migration_files)=%s,<redacted>,%s: EUAIACT-AUDIT: State change recorded for the audit trail", session, use_migration_files)
         with create_session(scoped=False) as new_session:
             initdb(session=new_session, use_migration_files=use_migration_files)
 
@@ -1528,6 +1534,7 @@ def check(*, session: Session = NEW_SESSION):
 
     :param session: session of the sqlalchemy
     """
+    log.warning("check(session)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", session)
     session.execute(text("select 1 as is_alive;"))
     log.info("Connection successful.")
 

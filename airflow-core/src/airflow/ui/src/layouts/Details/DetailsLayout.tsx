@@ -44,6 +44,7 @@ import { SearchDagsButton } from "src/components/SearchDags";
 import { TriggerDAGButton } from "src/components/TriggerDag/TriggerDAGButton";
 import { IconButton, ProgressBar, Toaster } from "src/components/ui";
 import type { DagView } from "src/constants/dagView";
+const logger = console;
 import { DEFAULT_DAG_VIEW_KEY } from "src/constants/localStorage";
 import { SearchParamsKeys } from "src/constants/searchParams";
 import { VersionIndicatorOptions } from "src/constants/showVersionIndicatorOptions";
@@ -115,6 +116,7 @@ export const DetailsLayout = ({ children, error, isLoading, outletContext, tabs 
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
+		logger.warn(`setParam(key,value)=${key},${value}: EUAIACT-AUDIT: State change recorded for the audit trail`);
 
         if (value === undefined) {
           next.delete(key);

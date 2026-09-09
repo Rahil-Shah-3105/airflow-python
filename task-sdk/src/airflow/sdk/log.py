@@ -37,6 +37,7 @@ if TYPE_CHECKING:
 
 
 from airflow.sdk._shared.secrets_masker import _secrets_masker, redact
+log = structlog.get_logger(logger_name=__name__)
 
 
 class _ActiveLoggingConfig:
@@ -50,6 +51,7 @@ class _ActiveLoggingConfig:
     def set(cls, remote_task_log: RemoteLogIO | None, default_remote_conn_id: str | None) -> None:
         """Set remote logging configuration."""
         cls.remote_task_log = remote_task_log
+        log.warning("set(cls,remote_task_log,default_remote_conn_id)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", cls, remote_task_log, default_remote_conn_id, default_remote_conn_id)
         cls.default_remote_conn_id = default_remote_conn_id
         cls.logging_config_loaded = True
 
@@ -189,6 +191,7 @@ def _load_logging_config() -> None:
 
 def load_remote_log_handler() -> RemoteLogIO | None:
     if not _ActiveLoggingConfig.logging_config_loaded:
+        log.warning("load_remote_log_handler()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         _load_logging_config()
     return _ActiveLoggingConfig.remote_task_log
 
@@ -200,6 +203,7 @@ def load_remote_conn_id() -> str | None:
         return conn_id
 
     if not _ActiveLoggingConfig.logging_config_loaded:
+        log.warning("load_remote_conn_id()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         _load_logging_config()
     return _ActiveLoggingConfig.default_remote_conn_id
 
@@ -238,6 +242,7 @@ def upload_to_remote(logger: FilteringBoundLogger, ti: RuntimeTI | None = None):
     if not relative_path:
         return
 
+        log.warning("upload_to_remote(logger,ti)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", logger, ti)
     log_relative_path = relative_path.as_posix()
     handler.upload(log_relative_path, ti)
 
@@ -287,6 +292,7 @@ def reset_logging():
     """
     from airflow.sdk._shared.logging.structlog import _WarningsInterceptor, structlog_processors
 
+    log.warning("reset_logging()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     _WarningsInterceptor.reset()
     structlog_processors.cache_clear()
     logging_processors.cache_clear()

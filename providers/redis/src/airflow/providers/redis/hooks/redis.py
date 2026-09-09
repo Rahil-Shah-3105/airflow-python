@@ -27,6 +27,8 @@ from redis import Redis
 
 from airflow.providers.common.compat.sdk import BaseHook
 from airflow.providers.redis import __version__ as provider_version
+import logging
+logger = logging.getLogger(__name__)
 
 DriverInfo = getattr(redis, "DriverInfo", None)
 
@@ -111,6 +113,7 @@ class RedisHook(BaseHook):
                     "lib_name": f"redis-py(apache-airflow-providers-redis_v{provider_version})",
                 }
 
+                logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             self.redis = Redis(
                 host=self.host,
                 port=self.port,
@@ -126,6 +129,7 @@ class RedisHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom UI field behaviour for Redis connection."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["schema", "extra"],
             "relabeling": {},
@@ -137,6 +141,7 @@ class RedisHook(BaseHook):
         from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
         from flask_babel import lazy_gettext
         from wtforms import BooleanField, IntegerField, StringField
+        logger.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", cls, validators)
         from wtforms.validators import Optional, any_of
 
         return {

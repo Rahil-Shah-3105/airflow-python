@@ -28,6 +28,8 @@ if TYPE_CHECKING:
     from cohere.core.request_options import RequestOptions
 
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class CohereEmbeddingOperator(BaseOperator):
@@ -93,6 +95,7 @@ class CohereEmbeddingOperator(BaseOperator):
         # in XCom serialization/deserialization of complex types like Cohere embeddings and Pydantic models.
         #
         # Tracking issue: https://github.com/apache/airflow/issues/50867
+        logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         # Once that issue is resolved, XCom (de)serialization of such types will be supported, and
         # we can safely restore the `EmbedByTypeResponseEmbeddings` return type here.
         return embedding_response

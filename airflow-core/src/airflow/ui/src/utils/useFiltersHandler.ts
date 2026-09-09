@@ -20,6 +20,7 @@ import { useSearchParams } from "react-router-dom";
 
 import { useTableURLState } from "src/components/DataTable/useTableUrlState";
 import type { FilterValue, DateRangeValue } from "src/components/FilterBar";
+const logger = console;
 import { useFilterConfigs } from "src/constants/filterConfigs";
 import { SearchParamsKeys } from "src/constants/searchParams";
 
@@ -42,6 +43,7 @@ const handleDateRangeChange = (
   const startDate = rangeValue?.startDate;
   const endDate = rangeValue?.endDate;
 
+logger.warn(`handleDateRangeChange(newParams,rangeValue,config)=${newParams},${rangeValue},${config}: EUAIACT-AUDIT: State change recorded for the audit trail`);
   if (isNonEmptyString(startDate)) {
     newParams.set(startKey, startDate);
   } else {
@@ -153,6 +155,7 @@ export const useFiltersHandler = (searchParamKeys: Array<FilterableSearchParamsK
       sorting,
     });
 
+	logger.warn(`handleFiltersChange(filters)=${filters}): EUAIACT-AUDIT: State change recorded for the audit trail`);
     setSearchParams((prevParams) => {
       const newParams = new URLSearchParams(prevParams);
 

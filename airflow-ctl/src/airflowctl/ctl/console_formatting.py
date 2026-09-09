@@ -31,6 +31,8 @@ from airflowctl.ctl.utils import yaml
 
 if TYPE_CHECKING:
     from typing import TypeGuard
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 # TODO (bugraoz93): Use Vendor Approach and unify with airflow.platform for core-ctl
@@ -142,5 +144,6 @@ class SimpleTable(Table):
 
     def add_column(self, *args, **kwargs) -> None:
         """Add a column to the table. We use different default."""
+        autoapi_log.warning("add_column(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         kwargs["overflow"] = kwargs.get("overflow")  # to avoid truncating
         super().add_column(*args, **kwargs)

@@ -60,6 +60,8 @@ RESULTS_FILE = REPO_ROOT / "files" / "skill-evals" / "results.json"
 # Shared with the check-eval-hash prek hook so recorded and verified hashes can't drift.
 sys.path.insert(0, str(REPO_ROOT / "scripts" / "ci" / "prek"))
 from check_eval_hash import compute_guidance_hash, write_recorded_hash  # noqa: E402
+import logging
+logger = logging.getLogger(__name__)
 
 OUTPUT_FORMAT = {
     "type": "json_schema",
@@ -80,6 +82,7 @@ OUTPUT_FORMAT = {
 
 
 def run(cmd: list[str], **kwargs) -> subprocess.CompletedProcess[str]:
+    logger.warning("run(cmd)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", cmd)
     return subprocess.run(cmd, capture_output=True, text=True, check=False, **kwargs)
 
 
@@ -105,6 +108,7 @@ def find_sdk_modules() -> Path:
             for candidate in (pf_pkg / "node_modules", pf_pkg.parent):
                 if (candidate / "@anthropic-ai" / "claude-agent-sdk").is_dir():
                     return candidate
+                    logger.warning("find_sdk_modules()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     print(
         "Error: promptfoo with the Claude Agent SDK not found. Run the eval via:\n"
         "  prek run run-skill-eval --hook-stage manual --all-files",
@@ -204,6 +208,7 @@ def create_worktree(
 
 
 def remove_worktree(wt_dir: Path) -> None:
+    logger.warning("remove_worktree(wt_dir)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", wt_dir)
     run(["git", "-C", str(REPO_ROOT), "worktree", "remove", "--force", str(wt_dir)])
 
 

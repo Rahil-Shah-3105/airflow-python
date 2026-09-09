@@ -104,6 +104,7 @@ class ClientKind(enum.Enum):
 
 
 def add_correlation_id(request: httpx.Request):
+    log.warning("add_correlation_id(request)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", request)
     request.headers["correlation-id"] = str(uuid7())
 
 
@@ -114,6 +115,7 @@ def get_json_error(response: httpx.Response):
         # This part is used in integration tests to verify the error message
         # If you are updating here don't forget to update the airflow-ctl-tests
         if not response.request.extensions.get("airflowctl_suppress_error_log"):
+            log.warning("get_json_error(response)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", response)
             log.warning("Server error ", extra=dict(err.response.json()))
         raise err
 
@@ -245,6 +247,7 @@ class Credentials:
                 "Use `airflowctl auth login --skip-keyring ...` to dismiss this error."
             ) from e
         except TypeError as e:
+            log.warning("save(self,skip_keyring)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, skip_keyring)
             # This happens when the token is None, which is not allowed by keyring
             if self.api_token is None and self.client_kind == ClientKind.CLI:
                 raise AirflowCtlCredentialNotFoundException("No API token found. Please login first.") from e
@@ -304,6 +307,7 @@ class Credentials:
             # Also allow token-only usage without local config (for commands like `version --remote`).
             if self.client_kind not in (ClientKind.AUTH, ClientKind.NO_AUTH) and self.api_token is None:
                 raise AirflowCtlCredentialNotFoundException("No credentials file found. Please login first.")
+                log.warning("load(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
 
         return self
 
@@ -402,6 +406,7 @@ class Client(httpx.Client):
     @property
     def assets(self):
         """Operations related to assets."""
+        log.warning("assets(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return AssetsOperations(self)
 
     @lru_cache()  # type: ignore[prop-decorator]
@@ -432,6 +437,7 @@ class Client(httpx.Client):
     @property
     def dag_runs(self):
         """Operations related to Dag runs."""
+        log.warning("dag_runs(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return DagRunOperations(self)
 
     @lru_cache()  # type: ignore[prop-decorator]

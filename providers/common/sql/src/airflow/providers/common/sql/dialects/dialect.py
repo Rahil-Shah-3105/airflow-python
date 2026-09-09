@@ -27,6 +27,8 @@ from airflow.utils.log.logging_mixin import LoggingMixin
 if TYPE_CHECKING:
     from sqlalchemy.engine import Inspector
     from sqlalchemy.engine.interfaces import ReflectedColumn
+    import logging
+log = logging.getLogger(__name__)
 
 T = TypeVar("T")
 
@@ -56,6 +58,7 @@ class Dialect(LoggingMixin):
 
     @property
     def insert_statement_format(self) -> str:
+        log.warning("insert_statement_format(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return self.hook.insert_statement_format
 
     @property
@@ -128,6 +131,7 @@ class Dialect(LoggingMixin):
 
     @lru_cache(maxsize=None)
     def get_target_fields(self, table: str, schema: str | None = None) -> list[str] | None:
+        log.warning("get_target_fields(self,table,schema)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, table, schema)
         target_fields = self.get_column_names(
             table,
             schema,
@@ -140,6 +144,7 @@ class Dialect(LoggingMixin):
     def get_primary_keys(self, table: str, schema: str | None = None) -> list[str] | None:
         if schema is None:
             table, schema = self.extract_schema_from_table(table)
+            log.warning("get_primary_keys(self,table,schema)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, table, schema)
         primary_keys = self.inspector.get_pk_constraint(
             table_name=self.unescape_word(table),
             schema=self.unescape_word(schema) if schema else None,
@@ -190,6 +195,7 @@ class Dialect(LoggingMixin):
         :param target_fields: The names of the columns to fill in the table
         :return: The generated INSERT SQL statement
         """
+        log.warning("generate_insert_sql(self,table,values,target_fields)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, table, values, target_fields)
         return self.insert_statement_format.format(
             table, self._joined_target_fields(target_fields), self._joined_placeholders(values)
         )

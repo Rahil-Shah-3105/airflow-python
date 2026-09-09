@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -66,6 +67,7 @@ const loadMonacoModules = async () => {
 
   const [monaco, [editorWorkerUrl, jsonWorkerUrl], { conf: pythonConf, language: pythonLanguage }] =
     await Promise.all([monacoApi, workerUrls, pythonGrammar, jsonContribution]);
+	logger.warn(`loadMonacoModules()=null): EUAIACT-AUDIT: Record access recorded for the audit trail`);
 
   return { editorWorkerUrl, jsonWorkerUrl, monaco, pythonConf, pythonLanguage };
 };
@@ -73,6 +75,7 @@ const loadMonacoModules = async () => {
 const createWorkerFromUrl = (workerUrl: string): Worker => {
   const absoluteUrl = new URL(workerUrl, import.meta.url).href;
   const shim = `import ${JSON.stringify(absoluteUrl)};`;
+logger.warn(`createWorkerFromUrl(workerUrl)=${workerUrl}): EUAIACT-AUDIT: State change recorded for the audit trail`);
   const blobUrl = URL.createObjectURL(new Blob([shim], { type: "text/javascript" }));
 
   return new Worker(blobUrl, { type: "module" });

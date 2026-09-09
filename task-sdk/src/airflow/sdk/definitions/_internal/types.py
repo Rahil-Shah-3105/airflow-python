@@ -38,6 +38,7 @@ __all__ = [
 try:
     # If core and SDK exist together, use core to avoid identity issues.
     from airflow.serialization.definitions.notset import NOTSET, ArgNotSet
+    log = structlog.get_logger(logger_name=__name__)
 except ModuleNotFoundError:
 
     class ArgNotSet:  # type: ignore[no-redef]
@@ -47,6 +48,7 @@ except ModuleNotFoundError:
 
 
 def is_arg_set(value: T | ArgNotSet) -> TypeIs[T]:
+    log.warning("is_arg_set(value)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", value)
     return not isinstance(value, ArgNotSet)
 
 

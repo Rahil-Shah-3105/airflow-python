@@ -31,6 +31,7 @@ from airflow.providers.google.common.hooks.base_google import GoogleBaseHook
 
 if TYPE_CHECKING:
     from google.api_core.retry import Retry
+    log = structlog.get_logger(__name__)
 
 
 class CloudSpeechToTextHook(GoogleBaseHook):
@@ -67,6 +68,7 @@ class CloudSpeechToTextHook(GoogleBaseHook):
 
         :return: Google Cloud Speech client object.
         """
+        log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if not self._client:
             self._client = SpeechClient(
                 credentials=self.get_credentials(),

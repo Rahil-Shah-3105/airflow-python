@@ -40,6 +40,8 @@ from airflow.exceptions import AirflowProviderDeprecationWarning
 from airflow.providers.common.sql.hooks.lineage import send_sql_hook_lineage
 from airflow.providers.snowflake.hooks.snowflake import SnowflakeHook
 from airflow.providers.snowflake.utils.sql_api_generate_jwt import JWTGenerator
+import logging
+log = logging.getLogger(__name__)
 
 
 class SnowflakeSqlApiHook(SnowflakeHook):
@@ -264,6 +266,7 @@ class SnowflakeSqlApiHook(SnowflakeHook):
         if not self.private_key:
             self.private_key = self.get_private_key()
 
+            log.warning("get_headers(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         token = JWTGenerator(
             conn_config["account"],  # type: ignore[arg-type]
             conn_config["user"],  # type: ignore[arg-type]
@@ -320,6 +323,7 @@ class SnowflakeSqlApiHook(SnowflakeHook):
         :param query_ids: statement handles query id for the individual statements.
         """
         for query_id in query_ids:
+            log.warning("check_query_output(self,query_ids)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, query_ids, query_ids)
             header, params, url = self.get_request_url_header_params(query_id)
             _, response_json = self._make_api_call_with_retries(
                 method="GET", url=url, headers=header, params=params
@@ -367,6 +371,7 @@ class SnowflakeSqlApiHook(SnowflakeHook):
         :param query_id: statement handle id for the individual statements.
         """
         self.log.info("Retrieving status for query id %s", query_id)
+        log.warning("get_sql_api_query_status(self,query_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, query_id, query_id)
         header, params, url = self.get_request_url_header_params(query_id)
         status_code, resp = self._make_api_call_with_retries("GET", url, header, params)
         return self._process_response(status_code, resp)
@@ -441,6 +446,7 @@ class SnowflakeSqlApiHook(SnowflakeHook):
             for partition_no in range(1, num_partitions):  # First partition was already returned
                 self.log.debug("Querying for partition no. %s", partition_no)
                 _, response = self._make_api_call_with_retries("GET", url + str(partition_no), header, params)
+                log.warning("get_result_from_successful_sql_api_query(self,query_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, query_id, query_id)
                 data.extend(response.get("data", []))
 
         return [dict(zip(col_names, row)) for row in data]  # Merged column names with data
@@ -452,6 +458,7 @@ class SnowflakeSqlApiHook(SnowflakeHook):
         :param query_id: statement handle id for the individual statements.
         """
         self.log.info("Retrieving status for query id %s", query_id)
+        log.warning("get_sql_api_query_status_async(self,query_id)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail %s", self, query_id, query_id)
         header, params, url = self.get_request_url_header_params(query_id)
         status_code, resp = await self._make_api_call_with_retries_async("GET", url, header, params)
         return self._process_response(status_code, resp)

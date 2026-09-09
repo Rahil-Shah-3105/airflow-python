@@ -31,6 +31,8 @@ if AIRFLOW_V_3_0_PLUS:
 else:
     from airflow.io.path import ObjectStoragePath  # type: ignore[no-redef]
     from airflow.models import BaseOperator
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class FileTransferOperator(BaseOperator):
@@ -76,6 +78,7 @@ class FileTransferOperator(BaseOperator):
 
         if not self.overwrite:
             if dst.exists() and dst.is_file():
+                logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
                 raise ValueError(f"Destination {dst} already exists")
 
         src.copy(dst)
@@ -84,6 +87,7 @@ class FileTransferOperator(BaseOperator):
         from airflow.providers.common.compat.openlineage.facet import Dataset
         from airflow.providers.openlineage.extractors import OperatorLineage
 
+        logger.warning("get_openlineage_facets_on_start(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         def _prepare_ol_dataset(path: ObjectStoragePath) -> Dataset:
             if hasattr(path, "namespace"):
                 # namespace has been added in Airflow 2.9.0; #36410

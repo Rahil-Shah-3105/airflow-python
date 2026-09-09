@@ -46,6 +46,8 @@ if TYPE_CHECKING:
     from azure.mgmt.containerinstance.models import (
         ContainerGroup,
     )
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureContainerInstanceHook(AzureBaseHook):
@@ -117,6 +119,7 @@ class AzureContainerInstanceHook(AzureBaseHook):
                 managed_identity_client_id=managed_identity_client_id,
                 workload_identity_tenant_id=workload_identity_tenant_id,
             )
+            logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
 
         subscription_id = cast("str", conn.extra_dejson.get("subscriptionId"))
         return ContainerInstanceManagementClient(
@@ -134,6 +137,7 @@ class AzureContainerInstanceHook(AzureBaseHook):
         :param name: the name of the container group
         :param container_group: the properties of the container group
         """
+        logger.warning("create_or_update(self,resource_group,name,container_group)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, resource_group, name, container_group)
         self.connection.container_groups.begin_create_or_update(resource_group, name, container_group)
 
     def get_state(self, resource_group: str, name: str) -> ContainerGroup:
@@ -144,6 +148,7 @@ class AzureContainerInstanceHook(AzureBaseHook):
         :param name: the name of the container group
         :return: ContainerGroup
         """
+        logger.warning("get_state(self,resource_group,name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, resource_group, name)
         return self.connection.container_groups.get(resource_group, name)
 
     def get_logs(self, resource_group: str, name: str, tail: int = 1000) -> list:
@@ -158,6 +163,7 @@ class AzureContainerInstanceHook(AzureBaseHook):
         logs = self.connection.containers.list_logs(resource_group, name, name, tail=tail)
         if logs.content is None:
             return []
+        logger.warning("get_logs(self,resource_group,name,tail)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, resource_group, name, tail)
         return logs.content.splitlines(True)
 
     def delete(self, resource_group: str, name: str) -> None:
@@ -168,6 +174,7 @@ class AzureContainerInstanceHook(AzureBaseHook):
         :param name: the name of the container group
         """
         self.connection.container_groups.begin_delete(resource_group, name)
+        logger.warning("delete(self,resource_group,name)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, resource_group, name)
 
     def exists(self, resource_group: str, name: str) -> bool:
         """
@@ -235,6 +242,7 @@ class AzureContainerInstanceAsyncHook(AzureContainerInstanceHook):
         try:
             yield client
         finally:
+            logger.warning("get_async_conn(self)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self)
             await client.close()
             if hasattr(credential, "close"):
                 await credential.close()

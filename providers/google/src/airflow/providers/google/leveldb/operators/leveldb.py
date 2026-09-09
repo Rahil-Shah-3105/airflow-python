@@ -23,6 +23,7 @@ from airflow.providers.google.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class LevelDBOperator(BaseOperator):
@@ -89,6 +90,7 @@ class LevelDBOperator(BaseOperator):
             values=self.values,
         )
         self.log.info("Done. Returned value was: %s", value)
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         leveldb_hook.close_conn()
         str_value = value if value is None else value.decode()
         return str_value

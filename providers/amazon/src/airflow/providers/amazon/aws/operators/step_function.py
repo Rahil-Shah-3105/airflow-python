@@ -34,6 +34,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class StepFunctionStartExecutionOperator(AwsBaseOperator[StepFunctionHook]):
@@ -127,6 +129,7 @@ class StepFunctionStartExecutionOperator(AwsBaseOperator[StepFunctionHook]):
         )
 
         self.log.info("Started State Machine execution for %s: %s", self.state_machine_arn, execution_arn)
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         if self.deferrable:
             self.defer(
                 trigger=StepFunctionsExecutionCompleteTrigger(
@@ -149,6 +152,7 @@ class StepFunctionStartExecutionOperator(AwsBaseOperator[StepFunctionHook]):
         if validated_event["status"] != "success":
             raise AirflowException(f"Trigger error: event is {validated_event}")
 
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
         self.log.info("State Machine execution completed successfully")
         return validated_event["execution_arn"]
 

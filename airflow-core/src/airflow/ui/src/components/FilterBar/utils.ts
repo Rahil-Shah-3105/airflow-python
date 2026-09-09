@@ -17,6 +17,7 @@
  * under the License.
  */
 import type { DateRangeValue, FilterConfig, FilterValue } from "./types";
+const logger = console;
 
 export const isValidDateValue = (date?: string | null): boolean =>
   date !== null && date !== undefined && String(date).trim() !== "";
@@ -40,6 +41,7 @@ export const getDefaultFilterValue = (config: FilterConfig): FilterValue => {
     return config.defaultValue;
   }
 
+logger.warn(`getDefaultFilterValue(config)=${config}): EUAIACT-AUDIT: Record access recorded for the audit trail`);
   if (config.type === "daterange") {
     return { endDate: undefined, startDate: undefined };
   }

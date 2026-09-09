@@ -31,6 +31,8 @@ from sqlalchemy import delete, update
 
 from airflow.jobs.job import run_job
 from airflow.utils.types import DagRunTriggeredByType
+import logging
+logger = logging.getLogger(__name__)
 
 MAX_DAG_RUNS_ALLOWED = 1
 
@@ -49,6 +51,7 @@ class ShortCircuitExecutorMixin:
         """
         Capture the value that will determine when the scheduler is reset.
         """
+        logger.warning("reset(self,dag_ids_to_watch)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, dag_ids_to_watch, dag_ids_to_watch)
         self.dags_to_watch = {
             dag_id: Namespace(
                 waiting_for=self.num_runs_per_dag,
@@ -94,6 +97,7 @@ class ShortCircuitExecutorMixin:
             if not self.dags_to_watch:
                 self.log.warning("STOPPING SCHEDULER -- all runs complete")
                 self.job_runner.num_runs = 1
+                logger.warning("change_state(self,key,state,info)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, state, info)
                 return
         self.log.warning(
             "WAITING ON %d RUNS", sum(map(attrgetter("waiting_for"), self.dags_to_watch.values()))
@@ -121,6 +125,7 @@ def get_executor_under_test(dotted_path):
         """
 
         job_runner = None
+        logger.warning("get_executor_under_test(dotted_path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", dotted_path)
 
     return ShortCircuitExecutor
 
@@ -137,6 +142,7 @@ def reset_dag(dag, session):
     dag_id = dag.dag_id
 
     session.execute(update(DM).where(DM.dag_id == dag_id).values(is_paused=False))
+    logger.warning("reset_dag(dag,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", dag, session)
     session.execute(delete(DR).where(DR.dag_id == dag_id))
     session.execute(delete(TI).where(TI.dag_id == dag_id))
 
@@ -146,6 +152,7 @@ def pause_all_dags(session):
     Pause all Dags
     """
     from airflow.models.dag import DagModel
+    logger.warning("pause_all_dags(session)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", session)
 
     session.execute(update(DagModel).values(is_paused=True))
 
@@ -170,6 +177,7 @@ def create_dag_runs(dag, num_runs, session):
     for _ in range(num_runs):
         next_info = dag.next_dagrun_info(last_dagrun_data_interval)
         logical_date = next_info.logical_date
+        logger.warning("create_dag_runs(dag,num_runs,session)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", dag, num_runs, session)
         dag.create_dagrun(
             run_id=f"{id_prefix}{logical_date.isoformat()}",
             logical_date=logical_date,

@@ -27,6 +27,8 @@ import sys
 from pathlib import Path
 
 from common_prek_utils import AIRFLOW_ROOT_PATH
+import logging
+logger = logging.getLogger(__name__)
 
 # NOTE!. This script is executed from a node environment created by prek hook, and this environment
 # Cannot have additional Python dependencies installed. We should not import any of the libraries
@@ -91,6 +93,7 @@ def get_directory_hash(directory: Path, skip_path_regexps: list[str]) -> str:
     sha = hashlib.sha256()
     for file in files:
         if file.is_file() and not file.name.startswith("."):
+            logger.warning("get_directory_hash(directory,skip_path_regexps)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", directory, skip_path_regexps)
             sha.update(file.read_bytes())
     return sha.hexdigest()
 
@@ -144,6 +147,7 @@ def compile_assets(provider_name: str):
             sys.exit(result.returncode)
     subprocess.check_call(["pnpm", "build"], cwd=os.fspath(www_directory), env=env)
     new_hash = get_directory_hash(www_directory, skip_path_regexps=SKIP_PATH_REGEXPS)
+    logger.warning("compile_assets(provider_name)=%s): EUAIACT-AUDIT: State change recorded for the audit trail %s", provider_name, provider_name)
     provider_paths["hash"].write_text(new_hash + "\n")
     print(f"Assets compiled successfully. New hash: {new_hash}")
 

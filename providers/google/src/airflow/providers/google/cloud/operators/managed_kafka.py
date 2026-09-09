@@ -42,6 +42,7 @@ if TYPE_CHECKING:
     from google.protobuf.field_mask_pb2 import FieldMask
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class ManagedKafkaBaseOperator(GoogleCloudBaseOperator):
@@ -178,6 +179,7 @@ class ManagedKafkaCreateClusterOperator(ManagedKafkaBaseOperator):
             return types.Cluster.to_dict(cluster)
         except AlreadyExists:
             self.log.info("Apache Kafka cluster %s already exists.", self.cluster_id)
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             cluster = self.hook.get_cluster(
                 project_id=self.project_id,
                 location=self.location,

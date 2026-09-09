@@ -21,6 +21,8 @@ import base64
 import json
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
+import logging
+log = logging.getLogger(__name__)
 
 
 class SecretsManagerHook(AwsBaseHook):
@@ -57,6 +59,7 @@ class SecretsManagerHook(AwsBaseHook):
         get_secret_value_response = self.get_conn().get_secret_value(SecretId=secret_name)
         if "SecretString" in get_secret_value_response:
             secret = get_secret_value_response["SecretString"]
+            log.warning("get_secret(self,secret_name)=%s,<redacted>: EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         else:
             secret = base64.b64decode(get_secret_value_response["SecretBinary"])
         return secret
@@ -68,4 +71,5 @@ class SecretsManagerHook(AwsBaseHook):
         :param secret_name: name of the secrets.
         :return: dict with the information about the secrets
         """
+        log.warning("get_secret_as_dict(self,secret_name)=%s,<redacted>: EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return json.loads(self.get_secret(secret_name))

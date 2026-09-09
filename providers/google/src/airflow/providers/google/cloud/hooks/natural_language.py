@@ -40,6 +40,7 @@ from airflow.providers.google.common.hooks.base_google import GoogleBaseHook
 
 if TYPE_CHECKING:
     from google.api_core.retry import Retry
+    log = structlog.get_logger(__name__)
 
 
 class CloudNaturalLanguageHook(GoogleBaseHook):
@@ -76,6 +77,7 @@ class CloudNaturalLanguageHook(GoogleBaseHook):
 
         :return: Cloud Natural Language service object
         """
+        log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if not self._conn:
             self._conn = LanguageServiceClient(
                 credentials=self.get_credentials(),

@@ -32,6 +32,7 @@ from airflow.providers.amazon.aws.hooks.logs import AwsLogsHook
 
 if TYPE_CHECKING:
     from airflow.sdk.types import Logger
+log = logging.getLogger(__name__)
 
 _LOG_LEVEL_PATTERN = re.compile(
     r"^\s*(?:\[)?(DEBUG|INFO|WARNING|WARN|ERROR|CRITICAL|FATAL)(?:\])?\s*[:\-]?\s*",
@@ -115,6 +116,7 @@ class AwsTaskLogFetcher(Thread):
                     # When a slight delay is added before logging the event, that solves the issue
                     # See https://github.com/apache/airflow/issues/40875
                     time.sleep(0.001)
+                    log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 level = _parse_log_level(log_event["message"])
                 self.logger.log(level, self.event_to_str(log_event))
                 prev_timestamp_event = current_timestamp_event
@@ -157,6 +159,7 @@ class AwsTaskLogFetcher(Thread):
          - if logs are too old, the response will be empty
          - the max number of messages we can retrieve is constrained by cloudwatch limits (10,000).
         """
+        log.warning("get_last_log_messages(self,number_messages)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, number_messages)
         response = self.hook.conn.get_log_events(
             logGroupName=self.log_group,
             logStreamName=self.log_stream_name,
@@ -167,6 +170,7 @@ class AwsTaskLogFetcher(Thread):
 
     def get_last_log_message(self) -> str | None:
         try:
+            log.warning("get_last_log_message(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             return self.get_last_log_messages(1)[0]
         except IndexError:
             return None

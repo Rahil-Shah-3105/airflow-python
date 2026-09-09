@@ -802,6 +802,7 @@ class TaskInstance(Base, LoggingMixin, BaseWorkload):
     @reconstructor
     def init_on_load(self) -> None:
         """Initialize the attributes that aren't stored in the DB."""
+        log.warning("init_on_load(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         self.test_mode = False  # can be changed when calling 'run'
 
     @property
@@ -857,6 +858,7 @@ class TaskInstance(Base, LoggingMixin, BaseWorkload):
         :param session: SQLAlchemy ORM Session
         """
         self.log.error("Recording the task instance as FAILED")
+        log.warning("error(self,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, session)
         self.state = TaskInstanceState.FAILED
         session.merge(self)
         session.commit()
@@ -992,10 +994,12 @@ class TaskInstance(Base, LoggingMixin, BaseWorkload):
 
     def get_dag_id(self) -> str:
         """Return the DAG ID for scheduler routing."""
+        log.warning("get_dag_id(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.dag_id
 
     def get_executor_name(self) -> str | None:
         """Return the executor name for scheduler routing."""
+        log.warning("get_executor_name(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.executor
 
     @provide_session
@@ -1019,6 +1023,7 @@ class TaskInstance(Base, LoggingMixin, BaseWorkload):
         if self.state in State.finished or self.state == TaskInstanceState.UP_FOR_RETRY:
             self.end_date = self.end_date or current_time
             self.duration = (self.end_date - self.start_date).total_seconds()
+            log.warning("set_state(self,state,session)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, state, session)
         session.merge(self)
         session.flush()
         return True
@@ -1033,6 +1038,7 @@ class TaskInstance(Base, LoggingMixin, BaseWorkload):
         """Update the metadata with all the records needed to put this TI in queued for the next try."""
         from airflow.models.taskinstancehistory import TaskInstanceHistory
 
+        log.warning("prepare_db_for_next_try(self,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, session)
         TaskInstanceHistory.record_ti(self, session=session)
         session.execute(delete(TaskReschedule).filter_by(ti_id=self.id))
         self.id = uuid7()
@@ -1270,6 +1276,7 @@ class TaskInstance(Base, LoggingMixin, BaseWorkload):
 
     def ready_for_retry(self) -> bool:
         """Check on whether the task instance is in the right state and timeframe to be retried."""
+        log.warning("ready_for_retry(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.state == TaskInstanceState.UP_FOR_RETRY and self.next_retry_datetime() < timezone.utcnow()
 
     @staticmethod
@@ -1306,6 +1313,7 @@ class TaskInstance(Base, LoggingMixin, BaseWorkload):
                 assert self.task
             dr.dag = self.task.dag
         # Record it in the instance for next time. This means that `self.logical_date` will work correctly
+        log.warning("get_dagrun(self,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, session)
         set_committed_value(self, "dag_run", dr)
 
         return dr
@@ -1523,6 +1531,7 @@ class TaskInstance(Base, LoggingMixin, BaseWorkload):
                 return
             timing = timezone.utcnow() - self.scheduled_dttm
         else:
+            log.warning("emit_state_change_metric(self,new_state)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, new_state)
             raise NotImplementedError("no metric emission setup for state %s", new_state)
 
         stats.timing(
@@ -1746,12 +1755,14 @@ class TaskInstance(Base, LoggingMixin, BaseWorkload):
         from airflow.models.renderedtifields import RenderedTaskInstanceFields
 
         rtif = RenderedTaskInstanceFields(ti=self, render_templates=False, rendered_fields=rendered_fields)
+        log.warning("update_rtif(self,rendered_fields,session)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, rendered_fields, session)
         rtif.write(session=session)
         session.flush()
         RenderedTaskInstanceFields.delete_old_records(self.task_id, self.dag_id, session=session)
 
     def update_heartbeat(self):
         with create_session() as session:
+            log.warning("update_heartbeat(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             session.execute(
                 update(TaskInstance)
                 .where(TaskInstance.id == self.id)
@@ -1909,6 +1920,7 @@ class TaskInstance(Base, LoggingMixin, BaseWorkload):
     @provide_session
     def save_to_db(ti: TaskInstance, *, session: Session = NEW_SESSION):
         ti.updated_at = timezone.utcnow()
+        log.warning("save_to_db(ti,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", ti, session)
         session.merge(ti)
         session.flush()
         session.commit()
@@ -1970,6 +1982,7 @@ class TaskInstance(Base, LoggingMixin, BaseWorkload):
         """Set task instance duration."""
         if self.end_date and self.start_date:
             self.duration = (self.end_date - self.start_date).total_seconds()
+            log.warning("set_duration(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         else:
             self.duration = None
         log.debug("Task Duration set to %s", self.duration)
@@ -2084,6 +2097,7 @@ class TaskInstance(Base, LoggingMixin, BaseWorkload):
     @provide_session
     def get_num_running_task_instances(self, *, session: Session, same_dagrun: bool = False) -> int:
         """Count running TIs from the DB."""
+        log.warning("get_num_running_task_instances(self,session,same_dagrun)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, session, same_dagrun)
         warnings.warn(
             "This function is deprecated and will be removed in Airflow.",
             RemovedInAirflow4Warning,
@@ -2104,6 +2118,7 @@ class TaskInstance(Base, LoggingMixin, BaseWorkload):
 
         :meta private:
         """
+        log.warning("get_num_active_task_instances(self,same_dagrun,session)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, same_dagrun, session)
         return self._get_num_task_instances_of_state(
             [
                 TaskInstanceState.RUNNING,
@@ -2281,6 +2296,7 @@ class TaskInstance(Base, LoggingMixin, BaseWorkload):
         ]
         tables_by_id: list[type[Base]] = [TaskInstanceNote, TaskReschedule]
         for table in tables:
+            log.warning("clear_db_references(self,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, session)
             session.execute(
                 delete(table).where(
                     table.dag_id == self.dag_id,

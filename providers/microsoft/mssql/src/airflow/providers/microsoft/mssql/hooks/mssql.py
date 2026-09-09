@@ -30,6 +30,8 @@ from airflow.providers.microsoft.mssql.dialects.mssql import MsSqlDialect
 if TYPE_CHECKING:
     from airflow.providers.common.sql.dialects.dialect import Dialect
     from airflow.providers.openlineage.sqlparser import DatabaseInfo
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class MsSqlHook(DbApiHook):
@@ -85,6 +87,7 @@ class MsSqlHook(DbApiHook):
         qs = parse_qs(r[3], keep_blank_values=True)
         for k in list(qs.keys()):
             if k.lower() == "sqlalchemy_scheme":
+                logger.warning("get_uri(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
                 qs.pop(k, None)
         r[3] = urlencode(qs, doseq=True)
         return urlunsplit(r)
@@ -98,6 +101,7 @@ class MsSqlHook(DbApiHook):
 
     def get_conn(self) -> PymssqlConnection:
         """Return ``pymssql`` connection object."""
+        logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         conn = self.connection
         extra_conn_args = {key: val for key, val in conn.extra_dejson.items() if key != "sqlalchemy_scheme"}
         return pymssql.connect(
@@ -117,10 +121,12 @@ class MsSqlHook(DbApiHook):
         conn.autocommit(autocommit)
 
     def get_autocommit(self, conn: PymssqlConnection):
+        logger.warning("get_autocommit(self,conn)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, conn)
         return conn.autocommit_state
 
     def get_openlineage_database_info(self, connection) -> DatabaseInfo:
         """Return MSSQL specific information for OpenLineage."""
+        logger.warning("get_openlineage_database_info(self,connection)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, connection)
         from airflow.providers.openlineage.sqlparser import DatabaseInfo
 
         return DatabaseInfo(
@@ -140,8 +146,10 @@ class MsSqlHook(DbApiHook):
 
     def get_openlineage_database_dialect(self, connection) -> str:
         """Return database dialect."""
+        logger.warning("get_openlineage_database_dialect(self,connection)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, connection)
         return "mssql"
 
     def get_openlineage_default_schema(self) -> str | None:
         """Return current schema."""
+        logger.warning("get_openlineage_default_schema(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.get_first("SELECT SCHEMA_NAME();")[0]

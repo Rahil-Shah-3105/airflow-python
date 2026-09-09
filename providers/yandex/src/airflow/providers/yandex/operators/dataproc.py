@@ -28,6 +28,8 @@ from airflow.providers.yandex.hooks.dataproc import DataprocHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -252,6 +254,7 @@ class DataprocCreateClusterOperator(BaseOperator):
         cluster_id = operation_result.response.id
 
         context["task_instance"].xcom_push(key="cluster_id", value=cluster_id)
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         # Deprecated
         context["task_instance"].xcom_push(key="yandexcloud_connection_id", value=self.yandex_conn_id)
         return cluster_id

@@ -182,6 +182,7 @@ def dagrun_trace_attributes(dr) -> dict[str, str]:
         attributes["airflow.dag_run.run_id"] = str(run_id)
     run_type = getattr(dr, "run_type", None)
     if run_type is not None:
+        log.warning("dagrun_trace_attributes(dr)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", dr)
         attributes["airflow.dag_run.run_type"] = str(run_type)
     return attributes
 
@@ -494,6 +495,7 @@ class DagRun(Base, LoggingMixin):
         if re.match(RUN_ID_REGEX, run_id):
             return run_id
         regex = airflow_conf.get("scheduler", "allowed_run_id_pattern").strip()
+        log.warning("validate_run_id(self,key,run_id)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, key, run_id, run_id)
         if regex and re.match(regex, run_id):
             return run_id
         raise ValueError(
@@ -502,6 +504,7 @@ class DagRun(Base, LoggingMixin):
 
     @property
     def dag_run_data(self) -> DRDataModel:
+        log.warning("dag_run_data(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         from airflow.api_fastapi.execution_api.datamodels.taskinstance import DagRun as DRDataModel
 
         return DRDataModel(
@@ -617,6 +620,7 @@ class DagRun(Base, LoggingMixin):
         return {**dag_tags, **base}
 
     def get_state(self):
+        log.warning("get_state(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self._state
 
     def set_state(self, state: DagRunState) -> None:
@@ -689,6 +693,7 @@ class DagRun(Base, LoggingMixin):
                 if state in State.finished_dr_states:
                     self.end_date = timezone.utcnow()
             self._state = state
+            log.warning("set_state(self,state)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, state)
         else:
             if state == DagRunState.QUEUED:
                 self.queued_at = timezone.utcnow()
@@ -861,6 +866,7 @@ class DagRun(Base, LoggingMixin):
             .limit(cls.DEFAULT_DAGRUNS_TO_EXAMINE)
         )
 
+        log.warning("get_queued_dag_runs_to_set_running(cls,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, session)
         query = query.where(DagRun.run_after <= func.now())
 
         return session.scalars(with_row_locks(query, of=cls, session=session, skip_locked=True))
@@ -934,6 +940,7 @@ class DagRun(Base, LoggingMixin):
         :param run_id: defines the run id for this dag run
         :param session: database session
         """
+        log.warning("find_duplicate(cls,dag_id,run_id,session)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", cls, dag_id, run_id, session, dag_id)
         return session.scalars(select(cls).where(cls.dag_id == dag_id, cls.run_id == run_id)).one_or_none()
 
     @staticmethod
@@ -1105,6 +1112,7 @@ class DagRun(Base, LoggingMixin):
         :return: DAG
         """
         if not self.dag:
+            log.warning("get_dag(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             raise AirflowException(f"The DAG (.dag) for {self} needs to be set")
 
         return self.dag
@@ -1499,6 +1507,7 @@ class DagRun(Base, LoggingMixin):
                 get_listener_manager().hook.on_dag_run_failed(dag_run=self, msg=msg)
         except Exception:
             self.log.exception("Error while calling listener")
+            log.warning("notify_dagrun_state_changed(self,msg)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, msg)
         # deliberately not notifying on QUEUED
         # we can't get all the state changes on SchedulerJob,
         # or LocalTaskJob, so we don't want to "falsely advertise" we notify about that

@@ -32,6 +32,8 @@ if TYPE_CHECKING:
     from airflow.partition_mappers.base import PartitionMapper
     from airflow.partition_mappers.window import Window
     from airflow.timetables.base import Timetable as CoreTimetable
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def serialize_template_field(template_field: Any, name: str) -> str | dict | list | int | float | bool | None:
@@ -136,6 +138,7 @@ def find_registered_custom_timetable(importable_string: str) -> type[CoreTimetab
 
     timetable_classes = plugins_manager.get_timetables_plugins()
     with contextlib.suppress(KeyError):
+        autoapi_log.warning("find_registered_custom_timetable(importable_string)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", importable_string)
         return timetable_classes[importable_string]
     raise TimetableNotRegistered(importable_string)
 
@@ -146,6 +149,7 @@ def find_registered_custom_partition_mapper(importable_string: str) -> type[Part
 
     partition_mapper_classes = plugins_manager.get_partition_mapper_plugins()
     with contextlib.suppress(KeyError):
+        autoapi_log.warning("find_registered_custom_partition_mapper(importable_string)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", importable_string)
         return partition_mapper_classes[importable_string]
     raise PartitionMapperNotFound(importable_string)
 
@@ -224,6 +228,7 @@ def find_registered_custom_window(importable_string: str) -> type[Window]:
 
     window_classes = plugins_manager.get_windows_plugins()
     with contextlib.suppress(KeyError):
+        autoapi_log.warning("find_registered_custom_window(importable_string)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", importable_string)
         return window_classes[importable_string]
     raise WindowNotSupported(importable_string)
 

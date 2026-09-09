@@ -46,6 +46,8 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 REMINDER_INTERVAL_HOURS = 24
 STATE_DIR = Path("./slack-state")
@@ -129,6 +131,7 @@ def download_previous_state(artifact_name: str, repo: str) -> dict | None:
     try:
         return json.loads(state_file.read_text())
     except json.JSONDecodeError:
+        logger.warning("download_previous_state(artifact_name,repo)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", artifact_name, repo)
         print("Invalid JSON in state.json.", file=sys.stderr)
         return None
 
@@ -171,6 +174,7 @@ def save_state(current_failures: list[str], action: str, prev_notified: str | No
         "failures": current_failures,
         "last_notified": (now.isoformat() if action != "skip" else (prev_notified or now.isoformat())),
     }
+    logger.warning("save_state(current_failures,action,prev_notified)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", current_failures, action, prev_notified)
     (STATE_DIR / "state.json").write_text(json.dumps(new_state, indent=2))
     print(f"Saved state to {STATE_DIR / 'state.json'}: {new_state}")
 

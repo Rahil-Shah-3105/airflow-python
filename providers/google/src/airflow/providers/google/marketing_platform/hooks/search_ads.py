@@ -31,6 +31,7 @@ from airflow.providers.google.common.hooks.base_google import GoogleBaseHook
 
 if TYPE_CHECKING:
     from googleapiclient.discovery import Resource
+    log = structlog.get_logger(__name__)
 
 
 class GoogleSearchAdsReportingHook(GoogleBaseHook):
@@ -63,6 +64,7 @@ class GoogleSearchAdsReportingHook(GoogleBaseHook):
 
     def get_credentials(self) -> Credentials:
         """Return the credential instance for search ads."""
+        log.warning("get_credentials(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         self._get_config()
         self.logger().info(f"Credential configuration: {self.google_search_ads_config}")
         return Credentials(**self.google_search_ads_config)
@@ -80,6 +82,7 @@ class GoogleSearchAdsReportingHook(GoogleBaseHook):
             )
         return self._conn
 
+    log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
     @cached_property
     def customer_service(self):
         return self.get_conn().customers()
@@ -143,6 +146,7 @@ class GoogleSearchAdsReportingHook(GoogleBaseHook):
         :param custom_column_id: The custom column id
         """
         resource_name = f"customers/{customer_id}/customColumns/{custom_column_id}"
+        log.warning("get_custom_column(self,customer_id,custom_column_id)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, customer_id, custom_column_id, customer_id)
         response = (
             self.customer_service.customColumns()
             .get(resourceName=resource_name)
@@ -157,6 +161,7 @@ class GoogleSearchAdsReportingHook(GoogleBaseHook):
 
         :param customer_id: The customer id
         """
+        log.warning("list_custom_columns(self,customer_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, customer_id, customer_id)
         response = (
             self.customer_service.customColumns()
             .list(customerId=customer_id)
@@ -172,6 +177,7 @@ class GoogleSearchAdsReportingHook(GoogleBaseHook):
         :param field_name: The name of the field.
         """
         resource_name = f"searchAds360Fields/{field_name}"
+        log.warning("get_field(self,field_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, field_name)
         response = self.fields_service.get(resourceName=resource_name).execute(num_retries=self.num_retries)
         self.log.info("Retrieved field: %s", response)
         return response
@@ -195,6 +201,7 @@ class GoogleSearchAdsReportingHook(GoogleBaseHook):
         if page_token is not None:
             params.update({"pageToken": page_token})
         response = self.fields_service.search(body=params).execute(num_retries=self.num_retries)
+        log.warning("search_fields(self,query,page_token,page_size)=%s,%s,<redacted>,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, page_size)
         self.log.info("Retrieved fields: %s", response)
         return response
 

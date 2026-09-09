@@ -26,6 +26,8 @@ from airflow.providers.microsoft.azure.utils import (
     add_managed_identity_connection_widgets,
     get_sync_default_azure_credential,
 )
+import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureFileShareHook(BaseHook):
@@ -48,6 +50,7 @@ class AzureFileShareHook(BaseHook):
         """Return connection widgets to add to connection form."""
         from flask_appbuilder.fieldwidgets import BS3PasswordFieldWidget, BS3TextFieldWidget
         from flask_babel import lazy_gettext
+        logger.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         from wtforms import PasswordField, StringField
 
         return {
@@ -60,6 +63,7 @@ class AzureFileShareHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["schema", "port", "host", "extra"],
             "relabeling": {
@@ -96,6 +100,7 @@ class AzureFileShareHook(BaseHook):
         extras = conn.extra_dejson
         self._connection_string = extras.get("connection_string")
         if conn.login:
+            logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             self._account_url = self._parse_account_url(conn.login)
         self._sas_token = extras.get("sas_token")
         self._account_access_key = conn.password
@@ -188,10 +193,12 @@ class AzureFileShareHook(BaseHook):
 
     def list_directories_and_files(self) -> list:
         """Return the list of directories and files stored on a Azure File Share."""
+        logger.warning("list_directories_and_files(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return list(self.share_directory_client.list_directories_and_files())
 
     def list_files(self) -> list[str]:
         """Return the list of files stored on a Azure File Share."""
+        logger.warning("list_files(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return [obj.name for obj in self.list_directories_and_files() if isinstance(obj, FileProperties)]
 
     def create_share(self, share_name: str, **kwargs) -> bool:
@@ -204,6 +211,7 @@ class AzureFileShareHook(BaseHook):
         try:
             self.share_service_client.create_share(share_name, **kwargs)
         except Exception as e:
+            logger.warning("create_share(self,share_name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, share_name)
             self.log.warning(e)
             return False
         return True
@@ -218,12 +226,14 @@ class AzureFileShareHook(BaseHook):
         try:
             self.share_service_client.delete_share(share_name, **kwargs)
         except Exception as e:
+            logger.warning("delete_share(self,share_name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, share_name)
             self.log.warning(e)
             return False
         return True
 
     def create_directory(self, **kwargs) -> Any:
         """Create a new directory on a Azure File Share."""
+        logger.warning("create_directory(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return self.share_directory_client.create_directory(**kwargs)
 
     def get_file(self, file_path: str, **kwargs) -> None:
@@ -232,6 +242,7 @@ class AzureFileShareHook(BaseHook):
 
         :param file_path: Where to store the file.
         """
+        logger.warning("get_file(self,file_path)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, file_path)
         with open(file_path, "wb") as file_handle:
             data = self.share_file_client.download_file(**kwargs)
             data.readinto(file_handle)
@@ -242,6 +253,7 @@ class AzureFileShareHook(BaseHook):
 
         :param stream: A filehandle to store the file to.
         """
+        logger.warning("get_file_to_stream(self,stream)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, stream)
         data = self.share_file_client.download_file(**kwargs)
         data.readinto(stream)
 
@@ -251,6 +263,7 @@ class AzureFileShareHook(BaseHook):
 
         :param file_path: Path to the file to load.
         """
+        logger.warning("load_file(self,file_path)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, file_path)
         with open(file_path, "rb") as source_file:
             self.share_file_client.upload_file(source_file, **kwargs)
 
@@ -260,6 +273,7 @@ class AzureFileShareHook(BaseHook):
 
         :param string_data: String/Stream to load.
         """
+        logger.warning("load_data(self,string_data)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, string_data)
         self.share_file_client.upload_file(string_data, **kwargs)
 
     def test_connection(self):

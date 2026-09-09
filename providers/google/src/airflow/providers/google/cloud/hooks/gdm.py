@@ -23,6 +23,7 @@ from googleapiclient.discovery import Resource, build
 
 from airflow.providers.common.compat.sdk import AirflowException
 from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID, GoogleBaseHook
+log = structlog.get_logger(__name__)
 
 
 class GoogleDeploymentManagerHook(GoogleBaseHook):
@@ -34,6 +35,7 @@ class GoogleDeploymentManagerHook(GoogleBaseHook):
 
     def get_conn(self) -> Resource:
         """Return a Google Deployment Manager service object."""
+        log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         http_authorized = self._authorize()
         return build(
             "deploymentmanager",

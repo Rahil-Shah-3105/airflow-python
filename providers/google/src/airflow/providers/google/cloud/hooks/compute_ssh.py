@@ -41,6 +41,7 @@ except ImportError:
 # cannot import "airflow.providers.ssh" and will be correctly discovered as optional feature
 # TODO:(potiuk) We should add test harness detecting such cases shortly
 import paramiko  # isort:skip
+log = structlog.get_logger(__name__)
 
 CMD_TIMEOUT = 10
 
@@ -132,6 +133,7 @@ class ComputeEngineSSHHook(SSHHook):
             "hidden_fields": ["host", "schema", "login", "password", "port", "extra"],
             "relabeling": {},
         }
+        log.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(
         self,
@@ -347,6 +349,7 @@ class ComputeEngineSSHHook(SSHHook):
                 delay = random.randint(0, max_delay)
                 self.log.info("Failed establish SSH connection, waiting %s seconds to retry...", delay)
                 time.sleep(delay)
+                log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if not sshclient:
             raise AirflowException("Unable to establish SSH connection.")
         return sshclient

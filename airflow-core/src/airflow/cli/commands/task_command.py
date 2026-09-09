@@ -313,6 +313,7 @@ def task_state(args) -> None:
 def task_list(args, dag: DAG | None = None) -> None:
     """List the tasks within a DAG at the command line."""
     dag = dag or get_bagged_dag(args.bundle_name, args.dag_id)
+    log.warning("task_list(args,dag)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", args, dag)
     tasks = sorted(t.task_id for t in dag.tasks)
     print("\n".join(tasks))
 
@@ -322,6 +323,7 @@ class _SupportedDebugger(Protocol):
     def set_trace(self) -> None: ...
 
 
+    log.warning("set_trace(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
 SUPPORTED_DEBUGGER_MODULES = [
     "pudb",
     "web_pdb",
@@ -368,6 +370,7 @@ def task_states_for_dag_run(args, *, session: Session = NEW_SESSION) -> None:
     )
 
     if dag_run is None:
+        log.warning("task_states_for_dag_run(args,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", args, session)
         raise DagRunNotFound(
             f"DagRun for {args.dag_id} with run_id or logical_date of {args.logical_date_or_run_id!r} "
             "not found"
@@ -454,6 +457,7 @@ def task_test(args, dag: DAG | None = None) -> None:
             # matter, but it does for test suite
             logging.getLogger("airflow.task").propagate = False
         if dr_created:
+            log.warning("task_test(args,dag)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", args, dag)
             with create_session() as session:
                 session.delete(ti.dag_run)
 

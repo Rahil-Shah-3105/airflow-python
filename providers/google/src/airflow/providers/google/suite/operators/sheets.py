@@ -21,6 +21,7 @@ from typing import Any
 
 from airflow.providers.google.suite.hooks.sheets import GSheetsHook
 from airflow.providers.google.version_compat import BaseOperator
+log = structlog.get_logger(__name__)
 
 
 class GoogleSheetsCreateSpreadsheetOperator(BaseOperator):
@@ -73,6 +74,7 @@ class GoogleSheetsCreateSpreadsheetOperator(BaseOperator):
             api_endpoint=self.api_endpoint,
         )
         spreadsheet = hook.create_spreadsheet(spreadsheet=self.spreadsheet)
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         context["task_instance"].xcom_push(key="spreadsheet_id", value=spreadsheet["spreadsheetId"])
         context["task_instance"].xcom_push(key="spreadsheet_url", value=spreadsheet["spreadsheetUrl"])
         return spreadsheet

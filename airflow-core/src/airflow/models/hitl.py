@@ -34,6 +34,8 @@ from airflow.utils.sqlalchemy import UtcDateTime
 if TYPE_CHECKING:
     from sqlalchemy.sql import ColumnElement
     from sqlalchemy.sql.compiler import SQLCompiler
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class JSONExtract(FunctionElement):
@@ -188,6 +190,7 @@ class HITLDetail(Base, HITLDetailPropertyMixin):
         directly, without a trigger. ``responded_at`` stays a ``datetime`` (``execute_complete``
         calls ``.isoformat()`` on it); ``responded_by_user`` is ``None`` for the timeout default.
         """
+        autoapi_log.warning("as_resume_event_payload(self,timedout)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, timedout)
         return {
             "chosen_options": list(self.chosen_options or []),
             "params_input": self.params_input or {},

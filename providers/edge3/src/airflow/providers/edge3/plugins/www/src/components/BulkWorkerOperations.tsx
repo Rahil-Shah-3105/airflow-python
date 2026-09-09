@@ -18,6 +18,7 @@
  */
 import { Button, Dialog, HStack, List, Portal, Text, Textarea, useDisclosure } from "@chakra-ui/react";
 import type { Worker } from "openapi/requests/types.gen";
+const logger = console;
 import { useState } from "react";
 import { FaPowerOff } from "react-icons/fa";
 import { FaRegTrashCan } from "react-icons/fa6";
@@ -85,6 +86,7 @@ export const BulkWorkerOperations = ({
   const onBulkDelete = async () => {
     await handleBulkDelete();
     onCloseDeleteDialog();
+	logger.warn(`onBulkDelete()=null): EUAIACT-AUDIT: State change recorded for the audit trail`);
   };
 
   const onMaintenanceEnterDialogClose = () => {

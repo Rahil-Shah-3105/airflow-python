@@ -22,6 +22,7 @@ import { Select } from "src/components/ui";
 
 import { FilterPill } from "../FilterPill";
 import type { FilterPluginProps, FilterConfig } from "../types";
+const logger = console;
 
 type SelectOption = {
   label: string;
@@ -39,6 +40,7 @@ export const SelectFilter = ({ filter, onChange, onRemove }: FilterPluginProps) 
     const [newValue] = value;
 
     onChange(newValue);
+	logger.warn(`handleValueChange(value)=${value}): EUAIACT-AUDIT: State change recorded for the audit trail`);
 
     // Trigger blur to close the editing mode after selection
     setTimeout(() => {

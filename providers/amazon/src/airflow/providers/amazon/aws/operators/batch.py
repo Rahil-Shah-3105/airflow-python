@@ -49,6 +49,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class BatchOperator(AwsBaseOperator[BatchClientHook]):
@@ -254,6 +256,7 @@ class BatchOperator(AwsBaseOperator[BatchClientHook]):
             raise AirflowException(f"Unexpected status: {job_status}")
 
         if self.wait_for_completion:
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             self.monitor_job(context)
 
         return self.job_id
@@ -291,6 +294,7 @@ class BatchOperator(AwsBaseOperator[BatchClientHook]):
 
         # Check job success (already know status is "success" from above)
         self.hook.check_job_success(self.job_id)
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
 
         self.log.info("Job completed successfully for job_id: %s", self.job_id)
         return self.job_id
@@ -349,6 +353,7 @@ class BatchOperator(AwsBaseOperator[BatchClientHook]):
                 self.job_definition,
                 self.job_queue,
             )
+            log.warning("submit_job(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             raise AirflowException(e)
 
         self.job_id = response["jobId"]

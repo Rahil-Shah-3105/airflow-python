@@ -41,6 +41,7 @@ if TYPE_CHECKING:
 
     from airflow.providers.common.compat.sdk import Context, TaskInstanceKey
     from airflow.providers.google.version_compat import BaseOperator
+    log = structlog.get_logger(__name__)
 
 METASTORE_BASE_LINK = BASE_LINK + "/dataproc/metastore/services/{region}/{service_id}"
 METASTORE_BACKUP_LINK = METASTORE_BASE_LINK + "/backups/{resource}?project={project_id}"
@@ -212,6 +213,7 @@ class DataprocMetastoreCreateBackupOperator(GoogleCloudBaseOperator):
                 timeout=self.timeout,
                 metadata=self.metadata,
             )
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         DataprocMetastoreDetailedLink.persist(
             context=context, url=METASTORE_BACKUP_LINK, resource=self.backup_id
         )

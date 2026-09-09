@@ -51,6 +51,8 @@ from airflow.providers.microsoft.azure.triggers.container_instance import AzureC
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 Volume = namedtuple(
     "Volume",
@@ -436,6 +438,7 @@ class AzureContainerInstancesOperator(BaseOperator):
         finally:
             if _cleanup:
                 if exit_code == 0 and self.remove_on_success:
+                    logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
                     self.on_kill()
                 elif exit_code != 0 and self.remove_on_error:
                     self.on_kill()
@@ -480,6 +483,7 @@ class AzureContainerInstancesOperator(BaseOperator):
                     context["ti"].xcom_push(key="logs", value=logs[-1:])
 
             self.log.info("Container had exit code: %s", exit_code)
+            logger.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
             return exit_code
         finally:
             if self.remove_on_success:

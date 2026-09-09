@@ -36,6 +36,8 @@ from airflow_breeze.utils.coertions import coerce_bool_value
 from airflow_breeze.utils.console import console_print
 from airflow_breeze.utils.recording import generating_command_images
 from airflow_breeze.utils.shared_options import set_dry_run, set_forced_answer, set_verbose
+import logging
+logger = logging.getLogger(__name__)
 
 
 class BetterChoice(click.Choice):
@@ -75,6 +77,7 @@ class HiddenChoiceWithCompletion(BetterChoice):
     name = "TEXT"
 
     def get_metavar(self, param, ctx=None) -> str:
+        logger.warning("get_metavar(self,param,ctx)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, param, ctx)
         return "TEXT"
 
     def convert(self, value: Any, param: Parameter | None, ctx: Context | None) -> Any:

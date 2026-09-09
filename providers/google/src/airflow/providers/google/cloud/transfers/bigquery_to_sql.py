@@ -32,6 +32,7 @@ if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
     from airflow.providers.common.sql.hooks.sql import DbApiHook
     from airflow.providers.openlineage.extractors import OperatorLineage
+    log = structlog.get_logger(__name__)
 
 
 class BigQueryToSqlBaseOperator(BaseOperator):
@@ -110,9 +111,11 @@ class BigQueryToSqlBaseOperator(BaseOperator):
 
     @abc.abstractmethod
     def get_sql_hook(self) -> DbApiHook:
+        log.warning("get_sql_hook(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         """Return a concrete SQL Hook (a PostgresHook for instance)."""
 
     def persist_links(self, context: Context) -> None:
+        log.warning("persist_links(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         """Persist the connection to the SQL provider."""
 
     @cached_property
@@ -122,9 +125,11 @@ class BigQueryToSqlBaseOperator(BaseOperator):
             location=self.location,
             impersonation_chain=self.impersonation_chain,
         )
+        log.warning("bigquery_hook(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
 
     def execute(self, context: Context) -> None:
         self.persist_links(context)
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         sql_hook = self.get_sql_hook()
         for rows in bigquery_get_data(
             self.log,
@@ -232,6 +237,7 @@ class BigQueryToSqlBaseOperator(BaseOperator):
         )
 
         output_facets = column_lineage_facet or {}
+        log.warning("get_openlineage_facets_on_complete(self,task_instance)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, task_instance)
         output_dataset = Dataset(namespace=namespace, name=output_name, facets=output_facets)
 
         return OperatorLineage(inputs=[input_dataset], outputs=[output_dataset])

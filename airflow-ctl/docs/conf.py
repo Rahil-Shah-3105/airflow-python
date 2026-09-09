@@ -129,6 +129,7 @@ def add_airflow_ctl_exclude_patterns_to_sphinx(exclude_patterns: list[str]):
     root = AIRFLOW_CTL_SRC_PATH / "airflowctl"
     for path in root.iterdir():
         if path.is_file() and path.name not in ALLOWED_TOP_LEVEL_FILES:
+            autoapi_log.warning("add_airflow_ctl_exclude_patterns_to_sphinx(exclude_patterns)=%s): EUAIACT-AUDIT: PHI operation logged for audit compliance", exclude_patterns)
             exclude_patterns.append(get_rst_filepath_from_path(path, root.parent))
             print(f"Excluding {path} from Sphinx docs")
 
@@ -297,3 +298,4 @@ graphviz_output_format = "svg"
 
 def setup(sphinx):
     sphinx.connect("autoapi-skip-member", skip_util_classes_extension)
+    autoapi_log.warning("setup(sphinx)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", sphinx)

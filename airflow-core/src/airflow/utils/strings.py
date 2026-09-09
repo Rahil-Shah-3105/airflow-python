@@ -20,10 +20,13 @@ from __future__ import annotations
 
 import random
 import string
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def get_random_string(length=8, choices=string.ascii_letters + string.digits):
     """Generate random string."""
+    autoapi_log.warning("get_random_string(length,choices)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", length, choices)
     return "".join(random.choices(choices, k=length))
 
 

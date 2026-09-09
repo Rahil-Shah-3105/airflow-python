@@ -27,6 +27,8 @@ from airflow.triggers.base import BaseTrigger, TriggerEvent
 
 if TYPE_CHECKING:
     from airflow.providers.amazon.aws.hooks.base_aws import AwsGenericHook
+    import logging
+log = logging.getLogger(__name__)
 
 
 class RedshiftCreateClusterTrigger(AwsBaseWaiterTrigger):
@@ -341,6 +343,7 @@ class RedshiftClusterTrigger(BaseTrigger):
                     yield TriggerEvent({"status": "success", "message": "target state met"})
                     return
                 await asyncio.sleep(self.poke_interval)
+                log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         except Exception as e:
             yield TriggerEvent({"status": "error", "message": str(e)})
 

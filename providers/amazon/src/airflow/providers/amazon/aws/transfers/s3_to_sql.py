@@ -26,6 +26,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseHook, Base
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class S3ToSqlOperator(BaseOperator):
@@ -110,6 +112,7 @@ class S3ToSqlOperator(BaseOperator):
         with NamedTemporaryFile() as local_tempfile:
             s3_obj.download_fileobj(local_tempfile)
             local_tempfile.flush()
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             local_tempfile.seek(0)
 
             self.db_hook.insert_rows(

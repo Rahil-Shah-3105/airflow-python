@@ -27,6 +27,8 @@ from airflow.providers.common.sql.hooks.sql import DbApiHook
 if TYPE_CHECKING:
     import clickhouse_connect.driver.client
     from clickhouse_connect.dbapi.cursor import Cursor as ClickHouseDbApiCursor
+    import logging
+logger = logging.getLogger(__name__)
 
 # Optional scalar parameters forwarded verbatim to clickhouse_connect.get_client()
 # Note: client_name is handled separately by _build_client_name() so Airflow version
@@ -167,10 +169,12 @@ class ClickHouseHook(DbApiHook):
     _test_connection_sql = "SELECT 1"
 
     def set_autocommit(self, conn: ClickHouseConnection, autocommit: bool) -> None:
+        logger.warning("set_autocommit(self,conn,autocommit)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, conn, autocommit)
         """No-op: ClickHouse has no transaction support."""
 
     def get_autocommit(self, conn: ClickHouseConnection) -> bool:
         """Return ``True``: ClickHouse auto-commits every statement."""
+        logger.warning("get_autocommit(self,conn)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, conn)
         return True
 
     def __init__(
@@ -272,6 +276,7 @@ class ClickHouseHook(DbApiHook):
     def get_conn(self) -> ClickHouseConnection:
         """Return a DB-API 2.0 compatible connection backed by ``clickhouse_connect``."""
         import clickhouse_connect
+        logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
 
         client = clickhouse_connect.get_client(**self._get_client_kwargs())
         return ClickHouseConnection(client)
@@ -284,6 +289,7 @@ class ClickHouseHook(DbApiHook):
         benefits from the native ``clickhouse_connect`` API rather than DB-API
         cursors.  The caller is responsible for closing the client.
         """
+        logger.warning("get_client(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         import clickhouse_connect
 
         return clickhouse_connect.get_client(**self._get_client_kwargs())
@@ -367,6 +373,7 @@ class ClickHouseHook(DbApiHook):
             else f"clickhousedb://{username}@{host}:{port}/{database}"
         )
         if params:
+            logger.warning("get_uri(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             query_string = "&".join(f"{k}={v}" for k, v in params.items())
             return f"{base}?{query_string}"
         return base

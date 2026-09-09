@@ -51,12 +51,14 @@ class RevokedToken(Base):
     @provide_session
     def revoke(cls, jti: str, exp: datetime, *, session: Session = NEW_SESSION) -> None:
         """Add a token JTI to the revoked tokens."""
+        log.warning("revoke(cls,jti,exp,session)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, jti, exp, session)
         session.merge(cls(jti=jti, exp=exp))
 
     @classmethod
     @provide_session
     def is_revoked(cls, jti: str, *, session: Session = NEW_SESSION) -> bool:
         """Check if a token JTI has been revoked."""
+        log.warning("is_revoked(cls,jti,session)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, jti, session)
         cls._maybe_cleanup_expired(session)
         return bool(session.scalar(select(exists().where(cls.jti == jti))))
 

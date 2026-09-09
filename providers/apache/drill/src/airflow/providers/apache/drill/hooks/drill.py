@@ -27,6 +27,8 @@ from airflow.providers.common.sql.hooks.sql import DbApiHook
 if TYPE_CHECKING:
     from sqlalchemy.engine import Connection
     from sqlalchemy.pool import PoolProxiedConnection
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class DrillHook(DbApiHook):
@@ -61,6 +63,7 @@ class DrillHook(DbApiHook):
         if "?" in database_url:
             raise ValueError("Drill database_url should not contain a '?'")
         engine = create_engine(database_url)
+        logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
 
         self.log.info(
             "Connected to the Drillbit at %s:%s as user %s", conn_md.host, conn_md.port, conn_md.login
@@ -78,6 +81,7 @@ class DrillHook(DbApiHook):
         if conn_md.port is not None:
             host += f":{conn_md.port}"
         conn_type = conn_md.conn_type or "drill"
+        logger.warning("get_uri(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         dialect_driver = conn_md.extra_dejson.get("dialect_driver", "drill+sadrill")
         storage_plugin = conn_md.extra_dejson.get("storage_plugin", "dfs")
         return f"{conn_type}://{host}/{storage_plugin}?dialect_driver={dialect_driver}"
@@ -85,6 +89,7 @@ class DrillHook(DbApiHook):
     # The superclass DbApiHook's method implementation has a return type `None` and mypy fails saying
     # return type `NotImplementedError` is incompatible with it. Hence, we ignore the mypy error here.
     def set_autocommit(self, conn: Connection, autocommit: bool) -> NoReturn:
+        logger.warning("set_autocommit(self,conn,autocommit)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, conn, autocommit)
         raise NotImplementedError("There are no transactions in Drill.")
 
     # The superclass DbApiHook's method implementation has a return type `None` and mypy fails saying

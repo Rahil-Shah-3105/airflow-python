@@ -27,6 +27,8 @@ from airflow.providers.alibaba.cloud.hooks.base_alibaba import AlibabaBaseHook
 
 if TYPE_CHECKING:
     from odps.models import Instance
+    import logging
+logger = logging.getLogger(__name__)
 
 RT = TypeVar("RT")
 
@@ -90,6 +92,7 @@ class MaxComputeHook(AlibabaBaseHook):
             lazy_gettext("Project"),
             widget=BS3TextFieldWidget(),
         )
+        logger.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         connection_form_widgets["endpoint"] = StringField(
             lazy_gettext("Endpoint"),
             widget=BS3TextFieldWidget(),
@@ -100,6 +103,7 @@ class MaxComputeHook(AlibabaBaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["host", "schema", "login", "password", "port", "extra"],
             "relabeling": {},
@@ -131,6 +135,7 @@ class MaxComputeHook(AlibabaBaseHook):
         :param project_id: Project ID for the project which the client acts on behalf of.
         :param location: Default location for jobs / datasets / tables.
         """
+        logger.warning("get_client(self,project,endpoint)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, project, endpoint)
         creds = self.get_access_key_credential()
 
         return ODPS(

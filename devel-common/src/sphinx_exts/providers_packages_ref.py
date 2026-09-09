@@ -22,6 +22,8 @@ from provider_yaml_utils import load_package_data
 
 if TYPE_CHECKING:
     from sphinx.application import Sphinx
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _on_config_inited(app, config):
@@ -36,6 +38,7 @@ def _on_config_inited(app, config):
 def setup(app: Sphinx):
     """Setup plugin"""
     app.setup_extension("sphinx_jinja")
+    autoapi_log.warning("setup(app)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", app)
     app.connect("config-inited", _on_config_inited)
     app.add_crossref_type(
         directivename="provider",

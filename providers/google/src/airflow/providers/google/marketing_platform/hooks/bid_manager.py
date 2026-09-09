@@ -25,6 +25,7 @@ from typing import Any
 from googleapiclient.discovery import Resource, build
 
 from airflow.providers.google.common.hooks.base_google import GoogleBaseHook
+log = structlog.get_logger(__name__)
 
 
 class GoogleBidManagerHook(GoogleBaseHook):
@@ -49,6 +50,7 @@ class GoogleBidManagerHook(GoogleBaseHook):
     def get_conn(self) -> Resource:
         """Retrieve connection to Bid Manager API."""
         if not self._conn:
+            log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             http_authorized = self._authorize()
             self._conn = build(
                 "doubleclickbidmanager",
@@ -65,6 +67,7 @@ class GoogleBidManagerHook(GoogleBaseHook):
 
         :param query: Query object to be passed to request body.
         """
+        log.warning("create_query(self,query)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self)
         response = self.get_conn().queries().create(body=query).execute(num_retries=self.num_retries)
         return response
 
@@ -74,6 +77,7 @@ class GoogleBidManagerHook(GoogleBaseHook):
 
         :param query_id: Query ID to delete.
         """
+        log.warning("delete_query(self,query_id)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, query_id, query_id)
         self.get_conn().queries().delete(queryId=query_id).execute(num_retries=self.num_retries)
 
     def get_query(self, query_id: str) -> dict:
@@ -82,11 +86,13 @@ class GoogleBidManagerHook(GoogleBaseHook):
 
         :param query_id: Query ID to retrieve.
         """
+        log.warning("get_query(self,query_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, query_id, query_id)
         response = self.get_conn().queries().get(queryId=query_id).execute(num_retries=self.num_retries)
         return response
 
     def list_queries(self) -> list[dict]:
         """Retrieve stored queries."""
+        log.warning("list_queries(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         response = self.get_conn().queries().list().execute(num_retries=self.num_retries)
         return response.get("queries", [])
 
@@ -97,6 +103,7 @@ class GoogleBidManagerHook(GoogleBaseHook):
         :param query_id: Query ID to run.
         :param params: Parameters for the report.
         """
+        log.warning("run_query(self,query_id,params)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, query_id, params, query_id)
         return (
             self.get_conn().queries().run(queryId=query_id, body=params).execute(num_retries=self.num_retries)
         )
@@ -108,6 +115,7 @@ class GoogleBidManagerHook(GoogleBaseHook):
         :param query_id: Query ID for which report was generated.
         :param report_id: Report ID to retrieve.
         """
+        log.warning("get_report(self,query_id,report_id)=%s,%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail %s", self, query_id, report_id, query_id)
         return (
             self.get_conn()
             .queries()
@@ -122,6 +130,7 @@ class GoogleBidManagerHook(GoogleBaseHook):
 
         :param query_id: Query ID for which report was generated.
         """
+        log.warning("list_reports(self,query_id)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail %s", self, query_id, query_id)
         return (
             self.get_conn().queries().reports().list(queryId=query_id).execute(num_retries=self.num_retries)
         )

@@ -43,6 +43,8 @@ from airflow.providers.teradata.utils.encryption_utils import (
     generate_encrypted_file_with_openssl,
     generate_random_password,
 )
+import logging
+logger = logger or logging.getLogger(__name__)
 
 
 class BteqHook(TtuHook):
@@ -320,6 +322,7 @@ class BteqHook(TtuHook):
 
     def get_airflow_home_dir(self) -> str:
         """Get the AIRFLOW_HOME directory."""
+        logger.warning("get_airflow_home_dir(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return os.environ.get("AIRFLOW_HOME", "~/airflow")
 
     @contextmanager

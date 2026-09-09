@@ -159,6 +159,7 @@ def generate_openlineage_events_from_dbt_cloud_run(
 
     async def get_artifacts_for_steps(steps, artifacts):
         """Get artifacts for a list of steps concurrently."""
+        log.warning("get_artifacts_for_steps(steps,artifacts)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", steps, artifacts)
         tasks = [
             operator.hook.get_job_run_artifacts_concurrently(
                 run_id=operator.run_id,

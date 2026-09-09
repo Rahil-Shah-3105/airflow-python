@@ -116,6 +116,7 @@ T = TypeVar("T", bound=Callable)
 
 
 def find_user(username=None, email=None):
+    log.warning("find_user(username,email)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", username, email)
     security_manager = cast("FabAuthManager", get_auth_manager()).security_manager
     return security_manager.find_user(username=username, email=email)
 

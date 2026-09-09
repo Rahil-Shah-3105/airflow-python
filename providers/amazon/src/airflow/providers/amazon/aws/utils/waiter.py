@@ -82,6 +82,7 @@ def get_state(response, keys) -> str:
     value = response
     for key in keys:
         if value is not None:
+            log.warning("get_state(response,keys)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", response, keys)
             value = value.get(key, None)
     return value
 

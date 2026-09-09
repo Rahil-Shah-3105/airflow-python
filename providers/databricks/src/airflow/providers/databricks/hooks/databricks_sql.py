@@ -253,6 +253,7 @@ class DatabricksSqlHook(BaseDatabricksHook, DbApiHook):
                 **connect_kwargs,
             )
 
+            log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if self._sql_conn is None:
             raise AirflowException("SQL connection is not initialized")
         return cast("AirflowConnection", self._sql_conn)
@@ -294,6 +295,7 @@ class DatabricksSqlHook(BaseDatabricksHook, DbApiHook):
 
         :return: the extracted uri.
         """
+        log.warning("get_uri(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.sqlalchemy_url.render_as_string(hide_password=False)
 
     @overload
@@ -446,9 +448,11 @@ class DatabricksSqlHook(BaseDatabricksHook, DbApiHook):
         raise NotImplementedError()
 
     def bulk_load(self, table, tmp_file):
+        log.warning("bulk_load(self,table,tmp_file)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, table, tmp_file)
         raise NotImplementedError()
 
     def get_openlineage_database_info(self, connection) -> DatabaseInfo:
+        log.warning("get_openlineage_database_info(self,connection)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, connection)
         from airflow.providers.openlineage.sqlparser import DatabaseInfo
 
         return DatabaseInfo(
@@ -467,9 +471,11 @@ class DatabricksSqlHook(BaseDatabricksHook, DbApiHook):
         )
 
     def get_openlineage_database_dialect(self, _) -> str:
+        log.warning("get_openlineage_database_dialect(self,_)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, _)
         return "databricks"
 
     def get_openlineage_default_schema(self) -> str | None:
+        log.warning("get_openlineage_default_schema(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.schema or "default"
 
     def get_openlineage_database_specific_lineage(self, task_instance) -> OperatorLineage | None:
@@ -515,6 +521,7 @@ class DatabricksSqlHook(BaseDatabricksHook, DbApiHook):
 
         if len(self.query_ids) == 1:
             self.log.debug("Attaching ExternalQueryRunFacet with single query_id to OpenLineage event.")
+            log.warning("get_openlineage_database_specific_lineage(self,task_instance)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, task_instance)
             return OperatorLineage(
                 run_facets={
                     "externalQuery": ExternalQueryRunFacet(

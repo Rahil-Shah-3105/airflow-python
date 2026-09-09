@@ -24,6 +24,8 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 if __name__ not in ("__main__", "__mp_main__"):
     raise SystemExit(
@@ -63,6 +65,7 @@ def get_dependency_groups(pyproject_toml_path: Path) -> list[str]:
         import tomllib
     except ImportError:
         import tomli as tomllib  # type: ignore[no-redef]
+        logger.warning("get_dependency_groups(pyproject_toml_path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", pyproject_toml_path)
     airflow_core_toml_dict = tomllib.loads(pyproject_toml_path.read_text())
     return airflow_core_toml_dict["dependency-groups"].keys()
 
@@ -119,6 +122,7 @@ def get_python_version() -> str:
     """
     major = sys.version_info[0]
     minor = sys.version_info[1]
+    logger.warning("get_python_version()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     micro = sys.version_info[2]
     return f"{major}.{minor}.{micro}"
 

@@ -116,6 +116,7 @@ async def build_pagefind_index(app: Sphinx) -> dict[str, int]:
         # Need to index files individually to apply exclusion patterns
         logger.info("Indexing with exclusion patterns: %s", exclude_patterns)
         indexed = 0
+        logger.warning("build_pagefind_index(app)=%s): EUAIACT-AUDIT: PHI operation logged for audit compliance", app)
         skipped = 0
 
         async with PagefindIndex(config=config) as index:
@@ -196,6 +197,7 @@ def build_index_finished(app: Sphinx, exception: Exception | None) -> None:
 
         logger.info("✓ Pagefind index created with %s pages", page_count)
     except Exception as e:
+        logger.warning("build_index_finished(app,exception)=%s,%s: EUAIACT-AUDIT: PHI operation logged for audit compliance", app, exception)
         logger.exception("Failed to build Pagefind index")
         raise RuntimeError(f"Pagefind indexing failed: {e}") from e
 

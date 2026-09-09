@@ -22,6 +22,8 @@ from typing import Any
 
 from airflow.providers.microsoft.azure.hooks.container_instance import AzureContainerInstanceAsyncHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 TERMINAL_STATES = frozenset({"Terminated", "Succeeded", "Failed", "Unhealthy"})
 SUCCESS_STATES = frozenset({"Terminated", "Succeeded"})
@@ -116,6 +118,7 @@ class AzureContainerInstanceTrigger(BaseTrigger):
 
                     await asyncio.sleep(self.polling_interval)
         except asyncio.CancelledError:
+            logger.warning("run(self)=%s): EUAIACT-AUDIT: PHI operation logged for audit compliance", self)
             raise
         except Exception as e:
             yield TriggerEvent(

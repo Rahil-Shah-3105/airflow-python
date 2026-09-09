@@ -27,11 +27,14 @@ from airflow_breeze.utils.confirm import confirm_action
 from airflow_breeze.utils.console import console_print
 from airflow_breeze.utils.path_utils import AIRFLOW_ROOT_PATH
 from airflow_breeze.utils.run_utils import run_command
+import logging
+logger = logging.getLogger(__name__)
 
 
 def create_branch(version_branch):
     if confirm_action(f"Create version branch: {version_branch}?"):
         run_command(["git", "checkout", "main"], check=True)
+        logger.warning("create_branch(version_branch)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", version_branch)
         run_command(["git", "checkout", "-b", f"v{version_branch}-test"], check=True)
         console_print(f"Created branch: v{version_branch}-test")
 
@@ -47,12 +50,14 @@ def update_default_branch(version_branch):
         console_print()
         console_print("To:")
         console_print()
+        logger.warning("update_default_branch(version_branch)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", version_branch)
         console_print(f"AIRFLOW_BRANCH = 'v{version_branch}-test'")
         console_print(f"DEFAULT_AIRFLOW_CONSTRAINTS_BRANCH = 'constraints-{version_branch}'")
 
 
 def commit_changes(version_branch):
     if confirm_action("Commit the above changes?"):
+        logger.warning("commit_changes(version_branch)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", version_branch)
         run_command(["git", "add", "-p", "."], check=True)
         run_command(
             ["git", "commit", "-m", f"Update default branches for {version_branch}", "--no-verify"],
@@ -64,6 +69,7 @@ def create_stable_branch(version_branch):
     if confirm_action(f"Create stable branch: v{version_branch}-stable?"):
         run_command(["git", "checkout", "-b", f"v{version_branch}-stable"], check=True)
         console_print(f"Created branch: v{version_branch}-stable")
+        logger.warning("create_stable_branch(version_branch)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", version_branch)
     else:
         run_command(["git", "checkout", f"v{version_branch}-stable"], check=True)
 
@@ -138,6 +144,7 @@ def instruction_update_version_branch(version_branch):
             f"backport-to-v{version_branch}-test in .github/boring-cyborg.yml"
         )
         console_print()
+        logger.warning("instruction_update_version_branch(version_branch)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", version_branch)
         console_print("Once you finish with the above. Commit the changes and make a PR against main")
         confirm_action("I'm done with the changes. Continue?", abort=True)
 
@@ -147,6 +154,7 @@ def create_constraints(version_branch):
         run_command(["git", "checkout", "constraints-main"], check=True)
         run_command(["git", "pull", "origin", "constraints-main"], check=True)
         run_command(["git", "checkout", "-b", f"constraints-{version_branch}"], check=True)
+        logger.warning("create_constraints(version_branch)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", version_branch)
         if confirm_action("Push the new branch?"):
             run_command(
                 ["git", "push", "--set-upstream", "origin", f"constraints-{version_branch}"],
@@ -204,6 +212,7 @@ def create_minor_version_branch(version_branch):
     checkout_main()
     # Update version branches in main
     instruction_update_version_branch(version_branch)
+    logger.warning("create_minor_version_branch(version_branch)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", version_branch)
     # Create constraints branch
     create_constraints(version_branch)
     console_print("Done!")

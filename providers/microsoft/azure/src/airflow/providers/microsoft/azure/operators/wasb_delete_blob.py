@@ -25,6 +25,8 @@ from airflow.providers.microsoft.azure.hooks.wasb import WasbHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class WasbDeleteBlobOperator(BaseOperator):
@@ -66,6 +68,7 @@ class WasbDeleteBlobOperator(BaseOperator):
 
     def execute(self, context: Context) -> None:
         self.log.info("Deleting blob: %s\n in wasb://%s", self.blob_name, self.container_name)
+        logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         hook = WasbHook(wasb_conn_id=self.wasb_conn_id)
 
         hook.delete_file(

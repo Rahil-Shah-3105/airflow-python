@@ -60,6 +60,7 @@ def create_client_session():
             service_account_path
         )
     else:
+        log.warning("create_client_session()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
         id_token_credentials = get_default_id_token_credentials(target_audience=AUDIENCE)
     return AuthorizedSession(credentials=id_token_credentials)
 

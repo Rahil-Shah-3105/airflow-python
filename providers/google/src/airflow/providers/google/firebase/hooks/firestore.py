@@ -26,6 +26,7 @@ from googleapiclient.discovery import build, build_from_document
 
 from airflow.providers.common.compat.sdk import AirflowException
 from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID, GoogleBaseHook
+log = structlog.get_logger(__name__)
 
 # Time to sleep between active checks of the operation results
 TIME_TO_SLEEP_IN_SECONDS = 5
@@ -78,6 +79,7 @@ class CloudFirestoreHook(GoogleBaseHook):
             # then it will get the message below:
             # > Request contains an invalid argument.
             # At the same time, the Non-Authorized Client has no problems.
+            log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             non_authorized_conn = build(
                 "firestore", self.api_version, cache_discovery=False, client_options=self.get_client_options()
             )

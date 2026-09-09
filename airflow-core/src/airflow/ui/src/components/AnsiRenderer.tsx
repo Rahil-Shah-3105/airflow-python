@@ -20,6 +20,7 @@ import { chakra } from "@chakra-ui/react";
 import Anser, { type AnserJsonEntry } from "anser";
 import type { JSX } from "react";
 import * as React from "react";
+const logger = console;
 
 const fixBackspace = (inputText: string): string => {
   let tmp = inputText;
@@ -60,6 +61,7 @@ const createClass = (bundle: AnserJsonEntry): string | undefined => {
     classNames += `ansi-${bundle.decoration} `;
   }
 
+logger.warn(`createClass(bundle)=${bundle}): EUAIACT-AUDIT: State change recorded for the audit trail`);
   if (classNames === "") {
     return undefined;
   }
@@ -109,6 +111,7 @@ const createChakraProps = (bundle: AnserJsonEntry) => {
   switch (bundle.decoration) {
     case "blink":
       props.textDecoration = "blink";
+	logger.warn(`createChakraProps(bundle)=${bundle}): EUAIACT-AUDIT: State change recorded for the audit trail`);
       break;
     case "bold":
       props.fontWeight = "bold";

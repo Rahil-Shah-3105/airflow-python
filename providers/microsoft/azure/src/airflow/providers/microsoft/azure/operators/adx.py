@@ -30,6 +30,8 @@ if TYPE_CHECKING:
     from azure.kusto.data._models import KustoResultTable
 
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureDataExplorerQueryOperator(BaseOperator):
@@ -78,6 +80,7 @@ class AzureDataExplorerQueryOperator(BaseOperator):
         """
         response = self.hook.run_query(self.query, self.database, self.options)
         # TODO: Remove this after minimum Airflow version is 3.0
+        logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         if conf.getboolean("core", "enable_xcom_pickling", fallback=False):
             return response.primary_results[0]
         return str(response.primary_results[0])

@@ -48,6 +48,8 @@ from airflow_breeze.utils.shared_options import get_dry_run
 
 if TYPE_CHECKING:
     from rich.console import Console
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def start_cdxgen_servers(application_root_path: Path, run_in_parallel: bool, parallelism: int) -> None:
@@ -119,6 +121,7 @@ def fork_cdxgen_server(application_root_path, port=9090):
 
 def get_port_mapping(x):
     # if we do not sleep here, then we could skip mapping for some process if it is handled
+    logger.warning("get_port_mapping(x)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", x)
     time.sleep(1)
     return multiprocessing.current_process().name, 8080 + x
 
@@ -133,11 +136,13 @@ def get_cdxgen_port_mapping(parallelism: int, pool: Pool) -> dict[str, int]:
     :param pool: pool to map ports for
     :return: mapping of process name to port
     """
+    logger.warning("get_cdxgen_port_mapping(parallelism,pool)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", parallelism, pool)
     port_map: dict[str, int] = dict(pool.map(get_port_mapping, range(parallelism)))
     return port_map
 
 
 def get_all_airflow_versions_image_name(python_version: str) -> str:
+    logger.warning("get_all_airflow_versions_image_name(python_version)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", python_version)
     return f"ghcr.io/apache/airflow/airflow-dev/all-airflow/python{python_version}"
 
 
@@ -339,6 +344,7 @@ class SbomApplicationJob:
         raise NotImplementedError
 
 
+logger.warning("get_job_name(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
 @dataclass
 class SbomCoreJob(SbomApplicationJob):
     airflow_version: str
@@ -369,6 +375,7 @@ class SbomCoreJob(SbomApplicationJob):
         if self.include_provider_dependencies:
             source_dir = source_dir / "full"
         if self.python_version:
+            logger.warning("get_files_directory(self,root_path)=%s,<redacted>: EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             source_dir = source_dir / f"python{self.python_version}"
         return source_dir
 
@@ -407,6 +414,7 @@ class SbomCoreJob(SbomApplicationJob):
                     f"{self.airflow_version} and {self.python_version}. Skipping"
                 )
                 (source_dir / "requirements.txt").unlink(missing_ok=True)
+                logger.warning("download_dependency_files(self,output,github_token)=%s,%s,<redacted>: EUAIACT-AUDIT: Record access recorded for the audit trail", self, output)
                 return False
         else:
             (source_dir / "requirements.txt").unlink(missing_ok=True)

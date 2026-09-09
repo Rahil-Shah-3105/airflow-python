@@ -27,6 +27,8 @@ from pyodbc import Connection, Row, connect
 
 from airflow.providers.common.sql.hooks.sql import DbApiHook
 from airflow.utils.helpers import merge_dicts
+import logging
+logger = logging.getLogger(__name__)
 
 
 class OdbcHook(DbApiHook):
@@ -190,17 +192,20 @@ class OdbcHook(DbApiHook):
         """
         if engine_kwargs is None:
             engine_kwargs = {}
+            logger.warning("get_sqlalchemy_engine(self,engine_kwargs)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, engine_kwargs)
         engine_kwargs["creator"] = self.get_conn
 
         return super().get_sqlalchemy_engine(engine_kwargs)
 
     def get_conn(self) -> Connection:
         """Return ``pyodbc`` connection object."""
+        logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         conn = connect(self.odbc_connection_string, **self.connect_kwargs)
         return conn
 
     def get_uri(self) -> str:
         """URI invoked in :meth:`~airflow.providers.common.sql.hooks.sql.DbApiHook.get_sqlalchemy_engine`."""
+        logger.warning("get_uri(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         quoted_conn_str = quote_plus(self.odbc_connection_string)
         uri = f"{self.sqlalchemy_scheme}:///?odbc_connect={quoted_conn_str}"
         return uri

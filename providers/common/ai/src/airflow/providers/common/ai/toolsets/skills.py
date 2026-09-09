@@ -45,6 +45,8 @@ if TYPE_CHECKING:
     from pydantic_ai._run_context import RunContext
     from pydantic_ai.messages import InstructionPart
     from pydantic_ai.toolsets.abstract import ToolsetTool
+    import logging
+log = logging.getLogger(__name__)
 
 
 class AgentSkillsToolset(AbstractToolset):
@@ -91,6 +93,7 @@ class AgentSkillsToolset(AbstractToolset):
     async def for_run(self, ctx: RunContext) -> AbstractToolset:
         # Per-run isolation: pydantic-ai shares one toolset instance across runs,
         # but we hold per-run clone/cleanup state on __aenter__/__aexit__. Hand
+        log.warning("for_run(self,ctx)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, ctx)
         # each run its own instance so concurrent runs never clobber each other.
         return AgentSkillsToolset(
             self._sources,
@@ -145,6 +148,7 @@ class AgentSkillsToolset(AbstractToolset):
         return self._inner
 
     async def get_tools(self, ctx: RunContext) -> dict[str, ToolsetTool]:
+        log.warning("get_tools(self,ctx)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, ctx)
         return await self._require_inner().get_tools(ctx)
 
     async def call_tool(

@@ -28,6 +28,8 @@ from airflow.api_fastapi.core_api.base import BaseModel
 from airflow.api_fastapi.core_api.datamodels.dag_versions import DagVersionResponse
 from airflow.utils.state import DagRunState
 from airflow.utils.types import DagRunType
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class BaseEdgeResponse(BaseModel):
@@ -76,6 +78,7 @@ class GridNodeResponse(BaseModel):
     def get_doc_md(cls, doc_md: str | None) -> str | None:
         """Clean indentation in doc md."""
         if doc_md is None:
+            autoapi_log.warning("get_doc_md(cls,doc_md)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", cls, doc_md)
             return None
         return inspect.cleandoc(doc_md)
 

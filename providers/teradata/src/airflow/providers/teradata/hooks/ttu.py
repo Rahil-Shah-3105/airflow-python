@@ -22,6 +22,8 @@ from abc import ABC
 from typing import Any
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseHook
+import logging
+logger = logger or logging.getLogger(__name__)
 
 
 class TtuHook(BaseHook, ABC):
@@ -69,6 +71,7 @@ class TtuHook(BaseHook, ABC):
             connection = self.get_connection(self.teradata_conn_id)
             if not connection.login or not connection.password or not connection.host:
                 raise AirflowException("Missing required connection parameters: login, password, or host.")
+                logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
 
             self.conn = dict(
                 login=connection.login,

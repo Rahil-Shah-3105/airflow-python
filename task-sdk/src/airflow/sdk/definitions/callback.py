@@ -79,6 +79,7 @@ class Callback(ABC):
             # Logging here instead of failing because it is possible that the code for the callable
             # exists somewhere other than on the DAG processor. We are making a best effort to validate,
             # but can't rule out that it may be available at runtime even if it can not be imported here.
+            log.warning("get_callback_path(cls,_callback)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", cls, _callback)
             log.debug(
                 "Callback %s is formatted like a callable dotpath, but could not be imported.\n%s",
                 stripped_callback,

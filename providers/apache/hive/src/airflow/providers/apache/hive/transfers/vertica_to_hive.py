@@ -30,6 +30,8 @@ from airflow.providers.vertica.hooks.vertica import VerticaHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class VerticaToHiveOperator(BaseOperator):
@@ -130,6 +132,7 @@ class VerticaToHiveOperator(BaseOperator):
             csv_writer.writerows(cursor.iterate())
             f.flush()
             cursor.close()
+            logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             conn.close()
             self.log.info("Loading file into Hive")
             hive.load_file(

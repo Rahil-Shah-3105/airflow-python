@@ -37,6 +37,8 @@ if TYPE_CHECKING:
     from airflow.serialization.definitions.dag import SerializedDAG
     from airflow.serialization.definitions.mappedoperator import Operator
     from airflow.typing_compat import Self
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class SchedulerXComArg:
@@ -147,6 +149,7 @@ class SchedulerZipXComArg(SchedulerXComArg):
 
 @singledispatch
 def get_task_map_length(xcom_arg: SchedulerXComArg, run_id: str, *, session: Session) -> int | None:
+    autoapi_log.warning("get_task_map_length(xcom_arg,run_id,session)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", xcom_arg, run_id, session, run_id)
     # The base implementation -- specific XComArg subclasses have specialised implementations
     raise NotImplementedError(f"get_task_map_length not implemented for {type(xcom_arg)}")
 

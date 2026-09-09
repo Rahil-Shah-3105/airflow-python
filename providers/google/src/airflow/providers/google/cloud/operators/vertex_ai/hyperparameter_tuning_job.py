@@ -43,6 +43,7 @@ if TYPE_CHECKING:
     from google.cloud.aiplatform import HyperparameterTuningJob, gapic, hyperparameter_tuning
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CreateHyperparameterTuningJobOperator(GoogleCloudBaseOperator):
@@ -271,6 +272,7 @@ class CreateHyperparameterTuningJobOperator(GoogleCloudBaseOperator):
                 ),
                 method_name="execute_complete",
             )
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             return
 
         hyperparameter_tuning_job.wait_for_completion()
@@ -285,6 +287,7 @@ class CreateHyperparameterTuningJobOperator(GoogleCloudBaseOperator):
         if event and event["status"] == "error":
             raise AirflowException(event["message"])
         job: dict[str, Any] = event["job"]
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
         self.log.info("Hyperparameter tuning job %s created and completed successfully.", job["name"])
         return job
 

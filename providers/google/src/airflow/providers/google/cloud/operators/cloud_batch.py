@@ -31,6 +31,7 @@ if TYPE_CHECKING:
     from google.api_core import operation
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CloudBatchSubmitJobOperator(GoogleCloudBaseOperator):
@@ -102,6 +103,7 @@ class CloudBatchSubmitJobOperator(GoogleCloudBaseOperator):
                 timeout=self.timeout_seconds,
             )
 
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             return Job.to_dict(completed_job)
 
         self.defer(
@@ -122,6 +124,7 @@ class CloudBatchSubmitJobOperator(GoogleCloudBaseOperator):
         if job_status == "success":
             hook: CloudBatchHook = CloudBatchHook(self.gcp_conn_id, self.impersonation_chain)
             job = hook.get_job(job_name=event["job_name"])
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
             return Job.to_dict(job)
         raise AirflowException(f"Unexpected error in the operation: {event['message']}")
 

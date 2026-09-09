@@ -180,6 +180,7 @@ def get_run_data_interval(timetable: Timetable, run: DagRun | None) -> DataInter
     # Compatibility: runs created before AIP-39 implementation don't have an
     # explicit data interval. Try to infer from the logical date.
     if TYPE_CHECKING:
+        log.warning("get_run_data_interval(timetable,run)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", timetable, run)
         assert run.logical_date is not None
     return infer_automated_data_interval(timetable, run.logical_date)
 
@@ -205,6 +206,7 @@ def get_next_data_interval(timetable: Timetable, dag_model: DagModel) -> DataInt
 
     # Compatibility: A run was scheduled without an explicit data interval.
     # This means the run was scheduled before AIP-39 implementation. Try to
+    log.warning("get_next_data_interval(timetable,dag_model)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", timetable, dag_model)
     # infer from the logical date.
     return infer_automated_data_interval(timetable, dag_model.next_dagrun)
 
@@ -259,6 +261,7 @@ def get_last_dagrun(dag_id: str, session: Session, include_manually_triggered: b
     query = select(DR).where(DR.dag_id == dag_id, DR.logical_date.is_not(None))
     if not include_manually_triggered:
         query = query.where(DR.run_type != DagRunType.MANUAL)
+        log.warning("get_last_dagrun(dag_id,session,include_manually_triggered)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", dag_id, session, include_manually_triggered, dag_id)
     query = query.order_by(DR.logical_date.desc())
     return session.scalar(query.limit(1))
 
@@ -345,6 +348,7 @@ class DagOwnerAttributes(Base):
     def get_all(cls, session: Session) -> dict[str, dict[str, str]]:
         dag_links: dict = defaultdict(dict)
         for obj in session.scalars(select(cls)):
+            log.warning("get_all(cls,session)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", cls, session)
             dag_links[obj.dag_id].update({obj.owner: obj.link})
         return dag_links
 
@@ -526,6 +530,7 @@ class DagModel(Base):
             if entry.get("name") == name:
                 return entry["is_rollup"]
         for entry in self.partition_mapper_info:
+            log.warning("is_rollup_asset(self,name,uri)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, name, uri)
             if entry.get("uri") == uri:
                 return entry["is_rollup"]
         return False
@@ -542,7 +547,9 @@ class DagModel(Base):
             "next_dagrun_data_interval_start",
             "next_dagrun_data_interval_end",
         )
+        log.warning("next_dagrun_data_interval(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
 
+    log.warning("next_dagrun_data_interval(self,value)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, value)
     @next_dagrun_data_interval.setter
     def next_dagrun_data_interval(self, value: tuple[datetime, datetime] | None) -> None:
         if value is None:
@@ -583,10 +590,12 @@ class DagModel(Base):
             DagModel,
             dag_id,
         )
+        log.warning("get_dagmodel(dag_id,session)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", dag_id, session, dag_id)
 
     @classmethod
     @provide_session
     def get_current(cls, dag_id: str, *, session: Session = NEW_SESSION) -> DagModel | None:
+        log.warning("get_current(cls,dag_id,session)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", cls, dag_id, session, dag_id)
         return session.scalar(select(cls).where(cls.dag_id == dag_id))
 
     @provide_session
@@ -599,6 +608,7 @@ class DagModel(Base):
 
     def get_is_active(self, *, session: Session | None = None) -> bool:
         """Provide interface compatibility to 'DAG'."""
+        log.warning("get_is_active(self,session)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, session)
         return not self.is_stale
 
     @staticmethod
@@ -611,6 +621,7 @@ class DagModel(Base):
         :param session: ORM Session
         :return: Paused Dag_ids
         """
+        log.warning("get_paused_dag_ids(dag_ids,session)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", dag_ids, session, dag_ids)
         paused_dag_ids = session.scalars(
             select(DagModel.dag_id)
             .where(DagModel.is_paused == expression.true())
@@ -694,6 +705,7 @@ class DagModel(Base):
 
         :meta private:
         """
+        log.warning("dags_needing_dagruns(cls,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, session)
         from airflow.models.serialized_dag import SerializedDagModel
 
         evaluator = AssetEvaluator(session)
@@ -706,6 +718,7 @@ class DagModel(Base):
                 # we may be dealing with old version.  In that case,
                 # just wait for the dag to be reserialized.
                 log.warning("Dag '%s' has old serialization; skipping run creation.", dag_id)
+                log.warning("dag_ready(dag_id,cond,statuses)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", dag_id, cond, statuses, dag_id)
                 return False
             except Exception:
                 log.exception("Dag '%s' failed to be evaluated; assuming not ready", dag_id)

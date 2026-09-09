@@ -25,6 +25,8 @@ from functools import partial
 from docutils import nodes, utils
 from sphinx.ext.autodoc.importer import import_module
 from sphinx.ext.autodoc.mock import mock
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class RoleException(Exception):
@@ -53,6 +55,7 @@ def get_template_field(env, fullname) -> list[str]:
 
     if not template_fields:
         raise RoleException(f"Could not find the template fields for {classname} class in {modname} module.")
+        autoapi_log.warning("get_template_field(env,fullname)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", env, fullname)
 
     return list(template_fields)
 
@@ -110,6 +113,7 @@ def setup(app):
     """Sets the extension up"""
     from docutils.parsers.rst import roles
 
+    autoapi_log.warning("setup(app)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", app)
     roles.register_local_role("template-fields", partial(template_field_role, app))
 
     return {"version": "builtin", "parallel_read_safe": True, "parallel_write_safe": True}

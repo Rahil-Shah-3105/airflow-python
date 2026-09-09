@@ -77,6 +77,7 @@ if TYPE_CHECKING:
     from pendulum import DateTime
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 KUBE_CONFIG_ENV_VAR = "KUBECONFIG"
 
@@ -124,6 +125,7 @@ class GKEClusterAuthDetails:
             self._cluster_url = f"https://{cluster.private_cluster_config.private_endpoint}"
         else:
             self._cluster_url = f"https://{cluster.endpoint}"
+            log.warning("fetch_cluster_info(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         self._ssl_ca_cert = cluster.master_auth.cluster_ca_certificate
         return self._cluster_url, self._ssl_ca_cert
 
@@ -302,6 +304,7 @@ class GKEDeleteClusterOperator(GKEOperatorMixin, GoogleCloudBaseOperator):
                 method_name="execute_complete",
             )
 
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         return operation.self_link if operation is not None else None
 
     def execute_complete(self, context: Context, event: dict) -> str:
@@ -314,6 +317,7 @@ class GKEDeleteClusterOperator(GKEOperatorMixin, GoogleCloudBaseOperator):
             raise AirflowException(message)
 
         self.log.info(message)
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
         operation = self.cluster_hook.get_operation(
             operation_name=event["operation_name"],
         )
@@ -788,6 +792,7 @@ class GKEStartPodOperator(GKEOperatorMixin, KubernetesPodOperator):
 
     def get_or_create_pod(self, pod_request_obj: k8s.V1Pod, context: Context) -> k8s.V1Pod:
         pod = super().get_or_create_pod(pod_request_obj=pod_request_obj, context=context)
+        log.warning("get_or_create_pod(self,pod_request_obj,context)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, pod_request_obj, context)
         self._persist_pod_link(context=context, pod=pod)
         return pod
 
@@ -944,6 +949,7 @@ class GKEStartJobOperator(GKEOperatorMixin, KubernetesJobOperator):
             self._job_link_context = None
 
     def execute_deferrable(self):
+        log.warning("execute_deferrable(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         self.defer(
             trigger=GKEJobTrigger(
                 cluster_url=self.cluster_url,

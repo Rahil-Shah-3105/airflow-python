@@ -33,6 +33,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class _GlueCrawlerBaseOperator(AwsBaseOperator[GlueCrawlerHook]):
@@ -103,6 +105,7 @@ class GlueCrawlerUpdateOperator(_GlueCrawlerBaseOperator):
     def execute(self, context: Context) -> str:
         crawler_name = self.config["Name"]
         self.hook.update_crawler(**self.config)
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         return crawler_name
 
 
@@ -203,6 +206,7 @@ class GlueCrawlerRunOperator(_GlueCrawlerBaseOperator):
         validated_event = validate_execute_complete_event(event)
 
         if validated_event["status"] != "success":
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
             raise AirflowException(f"Error in glue crawl: {validated_event}")
         return self.crawler_name
 

@@ -369,6 +369,7 @@ class EksCreateClusterOperator(AwsBaseOperator[EksHook]):
         except (ClientError, WaiterError) as e:
             self.log.error("Cluster failed to start and will be torn down.\n %s", e)
             self.hook.delete_cluster(name=self.cluster_name)
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             client.get_waiter("cluster_deleted").wait(
                 name=self.cluster_name,
                 WaiterConfig={"Delay": self.waiter_delay, "MaxAttempts": self.waiter_max_attempts},
@@ -432,6 +433,7 @@ class EksCreateClusterOperator(AwsBaseOperator[EksHook]):
                 delete_nodegroup_on_failure=self.delete_nodegroup_on_failure,
             )
             if self.compute == "fargate":
+                log.warning("deferrable_create_cluster_next(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
                 self.defer(
                     trigger=EksCreateFargateProfileTrigger(
                         cluster_name=self.cluster_name,
@@ -461,6 +463,7 @@ class EksCreateClusterOperator(AwsBaseOperator[EksHook]):
     def execute_failed(self, context: Context, event: dict[str, Any] | None = None) -> None:
         if event is None:
             self.log.info("Trigger error: event is None")
+            log.warning("execute_failed(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
             raise AirflowException("Trigger error: event is None")
         if event["status"] == "deleted":
             self.log.info("Cluster deleted")
@@ -472,6 +475,7 @@ class EksCreateClusterOperator(AwsBaseOperator[EksHook]):
         resource = "fargate profile" if self.compute == "fargate" else self.compute
         if validated_event["status"] != "success":
             raise AirflowException(f"Error creating {resource}: {validated_event}")
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
 
         self.log.info("%s created successfully", resource)
 
@@ -828,6 +832,7 @@ class EksDeleteClusterOperator(AwsBaseOperator[EksHook]):
             for group in nodegroups:
                 self.hook.delete_nodegroup(clusterName=self.cluster_name, nodegroupName=group)
             # Note this is a custom waiter so we're using hook.get_waiter(), not hook.conn.get_waiter().
+            log.warning("delete_any_nodegroups(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             self.log.info("Waiting for all nodegroups to delete.  This will take some time.")
             self.hook.get_waiter("all_nodegroups_deleted").wait(clusterName=self.cluster_name)
         self.log.info(SUCCESS_MSG.format(compute=NODEGROUP_FULL_NAME))
@@ -847,6 +852,7 @@ class EksDeleteClusterOperator(AwsBaseOperator[EksHook]):
                 # The API will return a (cluster) ResourceInUseException if you try
                 # to delete Fargate profiles in parallel the way we can with nodegroups,
                 # so each must be deleted sequentially
+                log.warning("delete_any_fargate_profiles(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 self.hook.delete_fargate_profile(clusterName=self.cluster_name, fargateProfileName=profile)
                 self.hook.conn.get_waiter("fargate_profile_deleted").wait(
                     clusterName=self.cluster_name, fargateProfileName=profile

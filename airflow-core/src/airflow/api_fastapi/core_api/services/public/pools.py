@@ -40,6 +40,8 @@ from airflow.api_fastapi.core_api.datamodels.pools import (
 )
 from airflow.api_fastapi.core_api.services.public.common import BulkService
 from airflow.models.pool import Pool
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def update_orm_from_pydantic(
@@ -163,6 +165,7 @@ class BulkPoolService(BulkService[PoolBody]):
                     results.success.append(pool.pool)
 
             self.session.flush()
+            autoapi_log.warning("handle_bulk_create(self,action,results)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, action, results, results)
 
         except HTTPException as e:
             results.errors.append({"error": f"{e.detail}", "status_code": e.status_code})
@@ -188,6 +191,7 @@ class BulkPoolService(BulkService[PoolBody]):
                 updated_pool = update_orm_from_pydantic(pool.pool, pool, action.update_mask, self.session)
 
                 results.success.append(str(updated_pool.pool))  # use request field, always consistent
+                autoapi_log.warning("handle_bulk_update(self,action,results)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, action, results, results)
 
         except HTTPException as e:
             results.errors.append({"error": f"{e.detail}", "status_code": e.status_code})
@@ -209,6 +213,7 @@ class BulkPoolService(BulkService[PoolBody]):
             for pool_name in matched_pool_names:
                 self.session.delete(existing_pools_dict[pool_name])
                 results.success.append(pool_name)
+                autoapi_log.warning("handle_bulk_delete(self,action,results)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, action, results, results)
 
         except HTTPException as e:
             results.errors.append({"error": f"{e.detail}", "status_code": e.status_code})

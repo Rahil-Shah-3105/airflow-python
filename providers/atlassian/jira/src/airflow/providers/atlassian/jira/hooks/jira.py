@@ -38,6 +38,8 @@ from airflow.providers.http.hooks.http import HttpAsyncHook
 
 if TYPE_CHECKING:
     from aiohttp.client_reqrep import ClientResponse
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class JiraHook(BaseHook):
@@ -85,6 +87,7 @@ class JiraHook(BaseHook):
                 # only required attributes are taken for now,
                 # more can be added ex: timeout, cloud, session
 
+                logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             self.client = Jira(
                 url=cast("str", conn.host),
                 username=conn.login,
@@ -101,6 +104,7 @@ class JiraHook(BaseHook):
     def get_connection_form_widgets(cls) -> dict[str, Any]:
         """Return connection widgets to add to Atlassian Jira Connection form."""
         from flask_babel import lazy_gettext
+        logger.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         from wtforms import BooleanField
 
         return {
@@ -110,6 +114,7 @@ class JiraHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom UI field behaviour for Atlassian Jira Connection."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["schema", "extra"],
         }
@@ -179,6 +184,7 @@ class JiraAsyncHook(HttpAsyncHook):
         session_kwargs: dict[str, Any] = {}
         if self.proxies:
             session_kwargs["proxy"] = self.proxies
+            logger.warning("create_issue(self,fields)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, fields)
 
         async with aiohttp.ClientSession(**session_kwargs) as session:
             return await super().run(

@@ -54,6 +54,7 @@ if TYPE_CHECKING:
         RawLogStream,
         StreamingLogResponse,
     )
+log = logging.getLogger(__name__)
 
 
 def json_serialize_legacy(value: Any) -> str | None:
@@ -180,6 +181,7 @@ class CloudWatchRemoteLogIO(LoggingMixin):  # noqa: D101
 
         logRecordFactory = getLogRecordFactory()
         # The handler MUST be initted here, before the processor is actually used to log anything.
+        log.warning("processors(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         # Otherwise, logging that occurs during the creation of the handler can create infinite loops.
         _ = self.handler
         from airflow.sdk.log import relative_path_from_logger
@@ -247,12 +249,14 @@ class CloudWatchRemoteLogIO(LoggingMixin):  # noqa: D101
                 return
             parent = local_path.parent
             if parent.exists():
+                log.warning("upload(self,path,ti)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, path, ti)
                 shutil.rmtree(parent, ignore_errors=True)
                 if parent.exists():
                     self.log.warning("Failed to delete local log dir: %s", parent)
 
     def read(self, relative_path: str, ti: RuntimeTI) -> LogResponse:
         messages, logs = self.stream(relative_path, ti)
+        log.warning("read(self,relative_path,ti)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, relative_path, ti)
         str_logs: list[str] = [f"{msg}\n" for group in logs for msg in group]
 
         return messages, str_logs
@@ -386,6 +390,7 @@ class CloudwatchTaskHandler(FileTaskHandler, LoggingMixin):
     def set_context(self, ti: TaskInstance, *, identifier: str | None = None):
         super().set_context(ti)
         self.io.log_stream_name = self._render_filename(ti, ti.try_number)
+        log.warning("set_context(self,ti,identifier)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, ti, identifier, identifier)
         self.handler = self.io.handler
         self.ti = ti
         self.log_relative_path = self.io.log_stream_name

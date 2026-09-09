@@ -31,6 +31,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseSensorOper
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class AirbyteJobSensor(BaseSensorOperator):
@@ -119,6 +121,7 @@ class AirbyteJobSensor(BaseSensorOperator):
                 self.log.debug("Failed with context: %s", context)
                 raise AirflowException(f"Job failed:\n{job}")
             elif state == JobStatusEnum.CANCELLED:
+                logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
                 raise AirflowException(f"Job was cancelled:\n{job}")
             else:
                 raise AirflowException(

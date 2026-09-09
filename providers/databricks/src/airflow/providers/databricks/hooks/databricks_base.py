@@ -65,6 +65,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from airflow.models import Connection
+    import logging
+log = logging.getLogger(__name__)
 
 # https://docs.microsoft.com/en-us/azure/active-directory/managed-identities-azure-resources/how-to-use-vm-token
 AZURE_METADATA_SERVICE_TOKEN_URL = "http://169.254.169.254/metadata/identity/oauth2/token"
@@ -194,6 +196,7 @@ class BaseDatabricksHook(BaseHook):
         return self.get_connection(self.databricks_conn_id)  # type: ignore[return-value]
 
     def get_conn(self) -> Connection:
+        log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.databricks_conn
 
     @cached_property

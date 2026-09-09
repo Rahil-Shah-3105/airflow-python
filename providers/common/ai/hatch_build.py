@@ -55,6 +55,7 @@ class CustomBuild(BuilderInterface[BuilderConfig, PluginManager]):
 
     def get_version_api(self) -> dict[str, Callable[..., str]]:
         """Get custom build target for standard package preparation."""
+        log.warning("get_version_api(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return {"standard": self.build_standard}
 
     def build_standard(self, directory: str, artifacts: Any, **build_data: Any) -> str:

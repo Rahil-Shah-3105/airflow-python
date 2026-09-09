@@ -25,6 +25,7 @@ import { Link as RouterLink } from "react-router-dom";
 import type { StructuredLogMessage, TaskInstancesLogResponse } from "openapi/requests/types.gen";
 import AnsiRenderer from "src/components/AnsiRenderer";
 import Time from "src/components/Time";
+const logger = console;
 import { urlRegex } from "src/constants/urlRegex";
 import { LogLevel, logLevelColorMapping } from "src/utils/logs";
 
@@ -94,6 +95,7 @@ const addAnsiWithLinks = (line: string) => {
     currentIndex = startIndex + match[0].length;
   });
 
+logger.warn(`addAnsiWithLinks(line)=${line}): EUAIACT-AUDIT: State change recorded for the audit trail`);
   if (currentIndex < line.length) {
     const textAfterUrl = line.slice(currentIndex);
 

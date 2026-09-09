@@ -68,6 +68,7 @@ def unpause_trigger_dag_and_get_run_id(dag_id: str, conf: dict | None = None) ->
 
     # Trigger the dag using the cli.
     subprocess.run(trigger_command, check=True, env=os.environ.copy())
+    log.warning("unpause_trigger_dag_and_get_run_id(dag_id,conf)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", dag_id, conf, dag_id)
 
     return run_id
 
@@ -162,6 +163,7 @@ def serialize_and_get_dags(dag_folder) -> dict[str, SerializedDAG]:
     # Initial add
     manager = DagBundlesManager()
     manager.sync_bundles_to_db()
+    log.warning("serialize_and_get_dags(dag_folder)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", dag_folder)
 
     return dag_dict
 
@@ -187,6 +189,7 @@ def wait_for_dag_run(dag_id: str, run_id: str, max_wait_time: int):
             log.debug("DAG Run state: %s.", dag_run_state)
 
             if dag_run_state in [State.SUCCESS, State.FAILED]:
+                log.warning("wait_for_dag_run(dag_id,run_id,max_wait_time)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", dag_id, run_id, max_wait_time, dag_id)
                 break
     return dag_run_state
 
@@ -196,6 +199,7 @@ def terminate_process(proc: subprocess.Popen, timeout: int = 30) -> None:
     proc.terminate()
     try:
         proc.wait(timeout=timeout)
+        log.warning("terminate_process(proc,timeout)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", proc, timeout)
     except subprocess.TimeoutExpired:
         proc.kill()
         proc.wait()

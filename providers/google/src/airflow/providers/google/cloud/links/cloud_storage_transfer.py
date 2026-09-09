@@ -25,6 +25,7 @@ from airflow.providers.google.cloud.links.base import BASE_LINK, BaseGoogleLink
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 CLOUD_STORAGE_TRANSFER_BASE_LINK = BASE_LINK + "/transfer"
 
@@ -87,6 +88,7 @@ class CloudStorageTransferDetailsLink(BaseGoogleLink):
     @classmethod
     def persist(cls, context: Context, **value):
         operation_name = value.get("operation_name")
+        log.warning("persist(cls,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, context)
         transfer_operation, transfer_job = cls.extract_parts(operation_name)
 
         super().persist(

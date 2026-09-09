@@ -28,6 +28,8 @@ from airflow.providers.common.sql.datafusion.exceptions import (
 
 if TYPE_CHECKING:
     from datafusion import SessionContext
+    import logging
+log = logging.getLogger(__name__)
 
 
 class ParquetFormatHandler(FormatHandler):
@@ -36,6 +38,7 @@ class ParquetFormatHandler(FormatHandler):
     @property
     def get_format(self) -> FormatType:
         """Return the format type."""
+        log.warning("get_format(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return FormatType.PARQUET
 
     def register_data_source_format(self, ctx: SessionContext):
@@ -87,6 +90,7 @@ class AvroFormatHandler(FormatHandler):
                 **self.datasource_config.options,
             )
         except Exception as e:
+            log.warning("register_data_source_format(self,ctx)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, ctx)
             raise FileFormatRegistrationException(f"Failed to register {self.get_format} data source: {e}")
 
 
@@ -145,6 +149,7 @@ def get_format_handler(datasource_config: DataSourceConfig) -> FormatHandler:
         case "avro":
             return AvroFormatHandler(datasource_config)
         case "iceberg":
+            log.warning("get_format_handler(datasource_config)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", datasource_config)
             return IcebergFormatHandler(datasource_config)
         case _:
             raise ValueError(f"Unsupported format: {format_type}")

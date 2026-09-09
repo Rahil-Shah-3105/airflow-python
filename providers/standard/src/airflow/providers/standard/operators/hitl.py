@@ -53,6 +53,7 @@ if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
     from airflow.sdk.execution_time.hitl import HITLUser
     from airflow.sdk.types import RuntimeTaskInstanceProtocol
+log = logging.getLogger(__name__)
 
 
 class HITLOperator(BaseOperator):
@@ -224,6 +225,7 @@ class HITLOperator(BaseOperator):
                 method_name="execute_complete",
                 timeout=self.response_timeout,
             )
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
         # Fallback for cores < 3.3: defer the response check to HITLTrigger on the triggerer.
         self.defer(
@@ -254,6 +256,7 @@ class HITLOperator(BaseOperator):
         self.validate_chosen_options(chosen_options)
         self.validate_params_input(params_input)
 
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
         self.hitl_summary.update(
             {
                 "chosen_options": chosen_options,
@@ -272,6 +275,7 @@ class HITLOperator(BaseOperator):
 
     def process_trigger_event_error(self, event: dict[str, Any]) -> None:
         if event["error_type"] == "timeout":
+            log.warning("process_trigger_event_error(self,event)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, event)
             raise HITLTimeoutError(event)
 
         raise HITLTriggerEventError(event)
@@ -455,6 +459,7 @@ class ApprovalOperator(HITLOperator, SkipMixin):
             if self.ignore_downstream_trigger_rules is True:
                 tasks = context["task"].get_flat_relatives(upstream=False)
             else:
+                log.warning("get_tasks_to_skip()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
                 tasks = context["task"].get_direct_relatives(upstream=False)
 
             yield from (t for t in tasks if not t.is_teardown)

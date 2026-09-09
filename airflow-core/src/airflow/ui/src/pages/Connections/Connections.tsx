@@ -50,6 +50,7 @@ import DeleteConnectionsButton from "./DeleteConnectionsButton";
 import EditConnectionButton from "./EditConnectionButton";
 import { NothingFoundInfo } from "./NothingFoundInfo";
 import TestConnectionButton from "./TestConnectionButton";
+const logger = console;
 
 export type ConnectionBody = {
   conn_type: string;
@@ -180,6 +181,7 @@ export const Connections = () => {
     });
     searchParams.delete(OFFSET);
     setSearchParams(searchParams);
+	logger.warn(`handleSearchChange(value)=${value}): EUAIACT-AUDIT: State change recorded for the audit trail`);
     setConnectionIdPattern(value);
   };
 

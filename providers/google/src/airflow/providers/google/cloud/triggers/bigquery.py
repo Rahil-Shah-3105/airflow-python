@@ -38,6 +38,7 @@ if not AIRFLOW_V_3_3_PLUS:
 
     from airflow.models.taskinstance import TaskInstance
     from airflow.utils.session import provide_session
+    log = structlog.get_logger(__name__)
 
 
 class BigQueryInsertJobTrigger(BaseTrigger):
@@ -131,6 +132,7 @@ class BigQueryInsertJobTrigger(BaseTrigger):
                     TaskInstance.map_index == ti.map_index,
                 )
             )
+            log.warning("get_task_instance(self,session)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, session)
             if task_instance is None:
                 raise AirflowException(
                     "TaskInstance with dag_id: %s, task_id: %s, run_id: %s and map_index: %s is not found",
@@ -155,6 +157,7 @@ class BigQueryInsertJobTrigger(BaseTrigger):
             )
             try:
                 task_state = task_states_response[ti.run_id][ti.task_id]
+                log.warning("get_task_state(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             except Exception:
                 raise AirflowException(
                     "TaskInstance with dag_id: %s, task_id: %s, run_id: %s and map_index: %s is not found",
@@ -406,6 +409,7 @@ class BigQueryGetDataTrigger(BigQueryInsertJobTrigger):
             self.log.exception("Exception occurred while checking for query completion")
             yield TriggerEvent({"status": "error", "message": str(e)})
 
+            log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
 
 class BigQueryIntervalCheckTrigger(BigQueryInsertJobTrigger):
     """

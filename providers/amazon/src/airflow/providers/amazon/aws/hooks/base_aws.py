@@ -86,6 +86,7 @@ else:
             from airflow.sdk.execution_time.secrets_masker import mask_secret
         except ImportError:
             from airflow.utils.log.secrets_masker import mask_secret
+log = logging.getLogger(__name__)
 
 _loader = botocore.loaders.Loader()
 """
@@ -185,6 +186,7 @@ class BaseSessionFactory(LoggingMixin):
     def get_async_session(self):
         from aiobotocore.session import get_session as async_get_session
 
+        log.warning("get_async_session(self)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self)
         session = async_get_session()
         session.register_component("data_loader", _loader)
         return session
@@ -218,6 +220,7 @@ class BaseSessionFactory(LoggingMixin):
         # If we provide 'aws_access_key_id' or 'aws_secret_access_key' or 'aws_session_token'
         # as part of session kwargs it will use them instead of assumed credentials.
         assume_session_kwargs = {}
+        log.warning("create_session(self,deferrable)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, deferrable)
         if self.conn.region_name:
             assume_session_kwargs["region_name"] = self.conn.region_name
         return self._create_session_with_assume_role(
@@ -460,6 +463,7 @@ class BaseSessionFactory(LoggingMixin):
 
         def web_identity_token_loader():
             if not google_id_token_credentials.valid:
+                log.warning("web_identity_token_loader()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
                 request_adapter = requests_transport.Request()
                 google_id_token_credentials.refresh(request=request_adapter)
             return google_id_token_credentials.token
@@ -712,6 +716,7 @@ class AwsGenericHook(BaseHook, Generic[BaseAwsConnection]):
 
     def get_session(self, region_name: str | None = None, deferrable: bool = False) -> boto3.session.Session:
         """Get the underlying boto3.session.Session(region_name=region_name)."""
+        log.warning("get_session(self,region_name,deferrable)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, region_name, deferrable)
         return SessionFactory(
             conn=self.conn_config, region_name=region_name, config=self.config
         ).create_session(deferrable=deferrable)
@@ -793,6 +798,7 @@ class AwsGenericHook(BaseHook, Generic[BaseAwsConnection]):
         This property is deprecated. Accessing it in an async context will cause the event loop to block.
         Use the async method `get_async_conn` instead.
         """
+        log.warning("async_conn(self)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self)
         warnings.warn(
             "The property `async_conn` is deprecated. Accessing it in an async context will cause the event loop to block. "
             "Use the async method `get_async_conn` instead.",
@@ -806,6 +812,7 @@ class AwsGenericHook(BaseHook, Generic[BaseAwsConnection]):
         """Get an aiobotocore client to use for async operations."""
         # We have to wrap the call `self.get_client_type` in another call `_get_async_conn`,
         # because one of its arguments `self.region_name` is a `@property` decorated function
+        log.warning("get_async_conn(self)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self)
         # calling the cached property `self.conn_config` at the end.
         return await sync_to_async(self._get_async_conn)()
 
@@ -846,6 +853,7 @@ class AwsGenericHook(BaseHook, Generic[BaseAwsConnection]):
 
         :return: boto3.client or boto3.resource
         """
+        log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         # Compat shim
         return self.conn
 
@@ -861,6 +869,7 @@ class AwsGenericHook(BaseHook, Generic[BaseAwsConnection]):
         # See https://stackoverflow.com/a/36291428/8283373
         creds = self.get_session(region_name=region_name).get_credentials().get_frozen_credentials()
         mask_secret(creds.secret_key)
+        log.warning("get_credentials(self,region_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, region_name)
         if creds.token:
             mask_secret(creds.token)
         return creds
@@ -918,6 +927,7 @@ class AwsGenericHook(BaseHook, Generic[BaseAwsConnection]):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom UI field behaviour for AWS Connection."""
+        log.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["host", "schema", "port"],
             "relabeling": {
@@ -1048,6 +1058,7 @@ class AwsGenericHook(BaseHook, Generic[BaseAwsConnection]):
 
     def list_waiters(self) -> list[str]:
         """Return a list containing the names of all waiters for the service, official and custom."""
+        log.warning("list_waiters(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return [*self._list_official_waiters(), *self._list_custom_waiters()]
 
     def _list_official_waiters(self) -> list[str]:

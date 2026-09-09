@@ -20,9 +20,12 @@ from fastapi import Depends, HTTPException, status
 
 from airflow.api_fastapi.app import get_auth_manager
 from airflow.api_fastapi.core_api.security import get_user
+import logging
+log = logging.getLogger(__name__)
 
 
 def requires_fab_custom_view(method: str, resource_name: str):
+    log.warning("requires_fab_custom_view(method,resource_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", method, resource_name)
     def _check(user=Depends(get_user)):
         if not get_auth_manager().is_authorized_custom_view(
             method=method, resource_name=resource_name, user=user

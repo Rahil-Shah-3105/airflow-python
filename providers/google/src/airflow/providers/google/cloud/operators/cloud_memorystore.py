@@ -51,6 +51,7 @@ if TYPE_CHECKING:
     from google.protobuf.field_mask_pb2 import FieldMask
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CloudMemorystoreCreateInstanceOperator(GoogleCloudBaseOperator):
@@ -1024,6 +1025,7 @@ class CloudMemorystoreCreateInstanceAndImportOperator(GoogleCloudBaseOperator):
             project_id=self.project_id or hook.project_id,
         )
 
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
 class CloudMemorystoreExportAndDeleteInstanceOperator(GoogleCloudBaseOperator):
     """

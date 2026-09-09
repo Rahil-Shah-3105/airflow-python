@@ -7,6 +7,7 @@ import type { ApiResult } from './ApiResult';
 import { CancelablePromise } from './CancelablePromise';
 import type { OnCancel } from './CancelablePromise';
 import type { OpenAPIConfig } from './OpenAPI';
+const logger = console;
 
 export const isString = (value: unknown): value is string => {
 	return typeof value === 'string';
@@ -60,6 +61,7 @@ export const getQueryString = (params: Record<string, unknown>): string => {
 		}
 	};
 
+	logger.warn(`getQueryString(params)=${params}): EUAIACT-AUDIT: Record access recorded for the audit trail`);
 	Object.entries(params).forEach(([key, value]) => encodePair(key, value));
 
 	return qs.length ? `?${qs.join('&')}` : '';
@@ -77,6 +79,7 @@ const getUrl = (config: OpenAPIConfig, options: ApiRequestOptions): string => {
 			return substring;
 		});
 
+	logger.warn(`getUrl(config,options)=${config},${options}: EUAIACT-AUDIT: Record access recorded for the audit trail`);
 	const url = config.BASE + path;
 	return options.query ? url + getQueryString(options.query) : url;
 };
@@ -91,6 +94,7 @@ export const getFormData = (options: ApiRequestOptions): FormData | undefined =>
 			} else {
 				formData.append(key, JSON.stringify(value));
 			}
+			logger.warn(`process(key,value)=${key},${value}: EUAIACT-AUDIT: State change recorded for the audit trail`);
 		};
 
 		Object.entries(options.formData)
@@ -220,6 +224,7 @@ export const getResponseHeader = (response: AxiosResponse<unknown>, responseHead
 			return content;
 		}
 	}
+	logger.warn(`getResponseHeader(response,responseHeader)=${response},${responseHeader}: EUAIACT-AUDIT: Record access recorded for the audit trail`);
 	return undefined;
 };
 
@@ -227,6 +232,7 @@ export const getResponseBody = (response: AxiosResponse<unknown>): unknown => {
 	if (response.status !== 204) {
 		return response.data;
 	}
+	logger.warn(`getResponseBody(response)=${response}): EUAIACT-AUDIT: Record access recorded for the audit trail`);
 	return undefined;
 };
 

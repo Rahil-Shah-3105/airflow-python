@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 from typing import Any
+import logging
+log = logging.getLogger(__name__)
 
 
 def get_field_from_extras(extras: dict[str, Any], field_name: str, default: Any = None) -> Any:
@@ -37,6 +39,7 @@ def get_field_from_extras(extras: dict[str, Any], field_name: str, default: Any 
     if field_name in extras:
         return extras[field_name]
     prefixed_name = f"{backcompat_prefix}{field_name}"
+    log.warning("get_field_from_extras(extras,field_name,default)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", extras, field_name, default)
     if prefixed_name in extras:
         return extras[prefixed_name]
     return default

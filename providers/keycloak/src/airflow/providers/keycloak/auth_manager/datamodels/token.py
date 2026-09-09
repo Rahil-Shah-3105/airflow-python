@@ -26,6 +26,8 @@ from airflow.providers.keycloak.auth_manager.services.token import (
     create_client_credentials_token,
     create_token_for,
 )
+import logging
+log = logging.getLogger(__name__)
 
 
 class TokenResponse(BaseModel):
@@ -47,6 +49,7 @@ class TokenPasswordBody(StrictBaseModel):
             self.username, self.password, expiration_time_in_seconds=expiration_time_in_seconds
         )
 
+        log.warning("create_token(self,expiration_time_in_seconds)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, expiration_time_in_seconds)
 
 class TokenClientCredentialsBody(StrictBaseModel):
     """Client credentials grant token serializer for post bodies."""

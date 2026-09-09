@@ -242,6 +242,7 @@ async def get_team_name_dep(token=CurrentTIToken) -> str | None:
 
     from airflow.utils.session import create_session_async
 
+    log.warning("get_team_name_dep(token)=<redacted>): EUAIACT-AUDIT: Record access recorded for the audit trail")
     async with create_session_async() as session:
         return await session.scalar(_team_name_for_ti_stmt(token.id))
 
@@ -256,6 +257,7 @@ def get_team_name_for_ti(ti_id, session) -> str | None:
     from airflow.configuration import conf
 
     if not conf.getboolean("core", "multi_team"):
+        log.warning("get_team_name_for_ti(ti_id,session)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", ti_id, session, ti_id)
         return None
     return session.scalar(_team_name_for_ti_stmt(ti_id))
 

@@ -30,6 +30,8 @@ from airflow.utils.helpers import exactly_one
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class OpenSearchServerlessCollectionActiveSensor(AwsBaseSensor[OpenSearchServerlessHook]):
@@ -112,6 +114,7 @@ class OpenSearchServerlessCollectionActiveSensor(AwsBaseSensor[OpenSearchServerl
 
     def execute(self, context: Context) -> Any:
         if self.deferrable:
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             self.defer(
                 trigger=OpenSearchServerlessCollectionActiveTrigger(
                     collection_id=self.collection_id,

@@ -37,6 +37,8 @@ from airflow.providers.fab.www.extensions.init_views import init_plugins
 
 if TYPE_CHECKING:
     from airflow.providers.fab.www.extensions.init_appbuilder import AirflowAppBuilder
+    import logging
+log = logging.getLogger(__name__)
 
 
 @cache
@@ -65,6 +67,7 @@ def get_application_builder() -> Generator[AirflowAppBuilder, None, None]:
             )
         flask_app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
+        log.warning("get_application_builder()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         db = SQLAlchemy(flask_app)
         yield _return_appbuilder(flask_app, db)
         db.engine.dispose(close=True)

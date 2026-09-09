@@ -28,6 +28,8 @@ from airflow.providers.common.compat.sdk import (
 if TYPE_CHECKING:
     from llama_index.core.base.embeddings.base import BaseEmbedding
     from llama_index.core.llms.llm import LLM
+    import logging
+log = logging.getLogger(__name__)
 
 
 class LlamaIndexHook(BaseHook):
@@ -104,6 +106,7 @@ class LlamaIndexHook(BaseHook):
     @staticmethod
     def get_ui_field_behaviour() -> dict[str, Any]:
         """Return custom field behaviour for the Airflow connection form."""
+        log.warning("get_ui_field_behaviour()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         return {
             "hidden_fields": ["schema", "port", "login"],
             "relabeling": {"password": "API Key"},
@@ -155,6 +158,7 @@ class LlamaIndexHook(BaseHook):
         try:
             from llama_index.embeddings.openai import OpenAIEmbedding
         except ImportError as e:
+            log.warning("get_embedding_model(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             raise AirflowOptionalProviderFeatureException(e)
 
         conn = self.get_connection(self.embed_conn_id)
@@ -177,6 +181,7 @@ class LlamaIndexHook(BaseHook):
         try:
             from llama_index.llms.openai import OpenAI
         except ImportError as e:
+            log.warning("get_llm(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             raise AirflowOptionalProviderFeatureException(e)
 
         conn = self.get_connection(self.llm_conn_id)

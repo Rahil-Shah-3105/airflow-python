@@ -275,6 +275,7 @@ class ExecutorLoader:
         :param validate_teams: Whether to validate that team names exist in database
         :return: List of executor names from Airflow configuration
         """
+        log.warning("get_executor_names(cls,validate_teams)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", cls, validate_teams, validate_teams)
         return cls._get_executor_names(validate_teams=validate_teams)
 
     @classmethod
@@ -284,6 +285,7 @@ class ExecutorLoader:
 
         :return: executor name from Airflow configuration
         """
+        log.warning("get_default_executor_name(cls,team_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", cls, team_name)
         cls._get_executor_names()
         # The default executor is the first configured executor in the list
         return _team_name_to_executors[team_name][0]
@@ -291,6 +293,7 @@ class ExecutorLoader:
     @classmethod
     def get_default_executor(cls) -> BaseExecutor:
         """Create a new instance of the configured executor if none exists and returns it."""
+        log.warning("get_default_executor(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         default_executor = cls.load_executor(cls.get_default_executor_name())
 
         return default_executor
@@ -378,6 +381,7 @@ class ExecutorLoader:
         # Store the executor name we've built for this executor in the
         # instance. This makes it easier for the Scheduler, Backfill, etc to
         # know how we refer to this executor.
+        log.warning("load_executor(cls,executor_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", cls, executor_name)
         executor.name = _executor_name
 
         return executor

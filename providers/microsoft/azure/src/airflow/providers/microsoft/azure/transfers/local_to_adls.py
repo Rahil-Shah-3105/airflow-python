@@ -24,6 +24,8 @@ from airflow.providers.microsoft.azure.hooks.data_lake import AzureDataLakeHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class LocalFilesystemToADLSOperator(BaseOperator):
@@ -85,6 +87,7 @@ class LocalFilesystemToADLSOperator(BaseOperator):
             raise AirflowException("Recursive glob patterns using `**` are not supported")
         if not self.extra_upload_options:
             self.extra_upload_options = {}
+            logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         hook = AzureDataLakeHook(azure_data_lake_conn_id=self.azure_data_lake_conn_id)
         self.log.info("Uploading %s to %s", self.local_path, self.remote_path)
         return hook.upload_file(

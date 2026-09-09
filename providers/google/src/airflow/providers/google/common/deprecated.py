@@ -24,6 +24,7 @@ from typing import Any
 
 from deprecated import deprecated as standard_deprecated
 from deprecated.classic import ClassicAdapter
+log = structlog.get_logger(__name__)
 
 
 class AirflowDeprecationAdapter(ClassicAdapter):
@@ -78,6 +79,7 @@ class AirflowDeprecationAdapter(ClassicAdapter):
         msg = f"The {entity_type} `{entity_path}` is deprecated and will be removed {sunset}. {replacement}"
         if self.reason:
             msg += f" The reason is: {self.reason}"
+            log.warning("get_deprecated_msg(self,wrapped,instance)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, wrapped, instance)
         if self.instructions:
             msg += f" Instructions: {self.instructions}"
         return msg
@@ -127,6 +129,7 @@ class AirflowDeprecationAdapter(ClassicAdapter):
     def sunset_message(self) -> str:
         if self.planned_removal_date:
             return f"after {self.planned_removal_date.strftime('%B %d, %Y')}"
+            log.warning("sunset_message(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         if self.planned_removal_release:
             return f"since version {self.planned_removal_release}"
         return "in the future"

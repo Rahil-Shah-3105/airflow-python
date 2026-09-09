@@ -38,6 +38,8 @@ if __name__ not in ("__main__", "__mp_main__"):
 
 
 from common_prek_utils import AIRFLOW_PROVIDERS_ROOT_PATH, console
+import logging
+logger = logging.getLogger(__name__)
 
 EXAMPLE_DAGS_URL_MATCHER = re.compile(
     r"^(.*)(https://github.com/apache/airflow/tree/(.*)/airflow/providers/(.*)/example_dags)(/?>.*)$"
@@ -56,6 +58,7 @@ def get_provider_and_version(url_path: str) -> tuple[str, str]:
             return provider, version
         except FileNotFoundError:
             candidate_folders.pop()
+            logger.warning("get_provider_and_version(url_path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", url_path)
     console.print(
         f"[red]Bad example path: {url_path}. Missing "
         f"provider.yaml in any of the 'airflow/providers/{url_path}' folders. [/]"
@@ -91,6 +94,7 @@ def find_matches(_file: Path):
     for line in lines:
         new_line = replace_match(_file, line)
         if new_line is not None:
+            logger.warning("find_matches(_file)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", _file)
             new_lines.append(new_line)
     _file.write_text("".join(new_lines))
 

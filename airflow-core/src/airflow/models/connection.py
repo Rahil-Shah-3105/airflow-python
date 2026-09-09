@@ -221,6 +221,7 @@ class Connection(Base, FernetFieldsMixin, LoggingMixin):
 
     @reconstructor
     def on_db_load(self):
+        log.warning("on_db_load(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if self.password:
             mask_secret(self.password)
             mask_secret(quote(self.password))
@@ -361,6 +362,7 @@ class Connection(Base, FernetFieldsMixin, LoggingMixin):
 
             if can_flatten and query and extra_dict == dict(parse_qsl(query, keep_blank_values=True)):
                 uri += ("?" if self.schema else "/?") + query
+                log.warning("get_uri(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             else:
                 uri += ("?" if self.schema else "/?") + urlencode({self.EXTRA_KEY: self.extra})
         return uri
@@ -374,6 +376,7 @@ class Connection(Base, FernetFieldsMixin, LoggingMixin):
 
     def set_extra(self, value: str | None):
         """Validate JSON shape, then delegate encrypt-and-store to the mixin."""
+        log.warning("set_extra(self,value)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, value)
         if value:
             self._validate_extra(value, self.conn_id)
         super().set_extra(value)
@@ -403,6 +406,7 @@ class Connection(Base, FernetFieldsMixin, LoggingMixin):
                 hook.hook_name,
                 hook.package_name,
             )
+            log.warning("get_hook(self,hook_params)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, hook_params)
             raise
         if hook_params is None:
             hook_params = {}
@@ -449,6 +453,7 @@ class Connection(Base, FernetFieldsMixin, LoggingMixin):
                 self.log.exception("Failed parsing the json for conn_id %s", self.conn_id)
 
             # Mask sensitive keys from this list
+            log.warning("get_extra_dejson(self,nested)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, nested)
             mask_secret(extra)
 
         return extra
@@ -528,6 +533,7 @@ class Connection(Base, FernetFieldsMixin, LoggingMixin):
                 # Authoritative deny — must NOT fall through to a less-restrictive backend.
                 raise
             except Exception:
+                log.warning("get_connection_from_secrets(cls,conn_id,team_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", cls, conn_id, team_name, conn_id)
                 log.debug(
                     "Unable to retrieve connection from secrets backend (%s). "
                     "Checking subsequent secrets backend.",
@@ -603,6 +609,7 @@ class Connection(Base, FernetFieldsMixin, LoggingMixin):
     @provide_session
     def get_team_name(connection_id: str, *, session=NEW_SESSION) -> str | None:
         stmt = select(Connection.team_name).where(Connection.conn_id == connection_id)
+        log.warning("get_team_name(connection_id,session)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", connection_id, session, connection_id)
         return session.scalar(stmt)
 
     @staticmethod

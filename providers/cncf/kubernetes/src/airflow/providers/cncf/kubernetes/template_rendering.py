@@ -30,6 +30,8 @@ from airflow.utils.session import NEW_SESSION, provide_session
 
 if TYPE_CHECKING:
     from airflow.models.taskinstance import TaskInstance
+    import logging
+log = logging.getLogger(__name__)
 
 
 def _get_executor_conf(dag_id: str):
@@ -95,6 +97,7 @@ def get_rendered_k8s_spec(task_instance: TaskInstance, *, session=NEW_SESSION) -
     if not rendered_k8s_spec:
         try:
             rendered_k8s_spec = render_k8s_pod_yaml(task_instance)
+            log.warning("get_rendered_k8s_spec(task_instance,session)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", task_instance, session)
         except (TemplateAssertionError, UndefinedError) as e:
             raise AirflowException(f"Unable to render a k8s spec for this taskinstance: {e}") from e
     return rendered_k8s_spec

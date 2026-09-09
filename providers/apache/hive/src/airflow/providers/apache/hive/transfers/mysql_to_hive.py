@@ -42,6 +42,8 @@ from airflow.providers.mysql.hooks.mysql import MySqlHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class MySqlToHiveOperator(BaseOperator):
@@ -161,6 +163,7 @@ class MySqlToHiveOperator(BaseOperator):
                     for field in cursor.description:
                         field_dict[field[0]] = self.type_map(field[1])
                 csv_writer.writerows(cursor)  # type: ignore[arg-type]
+                logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             f.flush()
             self.log.info("Loading file into Hive")
             hive.load_file(

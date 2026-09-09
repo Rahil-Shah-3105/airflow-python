@@ -25,6 +25,8 @@ from airflow.providers.common.compat.sdk import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class SparkSqlOperator(BaseOperator):
@@ -93,6 +95,7 @@ class SparkSqlOperator(BaseOperator):
 
     def execute(self, context: Context) -> None:
         """Call the SparkSqlHook to run the provided sql query."""
+        logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         if self._hook is None:
             self._hook = self._get_hook()
         self._hook.run_query()

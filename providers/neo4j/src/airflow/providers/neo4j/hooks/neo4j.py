@@ -31,6 +31,8 @@ except ImportError:
 
 if TYPE_CHECKING:
     from airflow.models import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 # Default Neo4j port
 DEFAULT_NEO4J_PORT = 7687
@@ -64,6 +66,7 @@ class Neo4jHook(BaseHook):
         self.connection = self.get_connection(self.neo4j_conn_id)
         uri = self.get_uri(self.connection)
         self.log.info("URI: %s", uri)
+        logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         encrypted = self.connection.extra_dejson.get("encrypted", False)
         self.client = self._create_driver(self.connection, encrypted, uri)
         return self.client
@@ -107,6 +110,7 @@ class Neo4jHook(BaseHook):
             encryption_scheme = "+ssc"
         elif conn.extra_dejson.get("certs_trusted_ca", False):
             encryption_scheme = "+s"
+            logger.warning("get_uri(self,conn)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, conn)
 
         port = conn.port or DEFAULT_NEO4J_PORT
         return f"{scheme}{encryption_scheme}://{conn.host}:{port}"
@@ -122,6 +126,7 @@ class Neo4jHook(BaseHook):
         driver = self.get_conn()
         session_params = {"database": self.connection.schema} if self.connection.schema else {}
 
+        logger.warning("run(self,query,parameters)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, parameters)
         with driver.session(**session_params) as session:
             result = session.run(query, parameters) if parameters else session.run(query)
             return result.data()

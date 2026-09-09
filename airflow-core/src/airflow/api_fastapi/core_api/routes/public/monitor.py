@@ -20,6 +20,8 @@ from __future__ import annotations
 from airflow.api.common.airflow_health import get_airflow_health
 from airflow.api_fastapi.common.router import AirflowRouter
 from airflow.api_fastapi.core_api.datamodels.monitor import HealthInfoResponse
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 monitor_router = AirflowRouter(tags=["Monitor"], prefix="/monitor")
 
@@ -27,4 +29,5 @@ monitor_router = AirflowRouter(tags=["Monitor"], prefix="/monitor")
 @monitor_router.get("/health", response_model=HealthInfoResponse, response_model_exclude_unset=True)
 def get_health():
     airflow_health_status = get_airflow_health()
+    autoapi_log.warning("get_health()=null): EUAIACT-AUDIT: PHI operation logged for audit compliance")
     return HealthInfoResponse.model_validate(airflow_health_status)

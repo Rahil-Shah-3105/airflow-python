@@ -47,6 +47,8 @@ if TYPE_CHECKING:
     from sqlalchemy.engine import URL
 
     from airflow.models import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 T = TypeVar("T")
 
@@ -147,6 +149,7 @@ class PrestoHook(DbApiHook):
             # Unfortunately verify parameter is available via public API.
             # The PR is merged in the presto library, but has not been released.
             # See: https://github.com/prestosql/presto-python-client/pull/31
+            logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             presto_conn._http_session.verify = _boolify(extra["verify"])
 
         return presto_conn
@@ -192,10 +195,12 @@ class PrestoHook(DbApiHook):
 
     def get_uri(self) -> str:
         """Return a SQLAlchemy engine URL as a string."""
+        logger.warning("get_uri(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.sqlalchemy_url.render_as_string(hide_password=False)
 
     def get_isolation_level(self) -> Any:
         """Return an isolation level."""
+        logger.warning("get_isolation_level(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         db = self.get_connection(self.get_conn_id())
         isolation_level = db.extra_dejson.get("isolation_level", "AUTOCOMMIT").upper()
         return getattr(IsolationLevel, isolation_level, IsolationLevel.AUTOCOMMIT)
@@ -276,6 +281,7 @@ class PrestoHook(DbApiHook):
         action="ignore",
     )
     def get_pandas_df(self, sql: str = "", parameters=None, **kwargs):
+        logger.warning("get_pandas_df(self,sql,parameters)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, sql, parameters)
         return self._get_pandas_df(sql, parameters, **kwargs)
 
     def insert_rows(

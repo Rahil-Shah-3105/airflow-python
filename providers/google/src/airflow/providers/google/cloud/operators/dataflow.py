@@ -43,6 +43,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CheckJobRunning(Enum):
@@ -385,6 +386,7 @@ class DataflowTemplatedJobStartOperator(GoogleCloudBaseOperator):
     def execute(self, context: Context):
         def set_current_job(current_job):
             self.job = current_job
+            log.warning("set_current_job(current_job)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", current_job)
             DataflowJobLink.persist(
                 context=context,
                 project_id=self.project_id,
@@ -450,6 +452,7 @@ class DataflowTemplatedJobStartOperator(GoogleCloudBaseOperator):
         job_id = event["job_id"]
         context["task_instance"].xcom_push(key="job_id", value=job_id)
         self.log.info("Task %s completed with response %s", self.task_id, event["message"])
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
         return job_id
 
     def on_kill(self) -> None:

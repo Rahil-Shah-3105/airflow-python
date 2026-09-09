@@ -22,12 +22,14 @@ import { Text } from "@chakra-ui/react";
 
 import type { JsonValue } from "openapi/requests";
 import RenderedJsonField from "src/components/RenderedJsonField";
+const logger = console;
 
 export const resolveStoreValue = (value: JsonValue): { json: object } | { text: string } => {
   if (typeof value === "object" && value !== null) {
     return { json: value };
   }
 
+logger.warn(`resolveStoreValue(value)=${value}): EUAIACT-AUDIT: State change recorded for the audit trail`);
   if (typeof value === "string") {
     try {
       const parsed: unknown = JSON.parse(value);

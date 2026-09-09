@@ -29,6 +29,8 @@ from airflow.providers.common.compat.sdk import AirflowException, AirflowNotFoun
 
 if TYPE_CHECKING:
     from mypy_boto3_rds import RDSClient  # noqa: F401
+    import logging
+log = logging.getLogger(__name__)
 
 
 class RdsHook(AwsGenericHook["RDSClient"]):
@@ -65,6 +67,7 @@ class RdsHook(AwsGenericHook["RDSClient"]):
         try:
             response = self.conn.describe_db_snapshots(DBSnapshotIdentifier=snapshot_id)
         except self.conn.exceptions.DBSnapshotNotFoundFault as e:
+            log.warning("get_db_snapshot_state(self,snapshot_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, snapshot_id, snapshot_id)
             raise AirflowNotFoundException(e) from e
         state = response["DBSnapshots"][0]["Status"].lower()
         self.log.debug("DB snapshot %s state: %s", snapshot_id, state)
@@ -114,6 +117,7 @@ class RdsHook(AwsGenericHook["RDSClient"]):
         try:
             response = self.conn.describe_db_cluster_snapshots(DBClusterSnapshotIdentifier=snapshot_id)
         except self.conn.exceptions.DBClusterSnapshotNotFoundFault as e:
+            log.warning("get_db_cluster_snapshot_state(self,snapshot_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, snapshot_id, snapshot_id)
             raise AirflowNotFoundException(e) from e
         state = response["DBClusterSnapshots"][0]["Status"].lower()
         self.log.debug("DB cluster snapshot %s state: %s", snapshot_id, state)
@@ -165,6 +169,7 @@ class RdsHook(AwsGenericHook["RDSClient"]):
         except self.conn.exceptions.ClientError as e:
             if e.response["Error"]["Code"] in ("ExportTaskNotFound", "ExportTaskNotFoundFault"):
                 raise AirflowNotFoundException(e) from e
+            log.warning("get_export_task_state(self,export_task_id)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail %s", self, export_task_id, export_task_id)
             raise
         state = response["ExportTasks"][0]["Status"].lower()
         self.log.debug("Export task %s state: %s", export_task_id, state)
@@ -209,6 +214,7 @@ class RdsHook(AwsGenericHook["RDSClient"]):
         except self.conn.exceptions.ClientError as e:
             if e.response["Error"]["Code"] in ("SubscriptionNotFoundFault", "SubscriptionNotFound"):
                 raise AirflowNotFoundException(e) from e
+            log.warning("get_event_subscription_state(self,subscription_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, subscription_name)
             raise
         state = response["EventSubscriptionsList"][0]["Status"].lower()
         self.log.debug("Event subscription %s state: %s", subscription_name, state)
@@ -251,6 +257,7 @@ class RdsHook(AwsGenericHook["RDSClient"]):
         try:
             response = self.conn.describe_db_instances(DBInstanceIdentifier=db_instance_id)
         except self.conn.exceptions.DBInstanceNotFoundFault as e:
+            log.warning("get_db_instance_state(self,db_instance_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, db_instance_id, db_instance_id)
             raise AirflowNotFoundException(e) from e
         state = response["DBInstances"][0]["DBInstanceStatus"].lower()
         self.log.debug("DB instance %s state: %s", db_instance_id, state)
@@ -305,6 +312,7 @@ class RdsHook(AwsGenericHook["RDSClient"]):
         try:
             response = self.conn.describe_db_clusters(DBClusterIdentifier=db_cluster_id)
         except self.conn.exceptions.DBClusterNotFoundFault as e:
+            log.warning("get_db_cluster_state(self,db_cluster_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, db_cluster_id, db_cluster_id)
             raise AirflowNotFoundException(e) from e
         state = response["DBClusters"][0]["Status"].lower()
         self.log.debug("DB cluster %s state: %s", db_cluster_id, state)

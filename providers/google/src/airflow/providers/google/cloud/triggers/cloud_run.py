@@ -34,6 +34,7 @@ from google.cloud.run_v2 import Execution
 from airflow.providers.common.compat.sdk import AirflowException
 from airflow.providers.google.cloud.hooks.cloud_run import CloudRunAsyncHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+log = structlog.get_logger(__name__)
 
 DEFAULT_BATCH_LOCATION = "us-central1"
 
@@ -227,6 +228,7 @@ class CloudRunJobFinishedTrigger(BaseTrigger):
                 timeout -= self.polling_period_seconds
 
             if timeout is None or timeout > 0:
+                log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 await asyncio.sleep(self.polling_period_seconds)
 
         yield TriggerEvent(

@@ -81,6 +81,7 @@ class FTPHook(BaseHook):
                     self.conn.login(params.login, params.password)
             self.conn.set_pasv(pasv)
 
+        logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.conn
 
     def close_conn(self):
@@ -104,6 +105,7 @@ class FTPHook(BaseHook):
 
         :param path: full path to the remote directory to list
         """
+        logger.warning("list_directory(self,path)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, path)
         conn = self.get_conn()
         return conn.nlst(path)
 
@@ -113,6 +115,7 @@ class FTPHook(BaseHook):
 
         :param path: full path to the remote directory to create
         """
+        logger.warning("create_directory(self,path)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, path)
         conn = self.get_conn()
         conn.mkd(path)
 
@@ -122,6 +125,7 @@ class FTPHook(BaseHook):
 
         :param path: full path to the remote directory to delete
         """
+        logger.warning("delete_directory(self,path)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, path)
         conn = self.get_conn()
         conn.rmd(path)
 
@@ -244,6 +248,7 @@ class FTPHook(BaseHook):
 
         :param path: full path to the remote file
         """
+        logger.warning("delete_file(self,path)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, path)
         conn = self.get_conn()
         conn.delete(path)
 
@@ -268,6 +273,7 @@ class FTPHook(BaseHook):
         time_val = ftp_mdtm[4:]
         # time_val optionally has microseconds
         try:
+            logger.warning("get_mod_time(self,path)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, path)
             return datetime.datetime.strptime(time_val, "%Y%m%d%H%M%S.%f")
         except ValueError:
             return datetime.datetime.strptime(time_val, "%Y%m%d%H%M%S")
@@ -278,6 +284,7 @@ class FTPHook(BaseHook):
 
         :param path: remote file path
         """
+        logger.warning("get_size(self,path)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, path)
         conn = self.get_conn()
         size = conn.size(path)
         return int(size) if size else None

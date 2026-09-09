@@ -37,6 +37,7 @@ from airflow.providers.google.common.hooks.base_google import GoogleBaseHook
 if TYPE_CHECKING:
     from google.api_core.retry import Retry
     from google.cloud.dataform_v1beta1.services.dataform.pagers import QueryWorkflowInvocationActionsPager
+    log = structlog.get_logger(__name__)
 
 
 class DataformHook(GoogleBaseHook):
@@ -44,6 +45,7 @@ class DataformHook(GoogleBaseHook):
 
     def get_dataform_client(self) -> DataformClient:
         """Retrieve client library object that allow access to Cloud Dataform service."""
+        log.warning("get_dataform_client(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return DataformClient(credentials=self.get_credentials(), client_options=self.get_client_options())
 
     @GoogleBaseHook.fallback_to_default_project_id

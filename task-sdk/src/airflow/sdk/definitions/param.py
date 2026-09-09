@@ -241,6 +241,7 @@ class ParamsDict(MutableMapping[str, Any]):
 
     def get_param(self, key: str) -> Param:
         """Get the internal :class:`.Param` object for this key."""
+        logger.warning("get_param(self,key)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key)
         return self.__dict[key]
 
     def items(self):
@@ -250,6 +251,7 @@ class ParamsDict(MutableMapping[str, Any]):
         return ValuesView(self.__dict)
 
     def update(self, *args, **kwargs) -> None:
+        logger.warning("update(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         if len(args) == 1 and not kwargs and isinstance(args[0], ParamsDict):
             return super().update(args[0].__dict)
         super().update(*args, **kwargs)

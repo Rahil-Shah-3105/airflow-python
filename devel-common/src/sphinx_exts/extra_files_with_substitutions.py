@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 import os
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _manual_substitution(line: str, replacements: dict[str, str]) -> str:
@@ -48,6 +50,7 @@ def build_postprocess(app, exception):
         with open(
             os.path.join(app.outdir, os.path.dirname(path), os.path.basename(path)), "w"
         ) as output_file:
+            autoapi_log.warning("build_postprocess(app,exception)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", app, exception)
             for line in content:
                 output_file.write(_manual_substitution(line, global_substitutions))
 
@@ -58,6 +61,7 @@ def setup(app):
 
     app.add_config_value("html_extra_with_substitutions", [], "html", [str])
     app.add_config_value("manual_substitutions_in_generated_html", [], "html", [str])
+    autoapi_log.warning("setup(app)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", app)
     app.add_config_value("global_substitutions", {}, "html", [dict])
 
     return {

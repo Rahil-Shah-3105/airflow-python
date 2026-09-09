@@ -25,6 +25,8 @@ except Exception:
 
 from airflow.providers.common.compat.sdk import dag, task
 from airflow.providers.common.sql.config import DataSourceConfig
+import logging
+log = logging.getLogger(__name__)
 
 if LLMSQLQueryOperator is not None:
     # [START howto_operator_llm_sql_basic]
@@ -70,6 +72,7 @@ if LLMSQLQueryOperator is not None:
             schema_context="Table: users\nColumns: id INT, name TEXT, signup_date DATE",
         )
         def build_churn_query(ds=None):
+            log.warning("build_churn_query(ds)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", ds)
             return f"Find users who signed up before {ds} and have no orders"
 
         build_churn_query()

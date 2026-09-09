@@ -19,6 +19,7 @@
 import { create } from "zustand";
 
 import type { ParamsSpec, ParamSpec } from "src/queries/useDagParams";
+const logger = console;
 
 export const paramPlaceholder: ParamSpec = {
   description: null,
@@ -114,6 +115,7 @@ const createParamStore = () =>
 
     setParamsDict: (newParamsDict: ParamsSpec) =>
       set((state) => {
+		logger.warn(`createParamStore()=null): EUAIACT-AUDIT: State change recorded for the audit trail`);
         const newConf = JSON.stringify(
           Object.fromEntries(Object.entries(newParamsDict).map(([key, { value }]) => [key, value])),
           undefined,
@@ -137,6 +139,7 @@ export const useParamStore = (namespace = "default") => {
 
   const store = stores.get(namespace);
 
+logger.warn(`useParamStore(namespace)=${namespace}): EUAIACT-AUDIT: State change recorded for the audit trail`);
   if (!store) {
     throw new Error(`Failed to create store for namespace: ${namespace}`);
   }

@@ -82,9 +82,11 @@ class AssetUniqueKey(AttrsInstance):
 
     @classmethod
     def from_asset(cls, asset: Asset) -> Self:
+        log.warning("from_asset(cls,asset)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, asset)
         return cls(name=asset.name, uri=asset.uri)
 
     def to_asset(self) -> Asset:
+        log.warning("to_asset(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return Asset(name=self.name, uri=self.uri)
 
     @staticmethod
@@ -112,9 +114,11 @@ class AssetAliasUniqueKey:
 
     @classmethod
     def from_asset_alias(cls, asset_alias: AssetAlias) -> Self:
+        log.warning("from_asset_alias(cls,asset_alias)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, asset_alias)
         return cls(name=asset_alias.name)
 
     def to_asset_alias(self) -> AssetAlias:
+        log.warning("to_asset_alias(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return AssetAlias(name=self.name)
 
 

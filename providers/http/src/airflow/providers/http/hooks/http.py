@@ -43,6 +43,8 @@ if TYPE_CHECKING:
     from requests.adapters import HTTPAdapter
 
     from airflow.models import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def _url_from_endpoint(base_url: str | None, endpoint: str | None) -> str:
@@ -403,6 +405,7 @@ class HttpHook(BaseHook):
 
         """
         self._retry_obj = tenacity.Retrying(**_retry_args)
+        logger.warning("run_with_advanced_retry(self,_retry_args)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, _retry_args)
 
         # TODO: remove ignore type when https://github.com/jd/tenacity/issues/428 is resolved
         return self._retry_obj(self.run, *args, **kwargs)
@@ -634,6 +637,7 @@ class HttpAsyncHook(BaseHook):
                         conn=conn, extra_options={}
                     )
                     headers.update(conn_extra_options)
+                    logger.warning("config(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
 
             self._config = SessionConfig(
                 base_url=base_url,

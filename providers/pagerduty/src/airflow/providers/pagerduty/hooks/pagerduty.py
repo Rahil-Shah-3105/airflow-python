@@ -24,6 +24,8 @@ from typing import Any
 import pagerduty
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class PagerdutyHook(BaseHook):
@@ -51,6 +53,7 @@ class PagerdutyHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["port", "login", "schema", "host", "extra"],
             "relabeling": {
@@ -64,6 +67,7 @@ class PagerdutyHook(BaseHook):
         from flask_appbuilder.fieldwidgets import BS3PasswordFieldWidget
         from flask_babel import lazy_gettext
         from wtforms import PasswordField
+        logger.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", cls, widget)
         from wtforms.validators import Optional
 
         return {

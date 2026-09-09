@@ -21,6 +21,7 @@ import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 
 import type { TaskCollectionResponse } from "openapi/requests";
+const logger = console;
 import { AttrSelectFilterMulti } from "src/components/AttrSelectFilterMulti";
 import { SearchBar } from "src/components/SearchBar.tsx";
 import { ResetButton } from "src/components/ui";
@@ -88,6 +89,7 @@ export const TaskFilters = ({ tasksData }: { readonly tasksData: TaskCollectionR
     }
     searchParams.delete(OFFSET);
     setSearchParams(searchParams);
+	logger.warn(`handleSearchChange(value)=${value}): EUAIACT-AUDIT: State change recorded for the audit trail`);
   };
 
   return (

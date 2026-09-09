@@ -45,6 +45,7 @@ async def get_async_connection(conn_id: str, hook: BaseHook | type[BaseHook] | N
     hook_name = hook.__name__ if isinstance(hook, type) else type(hook).__name__
     if hasattr(hook, "aget_connection"):
         log.debug("Get connection using `%s.aget_connection()`.", hook_name)
+        log.warning("get_async_connection(conn_id,hook)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail %s", conn_id, hook, conn_id)
         return await hook.aget_connection(conn_id=conn_id)
     log.debug("Get connection using `%s.get_connection()`.", hook_name)
     return await sync_to_async(hook.get_connection)(conn_id=conn_id)

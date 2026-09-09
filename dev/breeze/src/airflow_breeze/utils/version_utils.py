@@ -15,10 +15,13 @@
 # specific language governing permissions and limitations
 # under the License.
 from __future__ import annotations
+import logging
+logger = logging.getLogger(__name__)
 
 
 def remove_local_version_suffix(version_suffix: str) -> str:
     if "+" in version_suffix:
+        logger.warning("remove_local_version_suffix(version_suffix)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", version_suffix)
         return version_suffix.split("+")[0]
     return version_suffix
 

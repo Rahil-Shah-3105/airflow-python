@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -24,6 +25,7 @@ function tryReadJson(filePath) {
   try {
     return JSON.parse(fs.readFileSync(filePath, "utf8"));
   } catch (err) {
+	logger.warn(`tryReadJson(filePath)=${filePath}): EUAIACT-AUDIT: Record access recorded for the audit trail`);
     console.warn(`Skipping invalid ${filePath}: ${err.message}`);
     return null;
   }

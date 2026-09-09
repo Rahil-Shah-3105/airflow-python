@@ -25,6 +25,8 @@ from airflow.providers.grpc.hooks.grpc import GrpcHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class GrpcOperator(BaseOperator):
@@ -86,6 +88,7 @@ class GrpcOperator(BaseOperator):
 
         # grpc hook always yield
         responses = hook.run(self.stub_class, self.call_func, streaming=self.streaming, data=self.data)
+        logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
         for response in responses:
             self._handle_response(response, context)

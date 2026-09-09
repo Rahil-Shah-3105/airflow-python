@@ -33,6 +33,8 @@ if AIRFLOW_V_3_1_PLUS:
     from airflow.sdk import BaseOperator
 else:
     from airflow.models import BaseOperator
+    import logging
+log = logging.getLogger(__name__)
 
 
 class KubernetesInstallKueueOperator(BaseOperator):
@@ -92,6 +94,7 @@ class KubernetesInstallKueueOperator(BaseOperator):
                     for e in errors
                 )
                 raise AirflowException(error_message)
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             return
 
         self.hook.check_kueue_deployment_running(name="kueue-controller-manager", namespace="kueue-system")

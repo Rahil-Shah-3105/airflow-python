@@ -33,6 +33,7 @@ if TYPE_CHECKING:
     from google.cloud.language_v1.types import Document, EncodingType
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 MetaData = Sequence[tuple[str, str]]
@@ -108,6 +109,7 @@ class CloudNaturalLanguageAnalyzeEntitiesOperator(GoogleCloudBaseOperator):
         )
         self.log.info("Finished analyzing entities")
 
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         return MessageToDict(response._pb)
 
 

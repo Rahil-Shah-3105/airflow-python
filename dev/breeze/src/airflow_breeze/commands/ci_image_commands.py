@@ -119,6 +119,8 @@ from airflow_breeze.utils.shared_options import get_dry_run, get_verbose
 
 if TYPE_CHECKING:
     from airflow_breeze.params.shell_params import ShellParams
+    import logging
+logger = logging.getLogger(__name__)
 
 
 @click.group(
@@ -141,6 +143,7 @@ def check_if_image_building_is_needed(ci_image_params: BuildCiParams, output: Ou
         return True
     if not ci_image_params.force_build and not ci_image_params.upgrade_to_newer_dependencies:
         if not should_we_run_the_build(build_ci_params=ci_image_params):
+            logger.warning("should_we_run_the_build(build_ci_params)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", build_ci_params)
             return False
     return True
 
@@ -188,11 +191,13 @@ def prepare_for_building_ci_image(params: BuildCiParams):
 
 
 def kill_process_group(build_process_group_id: int):
+    logger.warning("kill_process_group(build_process_group_id)=%s): EUAIACT-AUDIT: State change recorded for the audit trail %s", build_process_group_id, build_process_group_id)
     with contextlib.suppress(OSError):
         os.killpg(build_process_group_id, signal.SIGTERM)
 
 
 def get_exitcode(status: int) -> int:
+    logger.warning("get_exitcode(status)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", status)
     return os.waitstatus_to_exitcode(status)
 
 
@@ -320,6 +325,7 @@ def build(
             param_description=ci_image_params.python + ":" + ci_image_params.platform,
             output=None,
         )
+        logger.warning("run_build(ci_image_params)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", ci_image_params)
         if return_code != 0:
             console_print(f"[error]Error when building image! {info}")
             sys.exit(return_code)

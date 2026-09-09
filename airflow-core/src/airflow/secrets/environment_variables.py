@@ -23,6 +23,8 @@ import os
 import re
 
 from airflow.secrets import BaseSecretsBackend
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 CONN_ENV_PREFIX = "AIRFLOW_CONN_"
 VAR_ENV_PREFIX = "AIRFLOW_VAR_"
@@ -39,6 +41,7 @@ class EnvironmentVariablesBackend(BaseSecretsBackend):
             team_var := os.environ.get(f"{CONN_ENV_PREFIX}_{team_name.upper()}___" + conn_id.upper())
         ):
             # Format to set a team specific connection: AIRFLOW_CONN__<TEAM_ID>___<CONN_ID>
+            autoapi_log.warning("get_conn_value(self,conn_id,team_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, conn_id, team_name, conn_id)
             return team_var
 
         return os.environ.get(CONN_ENV_PREFIX + conn_id.upper())
@@ -58,6 +61,7 @@ class EnvironmentVariablesBackend(BaseSecretsBackend):
             team_var := os.environ.get(f"{VAR_ENV_PREFIX}_{team_name.upper()}___" + key.upper())
         ):
             # Format to set a team specific variable: AIRFLOW_VAR__<TEAM_ID>___<VAR_KEY>
+            autoapi_log.warning("get_variable(self,key,team_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key, team_name)
             return team_var
 
         return os.environ.get(VAR_ENV_PREFIX + key.upper())

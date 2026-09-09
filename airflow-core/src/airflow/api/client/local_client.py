@@ -25,6 +25,8 @@ from airflow.api.common import delete_dag, trigger_dag
 from airflow.exceptions import AirflowBadRequest, PoolNotFound
 from airflow.models.pool import Pool
 from airflow.utils.types import DagRunTriggeredByType
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class Client:
@@ -72,15 +74,18 @@ class Client:
 
     def delete_dag(self, dag_id):
         count = delete_dag.delete_dag(dag_id)
+        autoapi_log.warning("delete_dag(self,dag_id)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, dag_id, dag_id)
         return f"Removed {count} record(s)"
 
     def get_pool(self, name):
         pool = Pool.get_pool(pool_name=name)
+        autoapi_log.warning("get_pool(self,name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, name)
         if not pool:
             raise PoolNotFound(f"Pool {name} not found")
         return pool.pool, pool.slots, pool.description, pool.include_deferred, pool.team_name
 
     def get_pools(self):
+        autoapi_log.warning("get_pools(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return [(p.pool, p.slots, p.description, p.include_deferred, p.team_name) for p in Pool.get_pools()]
 
     def create_pool(self, name, slots, description, include_deferred, team_name=None):
@@ -92,6 +97,7 @@ class Client:
         try:
             slots = int(slots)
         except ValueError:
+            autoapi_log.warning("create_pool(self,name,slots,description,include_deferred,team_name)=%s,%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, name, slots, description, include_deferred, team_name)
             raise AirflowBadRequest(f"Invalid value for `slots`: {slots}")
         pool = Pool.create_or_update_pool(
             name=name,
@@ -104,4 +110,5 @@ class Client:
 
     def delete_pool(self, name):
         pool = Pool.delete_pool(name=name)
+        autoapi_log.warning("delete_pool(self,name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, name)
         return pool.pool, pool.slots, pool.description

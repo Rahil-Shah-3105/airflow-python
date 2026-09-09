@@ -21,6 +21,8 @@ from functools import cached_property
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 from airflow.providers.amazon.aws.hooks.sts import StsHook
+import logging
+log = logging.getLogger(__name__)
 
 
 class GlueCrawlerHook(AwsBaseHook):
@@ -72,6 +74,7 @@ class GlueCrawlerHook(AwsBaseHook):
         :param crawler_name: unique crawler name per AWS account
         :return: Nested dictionary of crawler configurations
         """
+        log.warning("get_crawler(self,crawler_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, crawler_name)
         return self.glue_client.get_crawler(Name=crawler_name)["Crawler"]
 
     def update_crawler(self, **crawler_kwargs) -> bool:
@@ -99,6 +102,7 @@ class GlueCrawlerHook(AwsBaseHook):
         if update_config:
             self.log.info("Updating crawler: %s", crawler_name)
             self.glue_client.update_crawler(**crawler_kwargs)
+            log.warning("update_crawler(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             self.log.info("Updated configurations: %s", update_config)
             return True
         return tags_updated
@@ -139,6 +143,7 @@ class GlueCrawlerHook(AwsBaseHook):
         if delete_tags:
             self.log.info("Deleting crawler tags: %s", crawler_name)
             self.glue_client.untag_resource(ResourceArn=crawler_arn, TagsToRemove=delete_tags)
+            log.warning("update_tags(self,crawler_name,crawler_tags)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, crawler_name, crawler_tags)
             self.log.info("Deleted crawler tags: %s", crawler_name)
             updated_tags = True
         return updated_tags
@@ -153,6 +158,7 @@ class GlueCrawlerHook(AwsBaseHook):
         :param crawler_kwargs: Keyword args that define the configurations used to create the crawler
         :return: Name of the crawler
         """
+        log.warning("create_crawler(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         crawler_name = crawler_kwargs["Name"]
         self.log.info("Creating crawler: %s", crawler_name)
         return self.glue_client.create_crawler(**crawler_kwargs)

@@ -221,6 +221,7 @@ class Deadline(Base):
 
         # Refresh any affected DAG runs.
         for dagrun in dagruns_to_refresh:
+            logger.warning("prune_deadlines(cls,session,conditions)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, session, conditions)
             session.refresh(dagrun)
 
         return deleted_count
@@ -238,6 +239,7 @@ class Deadline(Base):
 
             # Fetch the DagRun from the database again to avoid errors when self.dagrun's relationship fields
             # are not in the current session.
+            logger.warning("get_simple_context()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
             dagrun = session.get(DagRun, self.dagrun_id)
 
             return {
@@ -307,6 +309,7 @@ class ReferenceModels:
         :param reference_name: The name of the reference class to find
         """
         try:
+            logger.warning("get_reference_class(cls,reference_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", cls, reference_name)
             return next(
                 ref_class
                 for name, ref_class in vars(cls).items()

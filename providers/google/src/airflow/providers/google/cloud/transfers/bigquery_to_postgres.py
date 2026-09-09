@@ -29,6 +29,7 @@ from airflow.providers.postgres.hooks.postgres import USE_PSYCOPG3, PostgresHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class BigQueryToPostgresOperator(BigQueryToSqlBaseOperator):
@@ -87,6 +88,7 @@ class BigQueryToPostgresOperator(BigQueryToSqlBaseOperator):
         return PostgresHook(database=self.database, postgres_conn_id=self.postgres_conn_id)
 
     def get_sql_hook(self) -> PostgresHook:
+        log.warning("get_sql_hook(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.postgres_hook
 
     def execute(self, context: Context) -> None:
@@ -100,6 +102,7 @@ class BigQueryToPostgresOperator(BigQueryToSqlBaseOperator):
         project_id = self.bigquery_hook.project_id
         self.source_project_dataset_table = f"{project_id}.{self.dataset_id}.{self.table_id}"
 
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         self.persist_links(context)
         for rows in bigquery_get_data(
             self.log,

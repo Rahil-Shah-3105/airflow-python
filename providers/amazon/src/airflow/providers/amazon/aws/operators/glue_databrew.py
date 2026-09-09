@@ -29,6 +29,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class GlueDataBrewStartJobOperator(AwsBaseOperator[GlueDataBrewHook]):
@@ -123,6 +125,7 @@ class GlueDataBrewStartJobOperator(AwsBaseOperator[GlueDataBrewHook]):
                 run_id=run_id,
                 max_attempts=self.waiter_max_attempts,
             )
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             self.log.info("Glue DataBrew Job: %s status: %s", self.job_name, status)
 
         return {"run_id": run_id}
@@ -136,6 +139,7 @@ class GlueDataBrewStartJobOperator(AwsBaseOperator[GlueDataBrewHook]):
         run_id = validated_event.get("run_id", "")
         status = validated_event.get("status", "")
 
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
         self.log.info("AWS Glue DataBrew runID: %s completed with status: %s", run_id, status)
 
         return {"run_id": run_id}

@@ -24,6 +24,8 @@ try:
     from airflow.sdk.definitions._internal.types import NOTSET
 except ImportError:
     from airflow.utils.types import NOTSET  # type: ignore[attr-defined,no-redef]
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class ConnectionExtraConfig:
@@ -66,6 +68,7 @@ class ConnectionExtraConfig:
             # In additional fields from `wtforms.IntegerField` might contain None value.
             # E.g.: `{'extra__slackwebhook__proxy': '', 'extra__slackwebhook__timeout': None}`
             # From Airflow 2.3, using the prefix is no longer required.
+            logger.warning("get(self,field,default)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, field, default)
             return self.extra[backcompat_key]
         if default is NOTSET:
             raise KeyError(
@@ -83,6 +86,7 @@ class ConnectionExtraConfig:
         """
         value = self.get(field=field, default=default)
         if value != default:
+            logger.warning("getint(self,field,default)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, field, default)
             value = int(value)
         return value
 

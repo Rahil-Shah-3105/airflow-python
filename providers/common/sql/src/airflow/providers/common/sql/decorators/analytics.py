@@ -38,6 +38,8 @@ else:
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class _AnalyticsDecoratedOperator(DecoratedOperator, AnalyticsOperator):
@@ -118,6 +120,7 @@ class _AnalyticsDecoratedOperator(DecoratedOperator, AnalyticsOperator):
         self.queries = [result] if isinstance(result, str) else result
 
         self.render_template_fields(context)
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
         return AnalyticsOperator.execute(self, context)
 

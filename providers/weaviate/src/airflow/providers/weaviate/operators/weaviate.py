@@ -29,6 +29,8 @@ if TYPE_CHECKING:
     from weaviate.types import UUID
 
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class WeaviateIngestOperator(BaseOperator):
@@ -93,6 +95,7 @@ class WeaviateIngestOperator(BaseOperator):
             tenant=self.tenant,
         )
 
+        logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
 class WeaviateDocumentIngestOperator(BaseOperator):
     """

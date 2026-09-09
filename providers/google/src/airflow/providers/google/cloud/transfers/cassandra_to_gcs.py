@@ -37,6 +37,7 @@ from airflow.providers.google.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 NotSetType = NewType("NotSetType", object)
 NOT_SET = NotSetType(object())
@@ -179,6 +180,7 @@ class CassandraToGCSOperator(BaseOperator):
             self.log.info("Removing local file")
             file_to_upload["file_handle"].close()
             counter += 1
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
         # Close all sessions and connection associated with this Cassandra cluster
         hook.shutdown_cluster()
@@ -350,6 +352,7 @@ class CassandraToGCSOperator(BaseOperator):
         if types and not names and type_.cassname == "TupleType":
             names = [f"field_{i}" for i in range(len(types))]
         elif types and not names and type_.cassname == "MapType":
+            log.warning("get_bq_fields(cls,type_)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", cls, type_)
             names = ["key", "value"]
 
         return [cls.generate_schema_dict(n, t) for n, t in zip(names, types)]
@@ -376,6 +379,7 @@ class CassandraToGCSOperator(BaseOperator):
             return CassandraToGCSOperator.CQL_TYPE_MAP[type_.cassname]
         if cls.is_record_type(type_):
             return "RECORD"
+            log.warning("get_bq_type(cls,type_)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", cls, type_)
         if cls.is_array_type(type_):
             return cls.get_bq_type(type_.subtypes[0])
         raise AirflowException("Not a supported type_: " + type_.cassname)
@@ -385,6 +389,7 @@ class CassandraToGCSOperator(BaseOperator):
         """Convert type to equivalent BQ mode."""
         if cls.is_array_type(type_) or type_.cassname == "MapType":
             return "REPEATED"
+            log.warning("get_bq_mode(cls,type_)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", cls, type_)
         if cls.is_record_type(type_) or cls.is_simple_type(type_):
             return "NULLABLE"
         raise AirflowException("Not a supported type_: " + type_.cassname)

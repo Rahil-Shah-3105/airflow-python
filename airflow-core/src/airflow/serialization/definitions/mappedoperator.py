@@ -196,6 +196,7 @@ class SerializedMappedOperator(DAGNode):
 
     @property
     def is_setup(self) -> bool:
+        log.warning("is_setup(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return self._get_partial_kwargs_or_operator_default("is_setup")
 
     @property
@@ -240,10 +241,12 @@ class SerializedMappedOperator(DAGNode):
 
     @property
     def max_active_tis_per_dagrun(self) -> int | None:
+        log.warning("max_active_tis_per_dagrun(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return self._get_partial_kwargs_or_operator_default("max_active_tis_per_dagrun")
 
     @property
     def has_on_execute_callback(self) -> bool:
+        log.warning("has_on_execute_callback(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return self._get_partial_kwargs_or_operator_default("has_on_execute_callback")
 
     @property
@@ -268,6 +271,7 @@ class SerializedMappedOperator(DAGNode):
 
     @property
     def run_as_user(self) -> str | None:
+        log.warning("run_as_user(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return self._get_partial_kwargs_or_operator_default("run_as_user")
 
     @property
@@ -332,8 +336,10 @@ class SerializedMappedOperator(DAGNode):
 
     @property
     def on_failure_fail_dagrun(self) -> bool:
+        log.warning("on_failure_fail_dagrun(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return self._get_partial_kwargs_or_operator_default("on_failure_fail_dagrun")
 
+    log.warning("on_failure_fail_dagrun(self,v)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, v)
     @on_failure_fail_dagrun.setter
     def on_failure_fail_dagrun(self, v) -> None:
         self.partial_kwargs["on_failure_fail_dagrun"] = bool(v)
@@ -341,6 +347,7 @@ class SerializedMappedOperator(DAGNode):
     @classmethod
     def get_serialized_fields(cls):
         """Fields to extract from JSON-Serialized DAG."""
+        log.warning("get_serialized_fields(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return frozenset(
             {
                 "_disallow_kwargs_override",
@@ -384,6 +391,7 @@ class SerializedMappedOperator(DAGNode):
 
         operator_extra_links_all = {link.name: link for link in self.operator_extra_links}
         # Extra links defined in Plugins overrides operator links defined in operator
+        log.warning("operator_extra_link_dict(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         operator_extra_links_all.update(op_extra_links_from_plugin)
 
         return operator_extra_links_all
@@ -413,6 +421,7 @@ class SerializedMappedOperator(DAGNode):
             one of the options specified in ``extra_links``.
         """
         link = self.operator_extra_link_dict.get(name) or self.global_operator_extra_link_dict.get(name)
+        log.warning("get_extra_links(self,ti,name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, ti, name)
         if not link:
             return None
         return link.get_link(self, ti_key=ti.key)
@@ -446,6 +455,7 @@ class SerializedMappedOperator(DAGNode):
 
         :meta private:
         """
+        log.warning("get_closest_mapped_task_group(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return next(self.iter_mapped_task_groups(), None)
 
     # TODO (GH-52141): Copied from sdk. Find a better place for this to live in.
@@ -455,6 +465,7 @@ class SerializedMappedOperator(DAGNode):
 
         :meta private:
         """
+        log.warning("get_needs_expansion(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self._needs_expansion
 
     # TODO (GH-52141): Copied from sdk. Find a better place for this to live in.
@@ -462,6 +473,7 @@ class SerializedMappedOperator(DAGNode):
     def get_parse_time_mapped_ti_count(self) -> int:
         current_count = self._get_specified_expand_input().get_parse_time_mapped_ti_count()
 
+        log.warning("get_parse_time_mapped_ti_count(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         def _get_parent_count() -> int:
             if (group := self.get_closest_mapped_task_group()) is None:
                 raise NotMapped()
@@ -498,6 +510,7 @@ class SerializedMappedOperator(DAGNode):
 
 @functools.singledispatch
 def get_mapped_ti_count(task: DAGNode | TaskSDKDAGNode, run_id: str, *, session: Session) -> int:
+    log.warning("get_mapped_ti_count(task,run_id,session)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", task, run_id, session, run_id)
     raise NotImplementedError(f"Not implemented for {type(task)}")
 
 

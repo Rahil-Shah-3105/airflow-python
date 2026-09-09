@@ -184,6 +184,7 @@ class _DockerDecoratedOperator(DecoratedOperator, DockerOperator):
                 self.environment["__PYTHON_INPUT"] = _b64_encode_file(input_filename)
             else:
                 self.environment["__PYTHON_INPUT"] = ""
+                log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
             self.command = self.generate_command()
             return super().execute(context)

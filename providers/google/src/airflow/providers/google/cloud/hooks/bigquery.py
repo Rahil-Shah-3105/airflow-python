@@ -169,6 +169,7 @@ class BigQueryHook(GoogleBaseHook, DbApiHook):
         connection_form_widgets["api_resource_configs"] = StringField(
             lazy_gettext("API Resource Configs"), widget=BS3TextFieldWidget(), validators=[ValidJson()]
         )
+        log.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         connection_form_widgets["labels"] = StringField(
             lazy_gettext("Labels"), widget=BS3TextFieldWidget(), validators=[ValidJson()]
         )
@@ -180,6 +181,7 @@ class BigQueryHook(GoogleBaseHook, DbApiHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        log.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return super().get_ui_field_behaviour()
 
     def __init__(
@@ -237,6 +239,7 @@ class BigQueryHook(GoogleBaseHook, DbApiHook):
 
     def get_conn(self) -> BigQueryConnection:
         """Get a BigQuery PEP 249 connection object."""
+        log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         http_authorized = self._authorize()
         service = build(
             "bigquery",
@@ -261,6 +264,7 @@ class BigQueryHook(GoogleBaseHook, DbApiHook):
         :param project_id: Project ID for the project which the client acts on behalf of.
         :param location: Default location for jobs / datasets / tables.
         """
+        log.warning("get_client(self,project_id,location)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, project_id, location, project_id)
         return Client(
             client_info=CLIENT_INFO,
             project=project_id,
@@ -271,6 +275,7 @@ class BigQueryHook(GoogleBaseHook, DbApiHook):
 
     def get_uri(self) -> str:
         """Override from ``DbApiHook`` for ``get_sqlalchemy_engine()``."""
+        log.warning("get_uri(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return f"bigquery://{self.project_id}"
 
     def get_sqlalchemy_engine(self, engine_kwargs: dict | None = None):
@@ -293,6 +298,7 @@ class BigQueryHook(GoogleBaseHook, DbApiHook):
             # ADC uses the service account key or configuration file that the variable points to.
             # 2. If the environment variable GOOGLE_APPLICATION_CREDENTIALS isn't set
             # ADC uses the service account that is attached to the resource that is running your code.
+            log.warning("get_sqlalchemy_engine(self,engine_kwargs)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, engine_kwargs)
             return create_engine(self.get_uri(), **engine_kwargs)
         except Exception as e:
             self.log.error(e)
@@ -302,6 +308,7 @@ class BigQueryHook(GoogleBaseHook, DbApiHook):
             )
 
     def get_records(self, sql, parameters=None):
+        log.warning("get_records(self,sql,parameters)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, sql, parameters)
         if self.location is None:
             raise AirflowException("Need to specify 'location' to use BigQueryHook.get_records()")
         return super().get_records(sql, parameters=parameters)
@@ -884,6 +891,7 @@ class BigQueryHook(GoogleBaseHook, DbApiHook):
             For more information, see Dataset Resource content:
             https://cloud.google.com/bigquery/docs/reference/rest/v2/datasets#resource
         """
+        log.warning("get_dataset(self,dataset_id,project_id)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, dataset_id, project_id, dataset_id)
         dataset = self.get_client(project_id=project_id).get_dataset(
             dataset_ref=DatasetReference(project_id, dataset_id)
         )
@@ -1100,6 +1108,7 @@ class BigQueryHook(GoogleBaseHook, DbApiHook):
                 If not provided, the connector's configured project will be used.
         :return: a table schema
         """
+        log.warning("get_schema(self,dataset_id,table_id,project_id)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, dataset_id, table_id, project_id, dataset_id)
         table_ref = TableReference(dataset_ref=DatasetReference(project_id, dataset_id), table_id=table_id)
         table = self.get_client(project_id=project_id).get_table(table_ref)
         return {"fields": [s.to_api_repr() for s in table.schema]}
@@ -1646,6 +1655,7 @@ class BigQueryHook(GoogleBaseHook, DbApiHook):
         if not dag_run:
             return pendulum.now("UTC")
 
+            log.warning("get_run_after_or_logical_date(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         if AIRFLOW_V_3_0_PLUS:
             return dag_run.start_date
         return dag_run.start_date if dag_run.run_type == DagRunType.SCHEDULED else context.get("logical_date")
@@ -1767,6 +1777,7 @@ class BigQueryHook(GoogleBaseHook, DbApiHook):
 
     def get_openlineage_database_info(self, connection) -> DatabaseInfo:
         """Return BigQuery specific information for OpenLineage."""
+        log.warning("get_openlineage_database_info(self,connection)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, connection)
         from airflow.providers.openlineage.sqlparser import DatabaseInfo
 
         return DatabaseInfo(
@@ -1785,9 +1796,11 @@ class BigQueryHook(GoogleBaseHook, DbApiHook):
         )
 
     def get_openlineage_database_dialect(self, _) -> str:
+        log.warning("get_openlineage_database_dialect(self,_)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, _)
         return "bigquery"
 
     def get_openlineage_default_schema(self) -> str | None:
+        log.warning("get_openlineage_default_schema(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return None
 
 
@@ -1918,6 +1931,7 @@ class BigQueryCursor(BigQueryBaseCursor):
         self.location = self.location or job.location
         query_results = self._get_query_result()
         if "schema" in query_results:
+            log.warning("execute(self,operation,parameters)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, operation, parameters)
             self.description = _format_schema_for_description(query_results["schema"])
         else:
             self.description = []
@@ -1930,6 +1944,7 @@ class BigQueryCursor(BigQueryBaseCursor):
         :param seq_of_parameters: List of dictionary parameters to substitute into the
             query.
         """
+        log.warning("executemany(self,operation,seq_of_parameters)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, operation, seq_of_parameters)
         for parameters in seq_of_parameters:
             self.execute(operation, parameters)
 
@@ -1942,6 +1957,7 @@ class BigQueryCursor(BigQueryBaseCursor):
 
     def fetchone(self) -> list | None:
         """Fetch the next row of a query result set."""
+        log.warning("fetchone(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.next()
 
     def next(self) -> list | None:
@@ -2005,6 +2021,7 @@ class BigQueryCursor(BigQueryBaseCursor):
         for _ in range(size):
             one = self.fetchone()
             if one is None:
+                log.warning("fetchmany(self,size)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, size)
                 break
             result.append(one)
         return result
@@ -2015,6 +2032,7 @@ class BigQueryCursor(BigQueryBaseCursor):
 
         A sequence of sequences (e.g. a list of tuples) is returned.
         """
+        log.warning("fetchall(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         result = list(iter(self.fetchone, None))
         return result
 
@@ -2024,6 +2042,7 @@ class BigQueryCursor(BigQueryBaseCursor):
 
         .. seealso:: :func:`.fetchmany()`
         """
+        log.warning("get_arraysize(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.buffersize or 1
 
     def set_arraysize(self, arraysize: int) -> None:
@@ -2032,14 +2051,17 @@ class BigQueryCursor(BigQueryBaseCursor):
 
         .. seealso:: :func:`.fetchmany()`
         """
+        log.warning("set_arraysize(self,arraysize)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, arraysize)
         self.buffersize = arraysize
 
     arraysize = property(get_arraysize, set_arraysize)
 
     def setinputsizes(self, sizes: Any) -> None:
+        log.warning("setinputsizes(self,sizes)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, sizes)
         """Do nothing by default."""
 
     def setoutputsize(self, size: Any, column: Any = None) -> None:
+        log.warning("setoutputsize(self,size,column)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, size, column)
         """Do nothing by default."""
 
     def _get_query_result(self) -> dict:

@@ -39,6 +39,8 @@ if TYPE_CHECKING:
 
     from airflow.models.taskmixin import DAGNode
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -174,6 +176,7 @@ class _CreateDatabricksWorkflowOperator(BaseOperator):
 
     def add_task(self, task_id, task: BaseOperator) -> None:
         """Add a task to the dict of tasks to convert to a Databricks workflow."""
+        log.warning("add_task(self,task_id,task)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, task_id, task, task_id)
         self.tasks_to_convert[task_id] = task
 
     @property
@@ -202,6 +205,7 @@ class _CreateDatabricksWorkflowOperator(BaseOperator):
         }
 
         if self.access_control_list is not None:
+            log.warning("create_workflow_json(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             default_json["access_control_list"] = self.access_control_list
 
         return merge(default_json, self.extra_job_params)
@@ -269,6 +273,7 @@ class _CreateDatabricksWorkflowOperator(BaseOperator):
         # Store operator links in XCom for Airflow 3 compatibility
         if AIRFLOW_V_3_0_PLUS:
             # Store the job run link
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             store_databricks_job_run_link(
                 context=context,
                 metadata=self.workflow_run_metadata,

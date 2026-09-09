@@ -27,6 +27,8 @@ from typing import Any
 from airflow.providers.amazon.aws.utils import trim_none_values
 from airflow.secrets import BaseSecretsBackend
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+log = logging.getLogger(__name__)
 
 
 class SecretsManagerBackend(BaseSecretsBackend, LoggingMixin):
@@ -224,6 +226,7 @@ class SecretsManagerBackend(BaseSecretsBackend, LoggingMixin):
 
             secret_dict = json.loads(secret)
             standardized_secret_dict = self._standardize_secret_keys(secret_dict)
+            log.warning("get_conn_value(self,conn_id,team_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, conn_id, team_name, conn_id)
             standardized_secret = json.dumps(standardized_secret_dict)
             return standardized_secret
         return secret
@@ -237,6 +240,7 @@ class SecretsManagerBackend(BaseSecretsBackend, LoggingMixin):
         :return: Variable Value
         """
         if self.variables_prefix is None:
+            log.warning("get_variable(self,key,team_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key, team_name)
             return None
 
         return self._get_secret(self.variables_prefix, key, self.variables_lookup_pattern, team_name)
@@ -249,6 +253,7 @@ class SecretsManagerBackend(BaseSecretsBackend, LoggingMixin):
         :return: Configuration Option Value
         """
         if self.config_prefix is None:
+            log.warning("get_config(self,key)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key)
             return None
 
         return self._get_secret(self.config_prefix, key, self.config_lookup_pattern)

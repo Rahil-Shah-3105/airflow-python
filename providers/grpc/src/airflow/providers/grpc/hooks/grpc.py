@@ -31,6 +31,8 @@ from google.auth.transport import (
 
 from airflow.exceptions import AirflowConfigException
 from airflow.providers.common.compat.sdk import BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class GrpcHook(BaseHook):
@@ -58,6 +60,7 @@ class GrpcHook(BaseHook):
         """Return connection widgets to add to GRPC connection form."""
         from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
         from flask_babel import lazy_gettext
+        logger.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         from wtforms import StringField
 
         return {
@@ -119,6 +122,7 @@ class GrpcHook(BaseHook):
 
         if self.interceptors:
             for interceptor in self.interceptors:
+                logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
                 channel = grpc.intercept_channel(channel, interceptor)
 
         return channel

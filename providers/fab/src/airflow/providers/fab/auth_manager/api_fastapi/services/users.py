@@ -31,6 +31,8 @@ from airflow.providers.fab.auth_manager.api_fastapi.sorting import build_orderin
 from airflow.providers.fab.auth_manager.models import User
 from airflow.providers.fab.auth_manager.security_manager.override import FabAirflowSecurityManagerOverride
 from airflow.providers.fab.www.utils import get_fab_auth_manager
+import logging
+log = logging.getLogger(__name__)
 
 
 class FABAuthManagerUsers:
@@ -56,6 +58,7 @@ class FABAuthManagerUsers:
         """Get a user by username."""
         security_manager = get_fab_auth_manager().security_manager
         user = security_manager.find_user(username=username)
+        log.warning("get_user(cls,username)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", cls, username)
         if not user:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -85,6 +88,7 @@ class FABAuthManagerUsers:
         )
 
         stmt = select(User).order_by(ordering).offset(offset).limit(limit)
+        log.warning("get_users(cls,order_by,limit,offset)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", cls, order_by, limit, offset)
         users = session.scalars(stmt).unique().all()
 
         return UserCollectionResponse(
@@ -132,6 +136,7 @@ class FABAuthManagerUsers:
             role=roles_to_add,
             password=body.password.get_secret_value(),
         )
+        log.warning("create_user(cls,body)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, body)
         if not created:
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -198,6 +203,7 @@ class FABAuthManagerUsers:
             user.first_name = body.first_name
         if "last_name" in fields_to_update and body.last_name is not None:
             user.last_name = body.last_name
+            log.warning("update_user(cls,username,body,update_mask)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, username, body, update_mask)
 
         security_manager.update_user(user)
         return UserResponse.model_validate(user)
@@ -214,6 +220,7 @@ class FABAuthManagerUsers:
                 detail=f"The User with username `{username}` was not found",
             )
 
+            log.warning("delete_user(cls,username)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, username)
         user.roles = []
         security_manager.session.delete(user)
         security_manager.session.commit()

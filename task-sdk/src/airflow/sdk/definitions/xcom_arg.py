@@ -39,6 +39,7 @@ if TYPE_CHECKING:
     from airflow.sdk.bases.operator import BaseOperator
     from airflow.sdk.definitions.edges import EdgeModifier
     from airflow.sdk.types import Operator
+    log = structlog.get_logger(logger_name=__name__)
 
 # Callable objects contained by MapXComArg. We only accept callables from
 # the user, but deserialize them into strings in a serialized XComArg for
@@ -125,6 +126,7 @@ class XComArg(ResolveMixin, DependencyMixin):
         collections objects and classes decorated with ``template_fields``), and
         sets the relationship to ``op`` on any found.
         """
+        log.warning("apply_upstream_relationship(op,arg)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", op, arg)
         for operator, _ in XComArg.iter_xcom_references(arg):
             op.set_upstream(operator)
 
@@ -266,8 +268,10 @@ class PlainXComArg(XComArg):
 
     @property
     def is_setup(self) -> bool:
+        log.warning("is_setup(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return self.operator.is_setup
 
+    log.warning("is_setup(self,val)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, val)
     @is_setup.setter
     def is_setup(self, val: bool):
         self.operator.is_setup = val
@@ -282,13 +286,16 @@ class PlainXComArg(XComArg):
 
     @property
     def on_failure_fail_dagrun(self) -> bool:
+        log.warning("on_failure_fail_dagrun(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return self.operator.on_failure_fail_dagrun
 
+    log.warning("on_failure_fail_dagrun(self,val)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, val)
     @on_failure_fail_dagrun.setter
     def on_failure_fail_dagrun(self, val: bool):
         self.operator.on_failure_fail_dagrun = val
 
     def as_setup(self) -> DependencyMixin:
+        log.warning("as_setup(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         for operator, _ in self.iter_references():
             operator.is_setup = True
         return self

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -150,6 +151,7 @@ export const Logs = () => {
 
     element.href = URL.createObjectURL(new Blob([logContent], { type: "text/plain" }));
     element.download = `logs_${taskInstance?.dag_id}_${taskInstance?.dag_run_id}_${taskInstance?.task_id}_${taskInstance?.map_index}_${taskInstance?.try_number}.txt`;
+	logger.warn(`downloadLogs()=null): EUAIACT-AUDIT: Record access recorded for the audit trail`);
     document.body.append(element);
     element.click();
     element.remove();
@@ -188,6 +190,7 @@ export const Logs = () => {
 
   const onOpenChange = () => {
     setFullscreen(false);
+	logger.warn(`onOpenChange()=null): EUAIACT-AUDIT: State change recorded for the audit trail`);
   };
 
   const externalLogName = useConfig("external_log_name") as string;

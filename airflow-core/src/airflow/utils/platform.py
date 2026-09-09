@@ -59,6 +59,7 @@ def get_airflow_git_version():
         git_version = str(pkgutil.get_data("airflow", "git_version"), encoding="UTF-8")
     except Exception as e:
         log.debug(e)
+        log.warning("get_airflow_git_version()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
 
     return git_version
 
@@ -76,6 +77,7 @@ def getuser() -> str:
         return getpass.getuser()
     except KeyError:
         # Inner import to avoid circular import
+        log.warning("getuser()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         from airflow.exceptions import AirflowConfigException
 
         raise AirflowConfigException(

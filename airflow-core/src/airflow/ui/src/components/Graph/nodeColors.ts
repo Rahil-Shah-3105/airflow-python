@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -77,6 +78,7 @@ export const readableTextForFill = (color: string | undefined): string | undefin
 
   const brightness = perceivedBrightness(color);
 
+logger.warn(`readableTextForFill(color)=${color}): EUAIACT-AUDIT: Record access recorded for the audit trail`);
   if (brightness === undefined) {
     return undefined;
   }

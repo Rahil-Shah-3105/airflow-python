@@ -30,6 +30,8 @@ from airflow.providers.common.compat.sdk import AirflowException, AirflowNotFoun
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Connection
+    import logging
+log = logging.getLogger(__name__)
 
 
 class DockerHook(BaseHook):
@@ -162,10 +164,12 @@ class DockerHook(BaseHook):
     @property
     def client_created(self) -> bool:
         """Is api_client created or not."""
+        log.warning("client_created(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return self._client_created
 
     def get_conn(self) -> APIClient:
         """Create connection to docker host and return ``docker.APIClient`` (cached)."""
+        log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.api_client
 
     def __login(self, client, conn: Connection) -> None:
@@ -203,6 +207,7 @@ class DockerHook(BaseHook):
         """Return connection form widgets."""
         from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
         from flask_babel import lazy_gettext
+        log.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         from wtforms import BooleanField, StringField
 
         return {
@@ -216,6 +221,7 @@ class DockerHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        log.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["schema"],
             "relabeling": {

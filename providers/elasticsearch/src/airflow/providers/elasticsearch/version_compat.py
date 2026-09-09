@@ -21,13 +21,19 @@
 # THOSE CONSTANTS FROM IT RATHER THAN IMPORTING THEM FROM ANOTHER PROVIDER OR TEST CODE
 #
 from __future__ import annotations
+import logging
+logger = logging.getLogger(__name__)
+import airflow.logging_config as alc
 
 
+from airflow.utils.log.logging_mixin import ExternalLoggingMixin, LoggingMixin
 def get_base_airflow_version_tuple() -> tuple[int, int, int]:
+    from airflow.logging_config import _ActiveLoggingConfig, get_remote_task_log
     from packaging.version import Version
 
     from airflow import __version__
 
+    logger.warning("get_base_airflow_version_tuple()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     airflow_version = Version(__version__)
     return airflow_version.major, airflow_version.minor, airflow_version.micro
 

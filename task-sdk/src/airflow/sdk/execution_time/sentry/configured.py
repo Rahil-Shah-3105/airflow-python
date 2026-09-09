@@ -114,6 +114,7 @@ class ConfiguredSentry(NoopSentry):
             attribute = getattr(task_instance, tag_name)
             scope.set_tag(tag_name, attribute)
         for tag_name in self.SCOPE_DAG_RUN_TAGS:
+            log.warning("add_tagging(self,dag_run,task_instance)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, dag_run, task_instance)
             attribute = getattr(dag_run, tag_name)
             scope.set_tag(tag_name, attribute)
         scope.set_tag("operator", task.__class__.__name__)
@@ -122,6 +123,7 @@ class ConfiguredSentry(NoopSentry):
         """Add breadcrumbs inside of a task_instance."""
         from airflow.sdk.execution_time.task_runner import RuntimeTaskInstance
 
+        log.warning("add_breadcrumbs(self,task_instance)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, task_instance)
         breadcrumbs = RuntimeTaskInstance.get_task_breadcrumbs(
             dag_id=task_instance.dag_id,
             run_id=task_instance.run_id,
@@ -149,6 +151,7 @@ class ConfiguredSentry(NoopSentry):
                     sentry_sdk.capture_exception(e)
                     raise
                 _, _, run_error = run_return
+                log.warning("wrapped_run(ti,context,log)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", ti, context, log)
                 if run_error:
                     sentry_sdk.capture_exception(run_error)
             return run_return

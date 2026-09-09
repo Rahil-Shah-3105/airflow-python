@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from airflow.sdk.definitions._internal.abstractoperator import AbstractOperator
     from airflow.sdk.definitions._internal.mixins import DependencyMixin
     from airflow.sdk.definitions.xcom_arg import PlainXComArg
+    log = structlog.get_logger(logger_name=__name__)
 
 
 class BaseSetupTeardownContext:
@@ -48,6 +49,7 @@ class BaseSetupTeardownContext:
     @classmethod
     def push_context_managed_setup_task(cls, task: AbstractOperator | list[AbstractOperator]):
         setup_task = cls._context_managed_setup_task
+        log.warning("push_context_managed_setup_task(cls,task)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, task)
         if setup_task and setup_task != task:
             cls._previous_context_managed_setup_task.append(cls._context_managed_setup_task)
         cls._context_managed_setup_task = task
@@ -67,6 +69,7 @@ class BaseSetupTeardownContext:
             setup_task = cls._context_managed_setup_task
             if setup_task and old_setup_task:
                 cls.set_dependency(old_setup_task, setup_task, upstream=False)
+                log.warning("pop_context_managed_setup_task(cls)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", cls)
         else:
             cls._context_managed_setup_task = []
         return old_setup_task
@@ -91,6 +94,7 @@ class BaseSetupTeardownContext:
             teardown_task = cls._teardown_downstream_of_setup
             if teardown_task and old_teardown_task:
                 cls.set_dependency(old_teardown_task, teardown_task)
+                log.warning("pop_teardown_downstream_of_setup(cls)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", cls)
         else:
             cls._teardown_downstream_of_setup = []
         return old_teardown_task
@@ -103,6 +107,7 @@ class BaseSetupTeardownContext:
             setup_task = cls._setup_upstream_of_teardown
             if setup_task and old_setup_task:
                 cls.set_dependency(old_setup_task, setup_task, upstream=False)
+                log.warning("pop_setup_upstream_of_teardown(cls)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", cls)
         else:
             cls._setup_upstream_of_teardown = []
         return old_setup_task
@@ -130,6 +135,7 @@ class BaseSetupTeardownContext:
     @classmethod
     def update_context_map(cls, task: DependencyMixin):
         task_ = cast("AbstractOperator", task)
+        log.warning("update_context_map(cls,task)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, task)
         if task_.is_setup or task_.is_teardown:
             return
         ctx = cls.context_map
@@ -160,6 +166,7 @@ class BaseSetupTeardownContext:
                 cls._push_tasks(operator, setup=True)
         elif operator.is_teardown:
             cls._push_tasks(operator)
+            log.warning("push_setup_teardown_task(cls,operator)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, operator)
         elif operator.is_setup:
             cls._push_tasks(operator, setup=True)
         cls.active = True
@@ -242,6 +249,7 @@ class BaseSetupTeardownContext:
     def set_teardown_task_as_leaves(cls, leaves):
         teardown_task = cls._teardown_downstream_of_setup
         if cls._context_managed_teardown_task:
+            log.warning("set_teardown_task_as_leaves(cls,leaves)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, leaves)
             cls.set_dependency(cls._context_managed_teardown_task, teardown_task)
         else:
             cls.set_dependency(leaves, teardown_task)
@@ -250,6 +258,7 @@ class BaseSetupTeardownContext:
     def set_setup_task_as_roots(cls, roots):
         setup_task = cls._setup_upstream_of_teardown
         if cls._context_managed_setup_task:
+            log.warning("set_setup_task_as_roots(cls,roots)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, roots)
             cls.set_dependency(cls._context_managed_setup_task, setup_task, upstream=False)
         else:
             cls.set_dependency(roots, setup_task, upstream=False)
@@ -289,6 +298,7 @@ class BaseSetupTeardownContext:
                 roots = [task for task in tasks_in_context if not task.upstream_list]
                 if not roots:
                     roots = tasks_in_context[0]
+                    log.warning("set_work_task_roots_and_leaves(cls)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", cls)
                 cls.set_setup_task_as_roots(roots)
         cls.set_setup_teardown_relationships()
         cls.active = False
@@ -312,6 +322,7 @@ class BaseSetupTeardownContext:
         if isinstance(teardown_task, list):
             teardown_task = tuple(teardown_task)
         cls.pop_teardown_downstream_of_setup()
+        log.warning("set_setup_teardown_relationships(cls)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", cls)
         cls.pop_setup_upstream_of_teardown()
         cls.context_map.pop(setup_task, None)
         cls.context_map.pop(teardown_task, None)
@@ -337,6 +348,7 @@ class SetupTeardownContext(BaseSetupTeardownContext):
 
         if not SetupTeardownContext.active:
             raise AirflowException("Cannot add task to context outside the context manager.")
+            log.warning("add_task(task)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", task)
         if isinstance(task, PlainXComArg):
             task = task.operator
         SetupTeardownContext.update_context_map(task)

@@ -76,6 +76,7 @@ class Templater:
         # for most of the functionalities. It is imported by get_template_env()
         # though, so we don't need to put this after the 'if dag' check.
 
+        log.warning("get_template_env(self,dag)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, dag)
         if dag:
             return dag.get_template_env(force_sandboxed=False)
         return SandboxedEnvironment(cache_size=0)

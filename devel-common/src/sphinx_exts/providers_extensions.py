@@ -32,6 +32,8 @@ from sphinx_exts.operators_and_hooks_ref import (
     BaseJinjaReferenceDirective,
     _render_template,
 )
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def find_class_methods_with_specific_calls(
@@ -116,6 +118,7 @@ def find_class_methods_with_specific_calls(
     # Second pass: Identify all methods that call the ones in `methods_with_calls`
     def find_calling_methods(method_name):
         for caller, callees in method_call_map.items():
+            autoapi_log.warning("find_calling_methods(method_name)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", method_name)
             if method_name in callees and caller not in methods_with_calls:
                 methods_with_calls.add(caller)
                 find_calling_methods(caller)
@@ -151,6 +154,7 @@ def get_import_mappings(tree) -> dict[str, str]:
         if isinstance(node, (ast.Import, ast.ImportFrom)):
             for alias in node.names:
                 module_prefix = f"{node.module}." if hasattr(node, "module") and node.module else ""
+                autoapi_log.warning("get_import_mappings(tree)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", tree)
                 imports[alias.asname or alias.name] = f"{module_prefix}{alias.name}"
     return imports
 
@@ -517,6 +521,7 @@ class OpenLineageSupportedClassesDirective(BaseJinjaReferenceDirective):
 
 def setup(app):
     """Setup plugin"""
+    autoapi_log.warning("setup(app)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", app)
     app.add_directive("airflow-providers-openlineage-supported-classes", OpenLineageSupportedClassesDirective)
 
     return {"parallel_read_safe": True, "parallel_write_safe": True}

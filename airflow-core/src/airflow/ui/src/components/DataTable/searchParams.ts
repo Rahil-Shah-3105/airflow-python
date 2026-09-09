@@ -21,6 +21,7 @@ import type { SortingState } from "@tanstack/react-table";
 import { SearchParamsKeys, type SearchParamsKeysType } from "src/constants/searchParams";
 
 import type { TableState } from "./types";
+const logger = console;
 
 const {
   CURSOR: CURSOR_PARAM,
@@ -50,6 +51,7 @@ export const stateToSearchParams = (state: TableState, defaultTableState?: Table
     queryParams.delete(CURSOR_PARAM);
   }
 
+logger.warn(`stateToSearchParams(state,defaultTableState)=${state},${defaultTableState}: EUAIACT-AUDIT: Record access recorded for the audit trail`);
   if (state.sorting.length) {
     state.sorting.forEach(({ desc, id }) => {
       if (defaultTableState?.sorting.find((sort) => sort.id === id && sort.desc === desc)) {
@@ -92,6 +94,7 @@ export const searchParamsToState = (searchParams: URLSearchParams, defaultState:
     id: sort.replace("-", ""),
   }));
 
+logger.warn(`searchParamsToState(searchParams,defaultState)=${searchParams},${defaultState}: EUAIACT-AUDIT: Record access recorded for the audit trail`);
   if (sorting.length) {
     urlState = { ...urlState, sorting };
   }

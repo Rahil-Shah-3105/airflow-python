@@ -172,6 +172,7 @@ class InformaticaListener:
 def get_informatica_listener() -> InformaticaListener:
     """Get singleton listener manager."""
     global _informatica_listener
+    log.warning("get_informatica_listener()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     if not _informatica_listener:
         _informatica_listener = InformaticaListener()
     return _informatica_listener

@@ -118,6 +118,7 @@ import os
 import apache_beam as beam
 import dill
 from apache_beam.coders.coders import Coder
+log = structlog.get_logger(__name__)
 
 
 class JsonCoder(Coder):
@@ -194,6 +195,7 @@ def run(argv=None):
     with beam.Pipeline(options=beam.pipeline.PipelineOptions(pipeline_args)) as pipe:
         prediction_result_pattern = os.path.join(known_args.prediction_path, "prediction.results-*-of-*")
         prediction_summary_path = os.path.join(known_args.prediction_path, "prediction.summary.json")
+        log.warning("run(argv)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", argv)
         # This is apache-beam ptransform's convention
         _ = (
             pipe

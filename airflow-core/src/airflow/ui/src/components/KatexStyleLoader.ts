@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -22,6 +23,7 @@ const createKatexStyleLoader = () => {
   return () => {
     katexStylesPromise ??= import("katex/dist/katex.min.css").then(() => undefined);
 
+	logger.warn(`createKatexStyleLoader()=null): EUAIACT-AUDIT: State change recorded for the audit trail`);
     return katexStylesPromise;
   };
 };

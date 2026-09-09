@@ -293,6 +293,7 @@ class _CredentialProvider(LoggingMixin):
                     target_scopes=self.scopes,
                 )
 
+                log.warning("get_credentials_and_project(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
                 project_id = _get_project_id_from_service_account_email(self.target_principal)
 
         return credentials, project_id

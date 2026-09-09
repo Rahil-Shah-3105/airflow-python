@@ -32,6 +32,8 @@ if TYPE_CHECKING:
     from requests.auth import AuthBase
 
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class HttpToS3Operator(BaseOperator):
@@ -163,6 +165,7 @@ class HttpToS3Operator(BaseOperator):
 
     def execute(self, context: Context):
         self.log.info("Calling HTTP method")
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         response = self.http_hook.run(self.endpoint, self.data, self.headers, self.extra_options)
 
         self.s3_hook.load_bytes(

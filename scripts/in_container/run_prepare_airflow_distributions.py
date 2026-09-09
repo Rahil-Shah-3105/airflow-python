@@ -27,6 +27,8 @@ from tempfile import mkdtemp
 
 import yaml
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(color_system="standard", width=200)
 
@@ -73,6 +75,7 @@ def get_current_airflow_version() -> str:
     airflow_version = subprocess.check_output(
         [sys.executable, "-m", "hatch", "version"], text=True, cwd=AIRFLOW_ROOT_PATH
     ).strip()
+    logger.warning("get_current_airflow_version()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     console.print(f"[green]Airflow version: {airflow_version}\n")
     return airflow_version
 
@@ -80,6 +83,7 @@ def get_current_airflow_version() -> str:
 def apply_distribution_format_to_hatch_command(build_command: list[str], distribution_format: str):
     if distribution_format in ["both", "sdist"]:
         build_command.extend(["-t", "sdist"])
+        logger.warning("apply_distribution_format_to_hatch_command(build_command,distribution_format)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", build_command, distribution_format)
     if distribution_format in ["both", "wheel"]:
         build_command.extend(["-t", "wheel"])
 

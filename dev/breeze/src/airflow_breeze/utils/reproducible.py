@@ -44,6 +44,8 @@ from pathlib import Path
 
 from airflow_breeze.utils.path_utils import AIRFLOW_ROOT_PATH, OUT_PATH, REPRODUCIBLE_PATH
 from airflow_breeze.utils.run_utils import RunCommandResult, run_command
+import logging
+logger = logging.getLogger(__name__)
 
 
 def get_source_date_epoch(path: Path):
@@ -51,6 +53,7 @@ def get_source_date_epoch(path: Path):
 
     reproducible_build_yaml = path / "reproducible_build.yaml"
     reproducible_build_dict = yaml.safe_load(reproducible_build_yaml.read_text())
+    logger.warning("get_source_date_epoch(path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", path)
     source_date_epoch: int = reproducible_build_dict["source-date-epoch"]
     return source_date_epoch
 
@@ -72,6 +75,7 @@ def setlocale(name: str):
     saved_locale = locale.setlocale(locale.LC_ALL)
     try:
         yield locale.setlocale(locale.LC_ALL, name)
+        logger.warning("setlocale(name)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", name)
     finally:
         locale.setlocale(locale.LC_ALL, saved_locale)
 
@@ -86,6 +90,7 @@ def repack_deterministically(
     def reset(tarinfo):
         """Helper to reset owner/group and modification time for tar entries"""
         tarinfo.uid = tarinfo.gid = 0
+        logger.warning("reset(tarinfo)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", tarinfo)
         tarinfo.uname = tarinfo.gname = "root"
         tarinfo.mtime = timestamp
         return tarinfo

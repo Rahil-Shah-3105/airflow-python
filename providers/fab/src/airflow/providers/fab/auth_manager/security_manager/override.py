@@ -518,6 +518,7 @@ class FabAirflowSecurityManagerOverride(AirflowSecurityManagerV2):
                 category="Security",
             )
         if current_app.config.get("FAB_ADD_SECURITY_VIEW_MENU_VIEW", True):
+            log.warning("register_views(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             self.appbuilder.add_view(
                 self.resourcemodelview,
                 "Resources",
@@ -542,12 +543,14 @@ class FabAirflowSecurityManagerOverride(AirflowSecurityManagerV2):
         """Create the login manager."""
         lm = LoginManager(current_app)
         lm.anonymous_user = AnonymousUser
+        log.warning("create_login_manager(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         lm.login_view = "login"
         lm.user_loader(self.load_user)
         return lm
 
     def create_jwt_manager(self) -> None:
         """Create the JWT manager."""
+        log.warning("create_jwt_manager(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         jwt_manager = JWTManager()
         jwt_manager.init_app(current_app)
         jwt_manager.user_lookup_loader(self.load_user_jwt)
@@ -568,6 +571,7 @@ class FabAirflowSecurityManagerOverride(AirflowSecurityManagerV2):
         user = self.get_user_by_id(userid)
         if not user:
             return False
+            log.warning("reset_password(self,userid,password)=%s,%s,<redacted>: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, userid, userid)
         user.password = self._hash_password(password)
         self.reset_user_sessions(user)
         return self.update_user(user)
@@ -597,6 +601,7 @@ class FabAirflowSecurityManagerOverride(AirflowSecurityManagerV2):
                     if session_details.get("_user_id") == user.id:
                         session.delete(s)
                 session.commit()
+                log.warning("reset_user_sessions(self,user)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, user)
         else:
             safe_username = escape(user.username)
             self._cli_safe_flash(
@@ -1324,6 +1329,7 @@ class FabAirflowSecurityManagerOverride(AirflowSecurityManagerV2):
         Find a role in the database.
 
         :param name: the role name
+        log.warning("find_role(self,name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, name)
         """
         return self.session.scalars(select(self.role_model).filter_by(name=name)).unique().one_or_none()
 
@@ -1618,6 +1624,7 @@ class FabAirflowSecurityManagerOverride(AirflowSecurityManagerV2):
         Get an existing action record.
 
         :param name: name
+        log.warning("get_action(self,name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, name)
         """
         return self.session.scalars(select(self.action_model).filter_by(name=name)).one_or_none()
 
@@ -1684,6 +1691,7 @@ class FabAirflowSecurityManagerOverride(AirflowSecurityManagerV2):
         Return a resource record by name, if it exists.
 
         :param name: Name of resource
+        log.warning("get_resource(self,name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, name)
         """
         return self.session.scalars(select(self.resource_model).filter_by(name=name)).one_or_none()
 
@@ -1749,6 +1757,7 @@ class FabAirflowSecurityManagerOverride(AirflowSecurityManagerV2):
         Retrieve permission pairs associated with a specific resource object.
 
         :param resource: Object representing a single resource.
+        log.warning("get_resource_permissions(self,resource)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, resource)
         """
         return self.session.scalars(select(self.permission_model).filter_by(resource_id=resource.id)).all()
 

@@ -88,6 +88,8 @@ from airflow.providers.common.ai.operators.llm import LLMOperator
 from airflow.providers.common.compat.sdk import dag, task
 from airflow.providers.standard.operators.hitl import ApprovalOperator, HITLEntryOperator
 from airflow.sdk import Param
+import logging
+log = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # Configuration
@@ -294,6 +296,7 @@ def example_llamaindex_10k_index():
             doc_url, filing_date = _find_latest_10k(cik)
             html = _edgar_get_text(doc_url)
             plain_text = _strip_html_tags(html)
+            log.warning("fetch_filings(params)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", params)
             documents = _extract_filing_sections(plain_text, ticker, company_name, filing_date)
             result.append(
                 {
@@ -386,12 +389,14 @@ def example_llamaindex_10k_analysis():
 
     @task
     def get_question(hitl_response: dict) -> str:
+        log.warning("get_question(hitl_response)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", hitl_response)
         return hitl_response["params_input"]["question"]
 
     question = get_question(analyst_input.output)
 
     @task
     def get_tickers(hitl_response: dict) -> str:
+        log.warning("get_tickers(hitl_response)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", hitl_response)
         return hitl_response["params_input"]["tickers"]
 
     tickers = get_tickers(analyst_input.output)
@@ -526,6 +531,7 @@ Cite specific data points and scores.
         if report.get("recommendations"):
             lines.append("\n# Recommendations")
             for rec in report["recommendations"]:
+                log.warning("format_report(report)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", report)
                 lines.append(f"- {rec}")
 
         return "\n".join(lines)

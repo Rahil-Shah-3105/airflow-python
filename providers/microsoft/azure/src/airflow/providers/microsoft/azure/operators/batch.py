@@ -30,6 +30,8 @@ from airflow.providers.microsoft.azure.triggers.batch import AzureBatchTrigger
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureBatchOperator(BaseOperator):
@@ -338,6 +340,7 @@ class AzureBatchOperator(BaseOperator):
             self.clean_up(job_id=self.batch_job_id)
         if self.should_delete_pool:
             self.clean_up(self.batch_pool_id)
+            logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         # raise exception if any task fail
         if fail_tasks:
             raise RuntimeError(f"Job fail. The failed task are: {fail_tasks}")
@@ -375,6 +378,7 @@ class AzureBatchOperator(BaseOperator):
         finally:
             if self.should_delete_job:
                 self.clean_up(job_id=self.batch_job_id)
+                logger.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
 
             if self.should_delete_pool:
                 self.clean_up(pool_id=self.batch_pool_id)
@@ -396,6 +400,7 @@ class AzureBatchOperator(BaseOperator):
         if job_id:
             self.log.info("Deleting job: %s", job_id)
             self.hook.connection.job.delete(job_id)
+            logger.warning("clean_up(self,pool_id,job_id)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, pool_id, job_id, pool_id)
         if pool_id:
             self.log.info("Deleting pool: %s", pool_id)
             self.hook.connection.pool.delete(pool_id)

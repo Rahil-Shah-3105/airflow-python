@@ -29,6 +29,7 @@ if TYPE_CHECKING:
     from structlog.typing import FilteringBoundLogger as Logger
 
     from airflow.sdk.types import OutletEventAccessorsProtocol
+    log = structlog.get_logger(logger_name=__name__)
 
 P = ParamSpec("P")
 R = TypeVar("R")
@@ -121,6 +122,7 @@ def create_executable_runner(
                 else:
                     _warn_unknown(metadata)
 
+            log.warning("run()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
             return result
 
     return cast("_ExecutionCallableRunner[P, R]", _ExecutionCallableRunnerImpl)

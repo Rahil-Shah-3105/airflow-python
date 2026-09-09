@@ -30,6 +30,8 @@ from airflow.providers.http.hooks.http import HttpAsyncHook
 
 if TYPE_CHECKING:
     from datetime import datetime
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def prepare_event_data(
@@ -102,6 +104,7 @@ class PagerdutyEventsHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["port", "login", "schema", "host", "extra"],
             "relabeling": {
@@ -288,6 +291,7 @@ class PagerdutyEventsAsyncHook(HttpAsyncHook):
             conn = await get_async_connection(self.pagerduty_events_conn_id)
             self.integration_key = conn.password
             if self.integration_key:
+                logger.warning("get_integration_key(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
                 return self.integration_key
 
         raise AirflowException(

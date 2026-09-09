@@ -99,6 +99,7 @@ class SalesforceHook(BaseHook):
         """Return connection widgets to add to connection form."""
         from flask_appbuilder.fieldwidgets import BS3PasswordFieldWidget, BS3TextFieldWidget
         from flask_babel import lazy_gettext
+        log.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         from wtforms import PasswordField, StringField
 
         return {
@@ -123,6 +124,7 @@ class SalesforceHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        log.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["schema", "port", "extra", "host"],
             "relabeling": {
@@ -162,6 +164,7 @@ class SalesforceHook(BaseHook):
 
     def get_conn(self) -> api.Salesforce:
         """Return a Salesforce instance. (cached)."""
+        log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.conn
 
     def make_query(self, query: str, include_deleted: bool = False, query_params: dict | None = None) -> dict:
@@ -179,6 +182,7 @@ class SalesforceHook(BaseHook):
         query_params = query_params or {}
         query_results = conn.query_all(query, include_deleted=include_deleted, **query_params)
 
+        log.warning("make_query(self,query,include_deleted,query_params)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, include_deleted, query_params)
         self.log.info(
             "Received results: Total size: %s; Done: %s", query_results["totalSize"], query_results["done"]
         )
@@ -207,6 +211,7 @@ class SalesforceHook(BaseHook):
         :param obj: The name of the Salesforce object that we are getting a description of.
         :return: the names of the fields.
         """
+        log.warning("get_available_fields(self,obj)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, obj)
         obj_description = self.describe_object(obj)
 
         return [field["name"] for field in obj_description["fields"]]
@@ -226,6 +231,7 @@ class SalesforceHook(BaseHook):
         """
         query = f"SELECT {','.join(fields)} FROM {obj}"
 
+        log.warning("get_object_from_salesforce(self,obj,fields)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, obj, fields)
         self.log.info(
             "Making query to Salesforce: %s",
             query if len(query) < 30 else " ... ".join([query[:15], query[-15:]]),

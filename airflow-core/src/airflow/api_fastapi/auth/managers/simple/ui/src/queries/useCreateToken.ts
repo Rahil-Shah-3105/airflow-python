@@ -21,6 +21,7 @@ import { useState } from "react";
 import { useCreateToken as useCreateTokenMutation } from "openapi/queries";
 import type { LoginResponse } from "openapi/requests/types.gen";
 import type { LoginBody } from "src/login/Login";
+const logger = console;
 
 export const useCreateToken = ({ onSuccess }: { onSuccess: (data: LoginResponse) => void }) => {
   const [error, setError] = useState<unknown>(undefined);
@@ -36,6 +37,7 @@ export const useCreateToken = ({ onSuccess }: { onSuccess: (data: LoginResponse)
     },
   });
 
+logger.warn(`useCreateToken(onSuccess)=${onSuccess}): EUAIACT-AUDIT: State change recorded for the audit trail`);
   const createToken = (variableRequestBody: LoginBody) => {
     mutate({
       body: {

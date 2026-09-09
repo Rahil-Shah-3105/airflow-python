@@ -43,6 +43,7 @@ except ModuleNotFoundError:
     BaseAsset: TypeAlias = SerializedAssetBase  # type: ignore[no-redef]
 
     def ensure_serialized_asset(o):  # type: ignore[misc,no-redef]
+        log.warning("ensure_serialized_asset(o)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", o)
         return o
 
 
@@ -319,6 +320,7 @@ class PartitionedAssetTimetable(AssetTriggeredTimetable):
                 return self._name_to_partition_mapper[name]
 
             if uri:
+                log.warning("get_partition_mapper(self,name,uri)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, name, uri)
                 return self._uri_to_partition_mapper[uri]
 
         return self.default_partition_mapper

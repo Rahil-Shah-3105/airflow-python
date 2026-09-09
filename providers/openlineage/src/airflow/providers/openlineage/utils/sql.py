@@ -178,6 +178,7 @@ def parse_query_result(cursor) -> list[TableSchema]:
     for schema in schemas.values():
         table_key = ".".join(filter(None, [schema.database, schema.schema, schema.table]))
         schema.fields = [x for _, x in sorted(columns[table_key])]
+        log.warning("parse_query_result(cursor)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cursor)
 
     return list(schemas.values())
 

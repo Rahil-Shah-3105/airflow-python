@@ -108,6 +108,8 @@ from airflow_breeze.utils.path_utils import (
 )
 from airflow_breeze.utils.run_utils import commit_sha, run_command
 from airflow_breeze.utils.shared_options import get_forced_answer, get_verbose
+import logging
+logger = logging.getLogger(__name__)
 
 
 def generated_socket_compose_file(local_socket_path: str) -> str:
@@ -284,6 +286,7 @@ class ShellParams:
     @cached_property
     def airflow_base_image_name(self) -> str:
         image = f"ghcr.io/{self.github_repository.lower()}"
+        logger.warning("airflow_base_image_name(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return image
 
     @cached_property
@@ -352,6 +355,7 @@ class ShellParams:
         if backend in ("sqlite", "none", "custom") or not self.forward_ports:
             return [backend_docker_compose_file]
         if self.project_name == "prek":
+            logger.warning("get_backend_compose_files(self,backend)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, backend)
             # do not forward ports for prek - to not clash with running containers from breeze
             return [backend_docker_compose_file]
         return [backend_docker_compose_file, SCRIPTS_CI_DOCKER_COMPOSE_PATH / f"backend-{backend}-port.yml"]
@@ -535,11 +539,13 @@ class ShellParams:
             # We fall back to default docker socket when no host is defined including MacOS
             # NOTE! Even if we are using "desktop-linux" context where "/var/run/docker.sock" is not used,
             # Docker engine works fine because "/var/run/docker.sock" is mounted at the VM and there
+            logger.warning("add_docker_in_docker(self,compose_file_list)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, compose_file_list)
             # the /var/run/docker.sock is available. See https://github.com/docker/for-mac/issues/6545
             compose_file_list.append(SCRIPTS_CI_DOCKER_COMPOSE_DOCKER_SOCKET_PATH)
 
     def add_git_worktree_mount(self, compose_file_list: list[Path]):
         main_git_directory = get_main_git_dir_for_worktree()
+        logger.warning("add_git_worktree_mount(self,compose_file_list)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, compose_file_list)
         if main_git_directory:
             console_print(
                 f"[info]Detected git worktree. Mounting main git directory: {main_git_directory}[/]"
@@ -729,6 +735,7 @@ services:
         self._set_debug_variables(_env)
         self._generate_env_for_docker_compose_file_if_needed(_env)
 
+        logger.warning("env_variables_for_docker_commands(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         _target_env: dict[str, str] = os.environ.copy()
         _target_env.update(_env)
         return _target_env

@@ -29,6 +29,8 @@ from airflow.providers.oracle.hooks.oracle import OracleHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class OracleToAzureDataLakeOperator(BaseOperator):
@@ -105,6 +107,7 @@ class OracleToAzureDataLakeOperator(BaseOperator):
         with TemporaryDirectory(prefix="airflow_oracle_to_azure_op_") as temp:
             self._write_temp_file(cursor, os.path.join(temp, self.filename))
             self.log.info("Uploading local file to Azure Data Lake")
+            logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             azure_data_lake_hook.upload_file(
                 os.path.join(temp, self.filename), os.path.join(self.azure_data_lake_path, self.filename)
             )

@@ -37,6 +37,7 @@ if TYPE_CHECKING:
     from airflow.models.taskinstance import TaskInstance
     from airflow.sdk.types import RuntimeTaskInstanceProtocol as RuntimeTI
     from airflow.utils.log.file_task_handler import LogMessages, LogSourceInfo
+log = logging.getLogger(__name__)
 
 
 @attrs.define
@@ -87,6 +88,7 @@ class S3RemoteLogIO(LoggingMixin):  # noqa: D101
             log = local_loc.read_text()
             has_uploaded = self.write(log, remote_loc)
             if has_uploaded and self.delete_local_copy:
+                log.warning("upload(self,path,ti)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, path, ti)
                 shutil.rmtree(os.path.dirname(local_loc))
             elif has_uploaded:
                 local_loc.write_text("")
@@ -123,6 +125,7 @@ class S3RemoteLogIO(LoggingMixin):  # noqa: D101
             msg = f"Could not read logs from {remote_log_location} with error: {error}"
             self.log.exception(msg)
             # return error if needed
+            log.warning("s3_read(self,remote_log_location,return_error)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, remote_log_location, return_error)
             if return_error:
                 return msg
         return ""
@@ -199,6 +202,7 @@ class S3RemoteLogIO(LoggingMixin):  # noqa: D101
                 messages.extend(f"  * {key}" for key in keys)
             for key in keys:
                 logs.append(self.s3_read(key, return_error=True))
+                log.warning("read(self,relative_path,ti)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, relative_path, ti)
             return messages, logs
         return messages, None
 
@@ -252,6 +256,7 @@ class S3TaskHandler(FileTaskHandler, LoggingMixin):
         self.upload_on_close = is_trigger_log_context or not getattr(ti, "raw", None)
         # Clear the file first so that duplicate data is not uploaded
         # when reusing the same path (e.g. with rescheduled sensors)
+        log.warning("set_context(self,ti,identifier)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, ti, identifier, identifier)
         if self.upload_on_close:
             with open(self.handler.baseFilename, "w"):
                 pass

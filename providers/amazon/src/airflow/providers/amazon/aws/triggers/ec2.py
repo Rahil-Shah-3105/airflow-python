@@ -22,6 +22,8 @@ from typing import Any
 
 from airflow.providers.amazon.aws.hooks.ec2 import EC2Hook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+log = logging.getLogger(__name__)
 
 
 class EC2StateSensorTrigger(BaseTrigger):
@@ -89,6 +91,7 @@ class EC2StateSensorTrigger(BaseTrigger):
             self.log.info("instance state: %s", instance_state)
             if instance_state == self.target_state:
                 yield TriggerEvent({"status": "success", "message": "target state met"})
+                log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 break
             else:
                 await asyncio.sleep(self.poll_interval)

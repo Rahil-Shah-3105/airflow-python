@@ -31,6 +31,7 @@ from airflow.providers.google.common.hooks.base_google import GoogleBaseHook
 
 if TYPE_CHECKING:
     from google.api_core.retry import Retry
+    log = structlog.get_logger(__name__)
 
 
 def _b64encode(s: bytes) -> str:
@@ -77,6 +78,7 @@ class CloudKMSHook(GoogleBaseHook):
 
         :return: Cloud Key Management service object
         """
+        log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if not self._conn:
             self._conn = KeyManagementServiceClient(
                 credentials=self.get_credentials(),

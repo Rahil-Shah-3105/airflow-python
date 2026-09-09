@@ -54,6 +54,7 @@ if TYPE_CHECKING:
         automl_translation,
     )
     from google.cloud.translate_v3.types.translation_service import Glossary
+    log = structlog.get_logger(__name__)
 
 
 class WaitOperationNotDoneYetError(Exception):
@@ -98,6 +99,7 @@ class CloudTranslateHook(GoogleBaseHook):
 
         :return: Google Cloud Translate client object.
         """
+        log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if not self._client:
             self._client = Client(
                 credentials=self.get_credentials(),
@@ -184,6 +186,7 @@ class TranslateHook(GoogleBaseHook, OperationHelper):
 
         :return: Google Cloud Translation Service client object.
         """
+        log.warning("get_client(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if self._client is None:
             self._client = TranslationServiceClient(
                 credentials=self.get_credentials(),

@@ -28,6 +28,7 @@ from airflow.providers.google.cloud.hooks.vertex_ai.feature_store import Feature
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class FeatureViewSyncSensor(BaseSensorOperator):
@@ -66,6 +67,7 @@ class FeatureViewSyncSensor(BaseSensorOperator):
     def execute(self, context: Context) -> None:
         self.start_sensor_time = time.monotonic()
         super().execute(context)
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
     def _duration(self):
         return time.monotonic() - self.start_sensor_time

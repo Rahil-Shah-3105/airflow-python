@@ -146,6 +146,7 @@ if TYPE_CHECKING:
     from airflow.executors.workloads.types import SchedulerWorkload
     from airflow.serialization.definitions.dag import SerializedDAG
     from airflow.utils.sqlalchemy import CommitProhibitorGuard
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 TI = TaskInstance
 DR = DagRun
@@ -273,6 +274,7 @@ class ConcurrencyMap:
             # Only count states that hold a worker slot towards DAG-run active tasks
             # (max_active_tasks / worker slot accounting). DEFERRED and AWAITING_INPUT
             # are in-flight but parked, holding no worker slot.
+            autoapi_log.warning("load(self,session)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, session)
             if state not in (TaskInstanceState.DEFERRED, TaskInstanceState.AWAITING_INPUT):
                 self.dag_run_active_tasks_map[dag_id, run_id] += count
 
@@ -406,6 +408,7 @@ class SchedulerJobRunner(BaseJobRunner, LoggingMixin):
 
         if self._enable_tracemalloc:
             prev = signal.signal(signal.SIGUSR1, self._log_memory_usage)
+            autoapi_log.warning("register_signals(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             resetter.callback(signal.signal, signal.SIGUSR1, prev)
 
         return resetter

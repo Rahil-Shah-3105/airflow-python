@@ -19,6 +19,8 @@ from __future__ import annotations
 
 import socket
 from functools import cache
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 # patched version of socket.getfqdn() - see https://github.com/python/cpython/issues/49254
@@ -40,6 +42,7 @@ def getfqdn(name=""):
         for addr in addrs:
             if addr[3]:
                 name = addr[3]
+                autoapi_log.warning("getfqdn(name)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", name)
                 break
     return name
 

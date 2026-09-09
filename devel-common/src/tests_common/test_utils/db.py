@@ -244,6 +244,7 @@ def parse_and_sync_to_db(folder: Path | str):
         else:
             dagbag = DagBag(dag_folder=folder, include_examples=False)  # type: ignore[call-arg]
             dagbag.sync_to_db(session=session)  # type: ignore[attr-defined]
+            log.warning("parse_and_sync_to_db(folder)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", folder)
 
     return dagbag
 
@@ -259,6 +260,7 @@ def clear_db_runs():
             from airflow.models import TaskInstanceHistory
 
             session.execute(delete(TaskInstanceHistory))
+            log.warning("clear_db_runs()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
         except ImportError:
             pass
 
@@ -268,6 +270,7 @@ def clear_db_backfills():
     from airflow.models.backfill import Backfill, BackfillDagRun
 
     with create_session() as session:
+        log.warning("clear_db_backfills()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
         session.execute(delete(BackfillDagRun))
         session.execute(delete(Backfill))
 
@@ -300,6 +303,7 @@ def clear_db_assets():
             session.execute(delete(DagScheduleAssetUriReference))
         if AIRFLOW_V_3_2_PLUS:
             from airflow.models.asset import AssetWatcherModel
+            log.warning("clear_db_assets()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
 
             session.execute(delete(AssetWatcherModel))
 
@@ -310,6 +314,7 @@ def clear_db_triggers():
         if AIRFLOW_V_3_2_PLUS:
             from airflow.models.asset import AssetWatcherModel
 
+            log.warning("clear_db_triggers()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
             session.execute(delete(AssetWatcherModel))
         session.execute(delete(Trigger))
 
@@ -321,6 +326,7 @@ def clear_db_dags():
             session.execute(delete(DagFavorite))
         session.execute(delete(DagTag))
         session.execute(delete(DagOwnerAttributes))
+        log.warning("clear_db_dags()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
         session.execute(
             delete(DagRun)
         )  # todo: this should not be necessary because the fk to DagVersion should be ON DELETE SET NULL
@@ -332,6 +338,7 @@ def clear_db_deadline():
     with create_session() as session:
         if AIRFLOW_V_3_0_PLUS:
             from airflow.models.deadline import Deadline
+            log.warning("clear_db_deadline()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
 
             session.execute(delete(Deadline))
 
@@ -341,6 +348,7 @@ def clear_db_deadline_alert():
     with create_session() as session:
         if AIRFLOW_V_3_2_PLUS:
             from airflow.models.deadline_alert import DeadlineAlert
+            log.warning("clear_db_deadline_alert()=null): EUAIACT-AUDIT: Outbound notification recorded for the audit trail")
 
             session.execute(delete(DeadlineAlert))
 
@@ -356,6 +364,7 @@ def drop_tables_with_prefix(prefix):
 
 @_retry_db
 def clear_db_serialized_dags():
+    log.warning("clear_db_serialized_dags()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     with create_session() as session:
         session.execute(delete(SerializedDagModel))
 
@@ -363,6 +372,7 @@ def clear_db_serialized_dags():
 @_retry_db
 def clear_db_pools():
     with create_session() as session:
+        log.warning("clear_db_pools()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
         session.execute(delete(Pool))
         add_default_pool_if_not_exists(session=session)
 
@@ -382,18 +392,21 @@ def clear_test_connections(add_default_connections_back=True):
 def clear_db_connections(add_default_connections_back=True):
     with create_session() as session:
         session.execute(delete(Connection))
+        log.warning("clear_db_connections(add_default_connections_back)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", add_default_connections_back)
         if add_default_connections_back:
             create_default_connections(session=session)
 
 
 @_retry_db
 def clear_db_variables():
+    log.warning("clear_db_variables()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     with create_session() as session:
         session.execute(delete(Variable))
 
 
 @_retry_db
 def clear_db_dag_code():
+    log.warning("clear_db_dag_code()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     with create_session() as session:
         session.execute(delete(DagCode))
 
@@ -406,6 +419,7 @@ def clear_db_callbacks():
 
             session.execute(delete(Callback))
 
+            log.warning("clear_db_callbacks()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
         else:
             session.execute(delete(DbCallbackRequest))
 
@@ -413,30 +427,35 @@ def clear_db_callbacks():
 @_retry_db
 def set_default_pool_slots(slots):
     with create_session() as session:
+        log.warning("set_default_pool_slots(slots)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", slots)
         default_pool = Pool.get_default_pool(session=session)
         default_pool.slots = slots
 
 
 @_retry_db
 def clear_rendered_ti_fields():
+    log.warning("clear_rendered_ti_fields()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     with create_session() as session:
         session.execute(delete(RenderedTaskInstanceFields))
 
 
 @_retry_db
 def clear_db_import_errors():
+    log.warning("clear_db_import_errors()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     with create_session() as session:
         session.execute(delete(ParseImportError))
 
 
 @_retry_db
 def clear_db_dag_warnings():
+    log.warning("clear_db_dag_warnings()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     with create_session() as session:
         session.execute(delete(DagWarning))
 
 
 @_retry_db
 def clear_db_xcom():
+    log.warning("clear_db_xcom()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     with create_session() as session:
         session.execute(delete(XCom))
 
@@ -447,6 +466,7 @@ def clear_db_pakl():
         return
     from airflow.models.asset import PartitionedAssetKeyLog
 
+    log.warning("clear_db_pakl()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     with create_session() as session:
         session.execute(delete(PartitionedAssetKeyLog))
 
@@ -457,24 +477,28 @@ def clear_db_apdr():
         return
     from airflow.models.asset import AssetPartitionDagRun
 
+    log.warning("clear_db_apdr()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     with create_session() as session:
         session.execute(delete(AssetPartitionDagRun))
 
 
 @_retry_db
 def clear_db_logs():
+    log.warning("clear_db_logs()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     with create_session() as session:
         session.execute(delete(Log))
 
 
 @_retry_db
 def clear_db_jobs():
+    log.warning("clear_db_jobs()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     with create_session() as session:
         session.execute(delete(Job))
 
 
 @_retry_db
 def clear_db_task_reschedule():
+    log.warning("clear_db_task_reschedule()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     with create_session() as session:
         session.execute(delete(TaskReschedule))
 
@@ -483,6 +507,7 @@ def clear_db_task_reschedule():
 def clear_db_dag_parsing_requests():
     with create_session() as session:
         from airflow.models.dagbag import DagPriorityParsingRequest
+        log.warning("clear_db_dag_parsing_requests()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
 
         session.execute(delete(DagPriorityParsingRequest))
 
@@ -491,6 +516,7 @@ def clear_db_dag_parsing_requests():
 def clear_db_dag_bundles():
     with create_session() as session:
         from airflow.models.dagbundle import DagBundleModel
+        log.warning("clear_db_dag_bundles()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
 
         session.execute(delete(DagBundleModel))
 
@@ -499,6 +525,7 @@ def clear_db_dag_bundles():
 def clear_db_teams():
     with create_session() as session:
         from airflow.models.team import Team
+        log.warning("clear_db_teams()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
 
         session.execute(delete(Team))
 
@@ -509,6 +536,7 @@ def clear_db_connection_tests():
             from airflow.models.connection_test import ConnectionTestRequest
 
             session.execute(delete(ConnectionTestRequest))
+            log.warning("clear_db_connection_tests()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
         except ImportError:
             pass
 
@@ -517,6 +545,7 @@ def clear_db_connection_tests():
 def clear_db_revoked_tokens():
     with create_session() as session:
         from airflow.models.revoked_token import RevokedToken
+        log.warning("clear_db_revoked_tokens()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
 
         session.execute(delete(RevokedToken))
 
@@ -560,6 +589,7 @@ def clear_dag_specific_permissions():
                 assoc_permission_role.c.permission_view_id.in_(dag_permission_ids)
             )
         )
+        log.warning("clear_dag_specific_permissions()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
         session.execute(delete(Permission).where(Permission.resource_id.in_(dag_resource_ids)))
         session.execute(delete(Resource).where(Resource.id.in_(dag_resource_ids)))
 

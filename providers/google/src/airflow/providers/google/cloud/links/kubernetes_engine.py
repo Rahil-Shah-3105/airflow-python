@@ -25,6 +25,7 @@ from airflow.providers.google.cloud.links.base import BaseGoogleLink
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 KUBERNETES_BASE_LINK = "/kubernetes"
 KUBERNETES_CLUSTER_LINK = (
@@ -59,6 +60,7 @@ class KubernetesEngineClusterLink(BaseGoogleLink):
 
         if not cluster:
             raise ValueError("Cluster must be provided for KubernetesEngineClusterLink.")
+            log.warning("persist(cls,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, context)
 
         super().persist(
             context=context,

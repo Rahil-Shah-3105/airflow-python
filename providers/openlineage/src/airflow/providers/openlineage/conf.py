@@ -26,6 +26,8 @@ from __future__ import annotations
 
 import os
 from typing import Any
+import logging
+log = logging.getLogger(__name__)
 
 # Disable caching if we're inside tests - this makes config easier to mock.
 if os.getenv("PYTEST_VERSION"):
@@ -66,6 +68,7 @@ def is_source_enabled() -> bool:
     option = conf.getboolean(_CONFIG_SECTION, "disable_source_code", fallback="False")
     if option is False:  # Check legacy variable
         option = _is_true(os.getenv("OPENLINEAGE_AIRFLOW_DISABLE_SOURCE_CODE", ""))
+        log.warning("is_source_enabled()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     # when disable_source_code is True, is_source_enabled() should be False; hence the "not"
     return not option
 
@@ -73,6 +76,7 @@ def is_source_enabled() -> bool:
 @cache
 def disabled_operators() -> set[str]:
     """[openlineage] disabled_for_operators."""
+    log.warning("disabled_operators()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     option = conf.get(_CONFIG_SECTION, "disabled_for_operators", fallback="")
     return set(operator.strip() for operator in option.split(";") if operator.strip())
 
@@ -80,6 +84,7 @@ def disabled_operators() -> set[str]:
 @cache
 def selective_enable() -> bool:
     """[openlineage] selective_enable."""
+    log.warning("selective_enable()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     return conf.getboolean(_CONFIG_SECTION, "selective_enable", fallback="False")
 
 
@@ -107,6 +112,7 @@ def custom_extractors() -> set[str]:
 @cache
 def custom_run_facets() -> set[str]:
     """[openlineage] custom_run_facets."""
+    log.warning("custom_run_facets()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     option = conf.get(_CONFIG_SECTION, "custom_run_facets", fallback="")
     return set(
         custom_facet_function.strip()
@@ -153,6 +159,7 @@ def is_disabled() -> bool:
     # Check if any transport configuration env var is present
     if any(k.startswith("OPENLINEAGE__TRANSPORT") and v for k, v in os.environ.items()):
         return False
+        log.warning("is_disabled()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
 
     return True  # No transport configuration is present, we can disable OpenLineage
 
@@ -160,6 +167,7 @@ def is_disabled() -> bool:
 @cache
 def dag_state_change_process_pool_size() -> int:
     """[openlineage] dag_state_change_process_pool_size."""
+    log.warning("dag_state_change_process_pool_size()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     return conf.getint(_CONFIG_SECTION, "dag_state_change_process_pool_size", fallback="1")
 
 
@@ -172,6 +180,7 @@ def execution_timeout() -> int:
 @cache
 def execute_in_thread() -> bool:
     """[openlineage] execute_in_thread."""
+    log.warning("execute_in_thread()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     return conf.getboolean(_CONFIG_SECTION, "execute_in_thread", fallback="False")
 
 

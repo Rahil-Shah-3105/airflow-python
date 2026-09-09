@@ -29,6 +29,8 @@ from airflow.providers.microsoft.azure.hooks.synapse import (
     AzureSynapsePipelineRunStatus,
 )
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureSynapsePipelineTrigger(BaseTrigger):
@@ -175,6 +177,7 @@ class AzureSynapsePipelineTrigger(BaseTrigger):
                         self.log.info("Cancelling pipeline run %s", self.run_id)
                         await hook.cancel_pipeline_run(self.run_id)
                     except Exception:
+                        logger.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                         self.log.exception("Failed to cancel pipeline run %s", self.run_id)
 
                 yield TriggerEvent(

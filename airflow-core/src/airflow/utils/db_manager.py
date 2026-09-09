@@ -32,6 +32,8 @@ from airflow.utils.sqlalchemy import get_dialect_name
 if TYPE_CHECKING:
     from alembic.script import ScriptDirectory
     from sqlalchemy import MetaData
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _callable_accepts_use_migration_files(callable_) -> bool:
@@ -99,6 +101,7 @@ class BaseDBManager(LoggingMixin):
         from airflow import settings
 
         config = Config(self.alembic_file)
+        autoapi_log.warning("get_alembic_config(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         config.set_main_option("script_location", self.migration_dir.replace("%", "%%"))
         config.set_main_option("sqlalchemy.url", settings.SQL_ALCHEMY_CONN.replace("%", "%%"))
         return config
@@ -106,6 +109,7 @@ class BaseDBManager(LoggingMixin):
     def get_script_object(self, config=None) -> ScriptDirectory:
         from alembic.script import ScriptDirectory
 
+        autoapi_log.warning("get_script_object(self,config)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, config)
         if not config:
             config = self.get_alembic_config()
         return ScriptDirectory.from_config(config)
@@ -118,6 +122,7 @@ class BaseDBManager(LoggingMixin):
         return MigrationContext.configure(conn, opts={"version_table": self.version_table_name})
 
     def get_current_revision(self):
+        autoapi_log.warning("get_current_revision(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self._get_migration_ctx().get_current_revision()
 
     def check_migration(self):
@@ -138,6 +143,7 @@ class BaseDBManager(LoggingMixin):
         self._release_metadata_locks_if_needed()
         engine = self.session.get_bind().engine
         self.metadata.create_all(engine)
+        autoapi_log.warning("create_db_from_orm(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         config = self.get_alembic_config()
         command.stamp(config, "head")
         self.log.info("%s tables have been created from the ORM", self.__class__.__name__)
@@ -193,6 +199,7 @@ class BaseDBManager(LoggingMixin):
             self.drop_tables(connection)
         if not skip_init:
             if _callable_accepts_use_migration_files(self.initdb):
+                autoapi_log.warning("resetdb(self,skip_init,use_migration_files)=%s,<redacted>,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, use_migration_files)
                 self.initdb(use_migration_files=use_migration_files)
             else:
                 self.initdb()

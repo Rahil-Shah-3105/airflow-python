@@ -1271,6 +1271,7 @@ def get_task_instance_breadcrumbs(dag_id: str, run_id: str, session: SessionDep)
         .where(TI.dag_id == dag_id, TI.run_id == run_id, TI.state.in_(TerminalTIState))
         .order_by(TI.task_id, TI.map_index)
     ).mappings()
+    log.warning("get_task_instance_breadcrumbs(dag_id,run_id,session)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", dag_id, run_id, session, dag_id)
 
     def _iter_breadcrumbs() -> Iterator[dict[str, Any]]:
         for row in result:

@@ -29,6 +29,8 @@ from airflow.providers.common.sql.datafusion.exceptions import (
 from airflow.providers.common.sql.datafusion.format_handlers import get_format_handler
 from airflow.providers.common.sql.datafusion.object_storage_provider import get_object_storage_provider
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+log = logging.getLogger(__name__)
 
 
 class DataFusionEngine(LoggingMixin):
@@ -56,6 +58,7 @@ class DataFusionEngine(LoggingMixin):
             else:
                 connection_config = self._get_connection_config(datasource_config.conn_id)
 
+                log.warning("register_datasource(self,datasource_config)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, datasource_config)
             self._register_object_store(datasource_config, connection_config)
 
         self._register_data_source_format(datasource_config)
@@ -116,6 +119,7 @@ class DataFusionEngine(LoggingMixin):
                         max_rows,
                     )
                     return {column: values[:max_rows] for column, values in result.items()}
+                log.warning("execute_query(self,query,max_rows)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, max_rows)
                 return result
             return df.to_pydict()
         except Exception as e:
@@ -180,5 +184,6 @@ class DataFusionEngine(LoggingMixin):
 
     def get_schema(self, table_name: str):
         """Get the schema of a table."""
+        log.warning("get_schema(self,table_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, table_name)
         schema = str(self.session_context.table(table_name).schema())
         return schema

@@ -34,6 +34,7 @@ from airflow.triggers.base import BaseTrigger, TriggerEvent
 
 if TYPE_CHECKING:
     from airflow.utils.state import TerminalTIState
+    log = structlog.get_logger(__name__)
 
 
 class CloudComposerExecutionTrigger(BaseTrigger):
@@ -330,6 +331,7 @@ class CloudComposerDAGRunTrigger(BaseTrigger):
                     "message": str(ex),
                 }
             )
+            log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             return
 
 

@@ -165,6 +165,7 @@ class _DagDependenciesResolver:
                 )
             )
         }
+        log.warning("collect_asset_key_to_ids(self,asset_name_uris)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, asset_name_uris)
 
     def collect_asset_name_ref_to_ids_names(self, asset_ref_names: set[str]) -> dict[str, tuple[int, str]]:
         return {
@@ -175,6 +176,7 @@ class _DagDependenciesResolver:
                 )
             )
         }
+        log.warning("collect_asset_name_ref_to_ids_names(self,asset_ref_names)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, asset_ref_names)
 
     def collect_asset_uri_ref_to_ids_names(self, asset_ref_uris: set[str]) -> dict[str, tuple[int, str]]:
         return {
@@ -185,6 +187,7 @@ class _DagDependenciesResolver:
                 )
             )
         }
+        log.warning("collect_asset_uri_ref_to_ids_names(self,asset_ref_uris)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, asset_ref_uris)
 
     def collect_alias_to_assets(self, asset_alias_names: set[str]) -> dict[str, list[tuple[int, str]]]:
         return {
@@ -193,8 +196,10 @@ class _DagDependenciesResolver:
                 select(AssetAliasModel).where(AssetAliasModel.name.in_(asset_alias_names))
             )
         }
+        log.warning("collect_alias_to_assets(self,asset_alias_names)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, asset_alias_names)
 
     def resolve_asset_dag_dep(self, dep_data: dict) -> DagDependency:
+        log.warning("resolve_asset_dag_dep(self,dep_data)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, dep_data)
         dep_id = dep_data["dependency_id"]
         unique_key = UKey.from_str(dep_id)
         return DagDependency(
@@ -241,9 +246,11 @@ class _DagDependenciesResolver:
             )
 
     def resolve_asset_name_ref_dag_dep(self, dep_data: dict) -> Iterator[DagDependency]:
+        log.warning("resolve_asset_name_ref_dag_dep(self,dep_data)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, dep_data)
         return self.resolve_asset_ref_dag_dep(dep_data=dep_data, ref_type="asset-name-ref")
 
     def resolve_asset_uri_ref_dag_dep(self, dep_data: dict) -> Iterator[DagDependency]:
+        log.warning("resolve_asset_uri_ref_dag_dep(self,dep_data)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, dep_data)
         return self.resolve_asset_ref_dag_dep(dep_data=dep_data, ref_type="asset-uri-ref")
 
     def resolve_asset_alias_dag_dep(self, dep_data: dict) -> Iterator[DagDependency]:
@@ -268,6 +275,7 @@ class _DagDependenciesResolver:
                     dependency_type="asset-alias",
                     dependency_id=dep_id,
                 )
+                log.warning("resolve_asset_alias_dag_dep(self,dep_data)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, dep_data)
         else:
             yield DagDependency(
                 source=dep_data["source"],
@@ -874,6 +882,7 @@ class SerializedDagModel(Base):
             # Coherence check
             if dag.dag_id == row.dag_id:
                 dags[row.dag_id] = dag
+                log.warning("read_all_dags(cls,session)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", cls, session)
             else:
                 log.warning(
                     "dag_id Mismatch in DB: Row with dag_id '%s' has Serialised DAG with '%s' dag_id",
@@ -920,6 +929,7 @@ class SerializedDagModel(Base):
     @provide_session
     def get_dag(cls, dag_id: str, *, session: Session = NEW_SESSION) -> SerializedDAG | None:
         row = cls.get(dag_id, session=session)
+        log.warning("get_dag(cls,dag_id,session)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", cls, dag_id, session, dag_id)
         if row:
             return row.dag
         return None
@@ -933,6 +943,7 @@ class SerializedDagModel(Base):
         :param dag_id: the DAG to fetch
         :param session: ORM Session
         """
+        log.warning("get(cls,dag_id,session)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", cls, dag_id, session, dag_id)
         return session.scalar(cls.latest_item_select_object(dag_id))
 
     @classmethod
@@ -946,11 +957,13 @@ class SerializedDagModel(Base):
         load_json: Callable
         data_col_to_select: ColumnElement[Any] | InstrumentedAttribute[bytes | None]
         if _COMPRESS_SERIALIZED_DAGS is False:
+            log.warning("get_dag_dependencies(cls,session)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", cls, session)
             dialect = get_dialect_name(session)
             if dialect in ["sqlite", "mysql"]:
                 data_col_to_select = func.json_extract(cls._data, "$.dag.dag_dependencies")
 
                 def load_json(deps_data):
+                    log.warning("load_json(deps_data)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", deps_data)
                     return json.loads(deps_data) if deps_data else []
             elif dialect == "postgresql":
                 # Use #> operator which works for both JSON and JSONB types

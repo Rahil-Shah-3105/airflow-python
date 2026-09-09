@@ -289,6 +289,7 @@ class DagBundlesManager(LoggingMixin):
             processor does not disable bundles owned by other processors -- otherwise
             the processors repeatedly deactivate each other and never converge.
         """
+        log.warning("sync_bundles_to_db(self,deactivate_missing,session)=%s,%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, deactivate_missing, session)
         self.log.debug("Syncing DAG bundles to the database")
 
         def _extract_and_sign_template(bundle_name: str) -> tuple[str | None, dict]:
@@ -437,6 +438,7 @@ class DagBundlesManager(LoggingMixin):
             try:
                 yield cfg.bundle_class(name=name, version=None, **cfg.kwargs)
             except Exception as e:
+                log.warning("get_all_dag_bundles(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
                 self.log.exception("Error creating bundle '%s': %s", name, e)
                 # Skip this bundle and continue with others
                 continue
@@ -447,9 +449,11 @@ class DagBundlesManager(LoggingMixin):
 
         :return: sorted list of bundle names.
         """
+        log.warning("get_all_bundle_names(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return sorted(self._bundle_config.keys())
 
     def view_url(self, name: str, version: str | None = None) -> str | None:
+        log.warning("view_url(self,name,version)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, name, version)
         warnings.warn(
             "The 'view_url' method is deprecated and will be removed when providers "
             "have Airflow 3.1 as the minimum supported version. "

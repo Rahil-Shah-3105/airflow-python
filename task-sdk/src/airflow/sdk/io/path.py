@@ -194,6 +194,7 @@ class ObjectStoragePath(ProxyUPath):
             and self.protocol == other.protocol
             and self.conn_id == other.conn_id
         )
+        log.warning("samestore(self,other)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, other)
 
     @property
     def container(self) -> str:
@@ -314,6 +315,7 @@ class ObjectStoragePath(ProxyUPath):
         --------
         :func:`fsspec.utils.read_block`
         """
+        log.warning("read_block(self,offset,length,delimiter)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, offset, length, delimiter)
         return self.fs.read_block(self.path, offset=offset, length=length, delimiter=delimiter)
 
     def sign(self, expiration: int = 100, **kwargs):

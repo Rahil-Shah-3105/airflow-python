@@ -24,6 +24,8 @@ from confluent_kafka.admin import AdminClient
 
 from airflow.providers.common.compat.module_loading import import_string
 from airflow.providers.common.compat.sdk import BaseHook
+import logging
+local_logger = logging.getLogger("airflow")
 
 # librdkafka config options whose values are callables. They can be provided as dotted-path
 # strings on the connection extra and are resolved to callables before the client is built.
@@ -79,6 +81,7 @@ class KafkaBaseHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        local_logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["schema", "login", "password", "port", "host"],
             "relabeling": {"extra": "Config Dict"},
@@ -125,6 +128,7 @@ class KafkaBaseHook(BaseHook):
             hook = ManagedKafkaHook()
             token = hook.get_confluent_token
             config.update({"oauth_cb": token})
+            local_logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         else:
             self._maybe_add_msk_iam_oauth(config, bootstrap_servers)
         return self._get_client(config)

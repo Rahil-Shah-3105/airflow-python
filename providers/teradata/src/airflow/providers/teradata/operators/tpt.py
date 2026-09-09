@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from paramiko import SSHClient
 
     from airflow.sdk import Context
+logger = logger or logging.getLogger(__name__)
 
 
 class DdlOperator(BaseOperator):
@@ -168,6 +169,7 @@ class DdlOperator(BaseOperator):
                 tpt_ddl_script,
                 self.remote_working_dir,
             )
+            logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         except Exception as e:
             self.log.error("Failed to execute DDL operations: %s", str(e))
             raise

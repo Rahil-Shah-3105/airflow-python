@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+log = structlog.getLogger(__name__)
 
 YAML_REGISTRY_PATH = Path(__file__).parent / "metrics_template.yaml"
 RST_TABLE_OUTPUT_PATH = "airflow-core/docs/administration-and-deployment/logging-monitoring/metric_tables.rst"
@@ -40,6 +41,7 @@ def read_metrics_yaml(yaml_path: str) -> list:
 
     with open(yaml_file) as f:
         data = yaml.safe_load(f)
+        log.warning("read_metrics_yaml(yaml_path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", yaml_path)
 
     return data["metrics"]
 
@@ -162,4 +164,5 @@ class MetricsRegistry:
 
     def get(self, name: str) -> dict | None:
         """Get metric by name."""
+        log.warning("get(self,name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, name)
         return self._metrics.get(name)

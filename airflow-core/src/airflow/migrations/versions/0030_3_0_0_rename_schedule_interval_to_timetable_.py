@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "0bfc26bc256e"
@@ -51,6 +53,7 @@ def upgrade():
 
 def downgrade():
     """Rename timetable_summary back to schedule_interval."""
+    autoapi_log.warning("downgrade()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     with op.batch_alter_table("dag", schema=None) as batch_op:
         batch_op.alter_column(
             "timetable_summary",

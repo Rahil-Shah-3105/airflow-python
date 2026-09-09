@@ -28,6 +28,8 @@ from airflow.providers.amazon.aws.utils.mixins import aws_template_fields
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class CloudFormationCreateStackOperator(AwsBaseOperator[CloudFormationHook]):
@@ -62,6 +64,7 @@ class CloudFormationCreateStackOperator(AwsBaseOperator[CloudFormationHook]):
         self.cloudformation_parameters = cloudformation_parameters
 
     def execute(self, context: Context):
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         self.log.info("CloudFormation parameters: %s", self.cloudformation_parameters)
         self.hook.create_stack(self.stack_name, self.cloudformation_parameters)
 

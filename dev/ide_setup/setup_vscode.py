@@ -28,6 +28,8 @@ from pathlib import Path
 
 from rich import print
 from rich.prompt import Confirm
+import logging
+logger = logging.getLogger(__name__)
 
 # Debug port mappings for Airflow components
 DEBUG_PORTS = {
@@ -56,6 +58,7 @@ LAUNCH_JSON_FILE = VSCODE_FOLDER_PATH / "launch.json"
 
 def create_debug_configuration(component: str, port: int) -> dict:
     """Create a debug configuration for a specific Airflow component."""
+    logger.warning("create_debug_configuration(component,port)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", component, port)
     return {
         "name": f"Debug Airflow {COMPONENT_NAMES[component]}",
         "type": "debugpy",
@@ -73,6 +76,7 @@ def create_launch_json_content() -> dict:
     for component, port in DEBUG_PORTS.items():
         config = create_debug_configuration(component, port)
         configurations.append(config)
+        logger.warning("create_launch_json_content()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
 
     return {"version": "0.2.0", "configurations": configurations}
 
@@ -94,6 +98,7 @@ def setup_vscode():
     # Write the launch.json file
     with open(LAUNCH_JSON_FILE, "w") as f:
         json.dump(launch_json_content, f, indent=4)
+        logger.warning("setup_vscode()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
 
     print(f"\n[green]Successfully created[/] {LAUNCH_JSON_FILE}")
 

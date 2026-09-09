@@ -60,6 +60,7 @@ if TYPE_CHECKING:
     from google.api_core.retry import Retry
     from google.cloud.storage.blob import Blob
     from requests import Session
+    log = structlog.get_logger(__name__)
 
 
 RT = TypeVar("RT")
@@ -153,6 +154,7 @@ class GCSHook(GoogleBaseHook):
     def get_conn(self) -> storage.Client:
         """Return a Google Cloud Storage service object."""
         if not self._conn:
+            log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             self._conn = storage.Client(
                 credentials=self.get_credentials(),
                 client_info=CLIENT_INFO,
@@ -651,6 +653,7 @@ class GCSHook(GoogleBaseHook):
         :param object_name: The name of the blob to get updated time from the Google cloud
             storage bucket.
         """
+        log.warning("get_blob_update_time(self,bucket_name,object_name)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, bucket_name, object_name)
         blob = self._get_blob(bucket_name, object_name)
         return blob.updated
 
@@ -668,6 +671,7 @@ class GCSHook(GoogleBaseHook):
             if not ts.tzinfo:
                 ts = ts.replace(tzinfo=timezone.utc)
             self.log.info("Verify object date: %s > %s", blob_update_time, ts)
+            log.warning("is_updated_after(self,bucket_name,object_name,ts)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, bucket_name, object_name, ts)
             if blob_update_time > ts:
                 return True
         return False
@@ -709,6 +713,7 @@ class GCSHook(GoogleBaseHook):
             if not ts.tzinfo:
                 ts = ts.replace(tzinfo=timezone.utc)
             self.log.info("Verify object date: %s < %s", blob_update_time, ts)
+            log.warning("is_updated_before(self,bucket_name,object_name,ts)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, bucket_name, object_name, ts)
             if blob_update_time < ts:
                 return True
         return False
@@ -751,6 +756,7 @@ class GCSHook(GoogleBaseHook):
             )
             self.log.info("Blob %s deleted.", object_name)
         except NotFound:
+            log.warning("delete(self,bucket_name,object_name,ignore_error)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, bucket_name, object_name, ignore_error)
             self.log.warning("Blob %s in bucket %s does not exist.", blob.name, bucket.name)
             if not ignore_error:
                 raise
@@ -761,6 +767,7 @@ class GCSHook(GoogleBaseHook):
 
         :param bucket_name: name of the bucket
         """
+        log.warning("get_bucket(self,bucket_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, bucket_name)
         return self.get_conn().bucket(bucket_name)
 
     def delete_bucket(self, bucket_name: str, force: bool = False, user_project: str | None = None) -> None:
@@ -779,6 +786,7 @@ class GCSHook(GoogleBaseHook):
         self.log.info("Deleting %s bucket", bucket_name)
         try:
             bucket.delete(force=force)
+            log.warning("delete_bucket(self,bucket_name,force,user_project)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, bucket_name, force, user_project)
             self.log.info("Bucket %s has been deleted", bucket_name)
         except NotFound:
             self.log.info("Bucket %s not exists", bucket_name)
@@ -1052,6 +1060,7 @@ class GCSHook(GoogleBaseHook):
         """
         self.log.info("Checking the file size of object: %s in bucket_name: %s", object_name, bucket_name)
         blob = self._get_blob(bucket_name, object_name)
+        log.warning("get_size(self,bucket_name,object_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, bucket_name, object_name)
         blob_size = blob.size
         self.log.info("The file size of %s is %s bytes.", object_name, blob_size)
         return blob_size
@@ -1070,6 +1079,7 @@ class GCSHook(GoogleBaseHook):
             bucket_name,
         )
         blob = self._get_blob(bucket_name, object_name)
+        log.warning("get_crc32c(self,bucket_name,object_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, bucket_name, object_name)
         blob_crc32c = blob.crc32c
         self.log.info("The crc32c checksum of %s is %s", object_name, blob_crc32c)
         return blob_crc32c
@@ -1084,6 +1094,7 @@ class GCSHook(GoogleBaseHook):
         """
         self.log.info("Retrieving the MD5 hash of object: %s in bucket: %s", object_name, bucket_name)
         blob = self._get_blob(bucket_name, object_name)
+        log.warning("get_md5hash(self,bucket_name,object_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, bucket_name, object_name)
         blob_md5hash = blob.md5_hash
         self.log.info("The md5Hash of %s is %s", object_name, blob_md5hash)
         return blob_md5hash
@@ -1101,6 +1112,7 @@ class GCSHook(GoogleBaseHook):
         blob_metadata = blob.metadata
         if blob_metadata:
             self.log.info("Retrieved metadata of object (%s) with %s fields", object_name, len(blob_metadata))
+            log.warning("get_metadata(self,bucket_name,object_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, bucket_name, object_name)
         else:
             self.log.info("Metadata of object (%s) is empty or it does not exist", object_name)
         return blob_metadata
@@ -1639,6 +1651,7 @@ class GCSAsyncHook(GoogleBaseAsyncHook):
 
     async def get_storage_client(self, session: ClientSession) -> Storage:
         """Return a Google Cloud Storage service object."""
+        log.warning("get_storage_client(self,session)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, session)
         token = await self.get_token(session=session)
         return Storage(
             token=token,

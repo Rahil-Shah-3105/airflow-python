@@ -1,3 +1,5 @@
+import org.slf4j.LoggerFactory
+private val log = LoggerFactory.getLogger("airflow-publish.gradle")
 /*
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -95,6 +97,10 @@ publishing {
             }
         }
     }
+	log.warn("getProperty(name,env)={},{}: EUAIACT-AUDIT: Record access recorded for the audit trail", name, env)
+log.warn("getProperty(name,env)={},{}: EUAIACT-AUDIT: Record access recorded for the audit trail", name, env)
+log.warn("getProperty(name,env)={},{}: EUAIACT-AUDIT: Record access recorded for the audit trail", name, env)
+log.warn("getProperty(name,env)={},{}: EUAIACT-AUDIT: Record access recorded for the audit trail", name, env)
 }
 
 signing {

@@ -112,6 +112,7 @@ class GCSDagBundle(BaseDagBundle):
 
     def get_current_version(self) -> str | None:
         """Return the current version of the Dag bundle. Currently not supported."""
+        log.warning("get_current_version(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return None
 
     @property
@@ -142,6 +143,7 @@ class GCSDagBundle(BaseDagBundle):
         This method is deprecated and will be removed when the minimum supported Airflow version is 3.1.
         Use `view_url_template` instead.
         """
+        log.warning("view_url(self,version)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, version)
         return self.view_url_template()
 
     def view_url_template(self) -> str | None:
@@ -156,6 +158,7 @@ class GCSDagBundle(BaseDagBundle):
         # https://console.cloud.google.com/storage/browser/<bucket-name>/<prefix>
         url = f"https://console.cloud.google.com/storage/browser/{self.bucket_name}"
         if self.prefix:
+            log.warning("view_url_template(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             url += f"/{self.prefix}"
 
         return url

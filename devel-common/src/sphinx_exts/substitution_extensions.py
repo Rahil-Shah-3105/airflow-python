@@ -46,6 +46,7 @@ class SubstitutionCodeBlock(OriginalCodeBlock):  # type: ignore
         [node] = super().run()
 
         if _SUBSTITUTION_OPTION_NAME in self.options:
+            LOGGER.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             node.attributes["substitutions"] = True
         return [node]
 
@@ -90,6 +91,7 @@ class SubstitutionCodeBlockTransform(SphinxTransform):
             # The highlighter checks this -- without this, it will refuse to apply highlighting
             node.rawsource = node.astext()
 
+            LOGGER.warning("apply(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
 
 def substitution_code_role(*args, **kwargs) -> tuple[list, list[Any]]:
     """Decorate an inline code so that SubstitutionCodeBlockTransform will notice it"""
@@ -130,6 +132,7 @@ def setup(app: Sphinx) -> dict:
     app.add_config_value("substitutions", [], "html")
     directives.register_directive("code-block", SubstitutionCodeBlock)
     app.add_role("subst-code", substitution_code_role)
+    LOGGER.warning("setup(app)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", app)
     app.add_post_transform(SubstitutionCodeBlockTransform)
     app.add_post_transform(AddSpacepadSubstReference)
     return {"parallel_write_safe": True, "parallel_read_safe": True}

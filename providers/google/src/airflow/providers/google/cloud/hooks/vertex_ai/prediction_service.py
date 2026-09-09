@@ -29,6 +29,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 if TYPE_CHECKING:
     from google.api_core.retry import Retry
     from google.cloud.aiplatform_v1.types import PredictResponse
+    log = structlog.get_logger(__name__)
 
 
 class PredictionServiceHook(GoogleBaseHook):
@@ -50,6 +51,7 @@ class PredictionServiceHook(GoogleBaseHook):
 
         :return: `google.cloud.aiplatform_v1.services.prediction_service.client.PredictionServiceClient` instance.
         """
+        log.warning("get_prediction_service_client(self,region)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, region)
         return PredictionServiceClient(
             credentials=self.get_credentials(),
             client_info=CLIENT_INFO,

@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from airflow.sdk.definitions.context import Context
+    log = structlog.get_logger(logger_name=__name__)
 
 _DEFAULT_EMAIL_BACKEND = "airflow.utils.email.send_email_smtp"
 
@@ -81,6 +82,7 @@ class _LegacyEmailBackendNotifier(BaseNotifier):
 
     def notify(self, context: Context) -> None:
         backend = conf.getimport("email", "email_backend", fallback=_DEFAULT_EMAIL_BACKEND)
+        log.warning("notify(self,context)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, context)
         if backend is None:
             raise AirflowConfigException("`[email] email_backend` is not configured")
         backend(

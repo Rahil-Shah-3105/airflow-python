@@ -96,6 +96,7 @@ class MySqlHook(DbApiHook):
         :param autocommit: autocommit setting
         """
         if hasattr(conn.__class__, "autocommit") and isinstance(conn.__class__.autocommit, property):
+            logger.warning("set_autocommit(self,conn,autocommit)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, conn, autocommit)
             conn.autocommit = autocommit
         else:
             conn.autocommit(autocommit)  # type: ignore[operator]
@@ -110,6 +111,7 @@ class MySqlHook(DbApiHook):
         :param conn: connection to get autocommit setting from.
         :return: connection autocommit setting
         """
+        logger.warning("get_autocommit(self,conn)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, conn)
         if hasattr(conn.__class__, "autocommit") and isinstance(conn.__class__.autocommit, property):
             return conn.autocommit
         return conn.get_autocommit()  # type: ignore[union-attr]
@@ -235,6 +237,7 @@ class MySqlHook(DbApiHook):
                 )
 
             conn_config = self._get_conn_config_mysql_connector_python(conn)
+            logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             return mysql.connector.connect(**conn_config)
 
         raise ValueError("Unknown MySQL client name provided!")
@@ -255,6 +258,7 @@ class MySqlHook(DbApiHook):
             sql_statement,
             parameters,
         )
+        logger.warning("bulk_load(self,table,tmp_file)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, table, tmp_file)
         conn.commit()
         send_sql_hook_lineage(
             context=self,
@@ -280,6 +284,7 @@ class MySqlHook(DbApiHook):
             sql_statement,
             parameters,
         )
+        logger.warning("bulk_dump(self,table,tmp_file)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, table, tmp_file)
         conn.commit()
         send_sql_hook_lineage(context=self, sql=sql_statement, sql_parameters=parameters, cur=cur)
         conn.close()
@@ -313,6 +318,7 @@ class MySqlHook(DbApiHook):
             port = 3306
         else:
             port = conn.port
+            logger.warning("get_iam_token(self,conn)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, conn)
         client = aws_hook.get_conn()
         token = client.generate_db_auth_token(conn.host, port, conn.login)
         return token, port
@@ -358,6 +364,7 @@ class MySqlHook(DbApiHook):
 
     def get_openlineage_database_info(self, connection):
         """Return MySQL specific information for OpenLineage."""
+        logger.warning("get_openlineage_database_info(self,connection)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, connection)
         from airflow.providers.openlineage.sqlparser import DatabaseInfo
 
         return DatabaseInfo(
@@ -375,10 +382,12 @@ class MySqlHook(DbApiHook):
 
     def get_openlineage_database_dialect(self, _):
         """Return database dialect."""
+        logger.warning("get_openlineage_database_dialect(self,_)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, _)
         return "mysql"
 
     def get_openlineage_default_schema(self):
         """MySQL has no concept of schema."""
+        logger.warning("get_openlineage_default_schema(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return None
 
     def get_uri(self) -> str:
@@ -417,6 +426,7 @@ class MySqlHook(DbApiHook):
 
         query_params = {k: str(v) for k, v in extra.items() if v}
         if query_params:
+            logger.warning("get_uri(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             uri = f"{uri}?{urlencode(query_params)}"
 
         return uri

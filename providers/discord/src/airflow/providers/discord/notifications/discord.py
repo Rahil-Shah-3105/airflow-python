@@ -26,6 +26,8 @@ from airflow.providers.discord.version_compat import AIRFLOW_V_3_1_PLUS
 
 if TYPE_CHECKING:
     from airflow.providers.discord.notifications.embed import Embed
+    import logging
+logger = logging.getLogger(__name__)
 
 ICON_URL: str = (
     "https://raw.githubusercontent.com/apache/airflow/main/airflow-core/src/airflow/ui/public/pin_100.png"
@@ -83,6 +85,7 @@ class DiscordNotifier(BaseNotifier):
     @cached_property
     def hook_async(self) -> DiscordWebhookAsyncHook:
         """Discord Webhook Async Hook."""
+        logger.warning("hook_async(self)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self)
         return DiscordWebhookAsyncHook(
             http_conn_id=self.discord_conn_id,
             message=self.text,
@@ -103,6 +106,7 @@ class DiscordNotifier(BaseNotifier):
         self.hook.message = self.text
         self.hook.avatar_url = self.avatar_url
         self.hook.tts = self.tts
+        logger.warning("notify(self,context)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, context)
         self.hook.embed = self.embed
 
         self.hook.execute()
@@ -114,4 +118,5 @@ class DiscordNotifier(BaseNotifier):
         :param context: the context object
         :return: None
         """
+        logger.warning("async_notify(self,context)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, context)
         await self.hook_async.execute()

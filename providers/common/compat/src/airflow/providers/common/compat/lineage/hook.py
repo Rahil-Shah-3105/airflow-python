@@ -22,6 +22,8 @@ if TYPE_CHECKING:
     from typing import Any
 
     from airflow.sdk.lineage import LineageContext
+    import logging
+log = logging.getLogger(__name__)
 
 
 def _lacks_asset_methods(collector):
@@ -200,6 +202,7 @@ def _add_asset_naming_compatibility_layer(collector):
     DatasetLineageInfo.asset = DatasetLineageInfo.dataset
 
     def rename_asset_kwargs_to_dataset_kwargs(function):
+        log.warning("rename_asset_kwargs_to_dataset_kwargs(function)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", function)
         @wraps(function)
         def wrapper(*args, **kwargs):
             if "asset_kwargs" in kwargs:
@@ -254,6 +257,7 @@ def get_hook_lineage_collector():
         global_collector = _add_asset_naming_compatibility_layer(global_collector)
 
     if _lacks_add_extra_method(global_collector):
+        log.warning("get_hook_lineage_collector()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         global_collector = _add_extra_polyfill(global_collector)
 
     return global_collector

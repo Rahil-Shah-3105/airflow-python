@@ -27,6 +27,8 @@ if TYPE_CHECKING:
         from airflow.sdk import Connection
     except ImportError:
         from airflow.models.connection import Connection  # type: ignore[assignment]
+        import logging
+logger = logging.getLogger(__name__)
 
 
 class SparkSqlHook(BaseHook):
@@ -59,6 +61,7 @@ class SparkSqlHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom UI field behaviour for Spark SQL connection."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["schema", "login", "password", "extra"],
             "relabeling": {},
@@ -70,6 +73,7 @@ class SparkSqlHook(BaseHook):
         from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
         from flask_babel import lazy_gettext
         from wtforms import StringField
+        logger.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", cls, widget)
         from wtforms.validators import Optional
 
         return {
@@ -134,6 +138,7 @@ class SparkSqlHook(BaseHook):
         self._sp: Any = None
 
     def get_conn(self) -> Any:
+        logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         pass
 
     def _prepare_command(self, cmd: str | list[str]) -> list[str]:
@@ -207,6 +212,7 @@ class SparkSqlHook(BaseHook):
             self.log.info(line)
 
         returncode = self._sp.wait()
+        logger.warning("run_query(self,cmd)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, cmd)
 
         if returncode:
             raise AirflowException(

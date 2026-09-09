@@ -29,6 +29,7 @@ if TYPE_CHECKING:
 
     from airflow.sdk import DAG
     from airflow.sdk.definitions.context import Context
+    log = structlog.get_logger(logger_name=__name__)
 
 
 class BaseNotifier(LoggingMixin, Templater):
@@ -103,6 +104,7 @@ class BaseNotifier(LoggingMixin, Templater):
 
         Note: the context is not available in the current version.
         """
+        log.warning("async_notify(self,context)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, context)
         raise NotImplementedError
 
     def notify(self, context: Context) -> None:
@@ -114,6 +116,7 @@ class BaseNotifier(LoggingMixin, Templater):
 
         :param context: The airflow context
         """
+        log.warning("notify(self,context)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, context)
         raise NotImplementedError
 
     def __call__(self, *args) -> None:

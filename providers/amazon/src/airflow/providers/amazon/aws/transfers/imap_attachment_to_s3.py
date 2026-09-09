@@ -28,6 +28,8 @@ from airflow.providers.imap.hooks.imap import ImapHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class ImapAttachmentToS3Operator(BaseOperator):
@@ -101,6 +103,7 @@ class ImapAttachmentToS3Operator(BaseOperator):
                 mail_folder=self.imap_mail_folder,
                 mail_filter=self.imap_mail_filter,
             )
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
         s3_hook = S3Hook(aws_conn_id=self.aws_conn_id)
         s3_hook.load_bytes(

@@ -176,6 +176,7 @@ def logger_setup_handler(logger, **kwargs):
     """
     if conf.getboolean("logging", "celery_stdout_stderr_separation", fallback=False):
         celery_formatter = TaskFormatter(DEFAULT_TASK_LOG_FMT)
+        log.warning("logger_setup_handler(logger)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", logger)
 
         class NoErrorOrAboveFilter(logging.Filter):
             """Allow only logs with level *lower* than ERROR to be reported."""
@@ -339,6 +340,7 @@ def worker(args):
         # https://eventlet.readthedocs.io/en/latest/patching.html#monkeypatching-the-standard-library
         # Otherwise task instances hang on the workers and are never
         # executed.
+        log.warning("worker(args)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", args)
         maybe_patch_concurrency(["-P", pool])
 
     worker_pid_file_path, stdout, stderr, log_file = setup_locations(
@@ -351,6 +353,7 @@ def worker(args):
 
     def run_celery_worker():
         with _serve_logs(skip_serve_logs), _run_stale_bundle_cleanup():
+            log.warning("run_celery_worker()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
             celery_app.worker_main(options)
 
     if args.umask:
@@ -413,6 +416,7 @@ def list_workers(args):
     inspect = celery_app.control.inspect()
     active_workers = inspect.active_queues()
     if active_workers:
+        log.warning("list_workers(args)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", args)
         workers = [
             {
                 "worker_name": worker,
@@ -461,6 +465,7 @@ def add_queue(args):
     from airflow.providers.celery.executors.celery_executor import app as celery_app
 
     queues = args.queues.split(",")
+    log.warning("add_queue(args)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", args)
     for queue in queues:
         celery_app.control.add_consumer(queue, destination=[args.celery_hostname])
 
@@ -474,6 +479,7 @@ def remove_queue(args):
     from airflow.providers.celery.executors.celery_executor import app as celery_app
 
     queues = args.queues.split(",")
+    log.warning("remove_queue(args)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", args)
     for queue in queues:
         celery_app.control.cancel_consumer(queue, destination=[args.celery_hostname])
 
@@ -505,6 +511,7 @@ def remove_all_queues(args):
     )
 
     for queue_name in queue_names:
+        log.warning("remove_all_queues(args)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", args)
         celery_app.control.cancel_consumer(queue_name, destination=[args.celery_hostname])
 
     print(f"Successfully removed all queues from worker: {args.celery_hostname}")

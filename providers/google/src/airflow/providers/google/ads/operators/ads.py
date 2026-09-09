@@ -30,6 +30,7 @@ from airflow.providers.google.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class GoogleAdsListAccountsOperator(BaseOperator):
@@ -113,6 +114,7 @@ class GoogleAdsListAccountsOperator(BaseOperator):
             gcs_hook.upload(
                 bucket_name=self.bucket, object_name=self.object_name, gzip=self.gzip, filename=temp_file.name
             )
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             self.log.info("Uploaded %s to %s", len(accounts), uri)
 
         return uri

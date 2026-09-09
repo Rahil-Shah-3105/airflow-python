@@ -55,6 +55,7 @@ if TYPE_CHECKING:
 
     from airflow.providers.common.compat.sdk import Context
     from airflow.providers.openlineage.extractors import OperatorLineage
+    log = structlog.get_logger(__name__)
 
 
 class PubSubMessageTransformException(Exception):
@@ -193,6 +194,7 @@ class PubSubCreateTopicOperator(GoogleCloudBaseOperator):
             project_id=self.project_id or hook.project_id,
         )
 
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
 class PubSubCreateSubscriptionOperator(GoogleCloudBaseOperator):
     """
@@ -415,6 +417,7 @@ class PubSubCreateSubscriptionOperator(GoogleCloudBaseOperator):
 
         topic_project_id = self.project_id or self.pubsub_hook.project_id
         subscription_project_id = self.subscription_project_id or topic_project_id
+        log.warning("get_openlineage_facets_on_complete(self,_)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, _)
 
         return OperatorLineage(
             inputs=[Dataset(namespace="pubsub", name=f"topic:{topic_project_id}:{self.topic}")],
@@ -878,6 +881,7 @@ class PubSubPullOperator(GoogleCloudBaseOperator):
             messages_callback = self.messages_callback or self._default_message_callback
             received_messages = self._convert_to_received_messages(event["message"])
             _return_value = messages_callback(received_messages, context)
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
             return _return_value
 
         self.log.info("Sensor failed: %s", event["message"])

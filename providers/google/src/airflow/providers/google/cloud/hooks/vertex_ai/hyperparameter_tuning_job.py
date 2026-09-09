@@ -42,6 +42,7 @@ if TYPE_CHECKING:
     from google.api_core.operation import Operation
     from google.api_core.retry import AsyncRetry, Retry
     from google.cloud.aiplatform_v1.services.job_service.pagers import ListHyperparameterTuningJobsPager
+    log = structlog.get_logger(__name__)
 
 
 class HyperparameterTuningJobHook(GoogleBaseHook, OperationHelper):
@@ -77,6 +78,7 @@ class HyperparameterTuningJobHook(GoogleBaseHook, OperationHelper):
                 api_endpoint_override=self._get_api_endpoint(region=region)
             ),
         )
+        log.warning("get_job_service_client(self,region)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, region)
 
     def get_hyperparameter_tuning_job_object(
         self,

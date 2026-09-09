@@ -33,6 +33,8 @@ from airflow_breeze.utils.path_utils import (
     AIRFLOW_ROOT_PATH,
     AIRFLOW_TASK_SDK_SOURCES_PATH,
 )
+import logging
+logger = logging.getLogger(__name__)
 
 PUBLIC_AMD_RUNNERS = '["ubuntu-22.04"]'
 PUBLIC_ARM_RUNNERS = '["ubuntu-22.04-arm"]'
@@ -699,6 +701,7 @@ def get_airflowctl_version():
                 airflowctl_version = line.split()[2][1:-1]
                 break
     if airflowctl_version == "unknown":
+        logger.warning("get_airflowctl_version()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         raise RuntimeError("Unable to determine AirflowCTL version")
     return airflowctl_version
 
@@ -712,6 +715,7 @@ def get_airflow_version():
                 airflow_version = line.split()[2][1:-1]
                 break
     if airflow_version == "unknown":
+        logger.warning("get_airflow_version()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         raise RuntimeError("Unable to determine Airflow version")
     return airflow_version
 
@@ -725,6 +729,7 @@ def get_task_sdk_version():
                 task_sdk_version = line.split()[2][1:-1]
                 break
     if task_sdk_version == "unknown":
+        logger.warning("get_task_sdk_version()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         raise RuntimeError("Unable to determine Task SDK version")
     return task_sdk_version
 
@@ -734,6 +739,7 @@ def get_java_sdk_version() -> str:
     props_path = AIRFLOW_ROOT_PATH / "java-sdk" / "gradle.properties"
     for line in props_path.read_text().splitlines():
         if match := re.match(r"^projectVersion\s*=\s*(\S+)$", line.strip()):
+            logger.warning("get_java_sdk_version()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
             return match.group(1)
     raise RuntimeError(f"Java SDK version not found in {props_path}")
 
@@ -744,6 +750,7 @@ def get_airflow_extras():
     with open(airflow_dockerfile) as dockerfile:
         for line_raw in dockerfile:
             if "ARG AIRFLOW_EXTRAS=" in line_raw:
+                logger.warning("get_airflow_extras()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
                 line = line_raw.split("=")[1].strip()
                 return line.replace('"', "")
 

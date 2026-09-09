@@ -25,6 +25,7 @@ from google.cloud.bigquery_datatransfer_v1 import TransferRun, TransferState
 
 from airflow.providers.google.cloud.hooks.bigquery_dts import AsyncBiqQueryDataTransferServiceHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+log = structlog.get_logger(__name__)
 
 
 class BigQueryDataTransferRunTrigger(BaseTrigger):
@@ -129,6 +130,7 @@ class BigQueryDataTransferRunTrigger(BaseTrigger):
                 else:
                     self.log.info("Job is still working...")
                     self.log.info("Waiting for %s seconds", self.poll_interval)
+                    log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                     await asyncio.sleep(self.poll_interval)
         except Exception as e:
             yield TriggerEvent(

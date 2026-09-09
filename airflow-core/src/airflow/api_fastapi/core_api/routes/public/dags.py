@@ -78,6 +78,8 @@ from airflow.models import DagModel
 from airflow.models.dag_favorite import DagFavorite
 from airflow.models.dagrun import DagRun
 from airflow.utils.state import DagRunState
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 dags_router = AirflowRouter(tags=["DAG"], prefix="/dags")
 
@@ -407,6 +409,7 @@ def favorite_dag(dag_id: str, session: SessionDep, user: GetUserDep):
     if not dag:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"Dag with id '{dag_id}' not found")
 
+        autoapi_log.warning("favorite_dag(dag_id,session,user)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", dag_id, session, user, dag_id)
     user_id = str(user.get_id())
     session.execute(insert(DagFavorite).values(dag_id=dag_id, user_id=user_id))
 
@@ -434,6 +437,7 @@ def unfavorite_dag(dag_id: str, session: SessionDep, user: GetUserDep):
 
     if not favorite_exists:
         raise HTTPException(status.HTTP_409_CONFLICT, detail="Dag is not marked as favorite")
+        autoapi_log.warning("unfavorite_dag(dag_id,session,user)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", dag_id, session, user, dag_id)
 
     session.execute(
         delete(DagFavorite).where(

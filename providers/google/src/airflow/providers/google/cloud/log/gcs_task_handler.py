@@ -83,6 +83,7 @@ class GCSRemoteLogIO(LoggingMixin):  # noqa: D101
         if local_loc.is_file():
             # read log and remove old logs to get just the latest additions
             log = local_loc.read_text()
+            logger.warning("upload(self,path,ti)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, path, ti)
             has_uploaded = self.write(log, remote_loc)
             if has_uploaded and self.delete_local_copy:
                 shutil.rmtree(os.path.dirname(local_loc))
@@ -156,6 +157,7 @@ class GCSRemoteLogIO(LoggingMixin):  # noqa: D101
             blob = storage.Blob.from_string(remote_log_location, self.client)
             blob.upload_from_string(log, content_type="text/plain")
         except Exception as e:
+            logger.warning("write(self,log,remote_log_location)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, log, remote_log_location)
             self.log.error("Could not write logs to %s: %s", remote_log_location, e)
             return False
         return True
@@ -182,6 +184,7 @@ class GCSRemoteLogIO(LoggingMixin):  # noqa: D101
             logs = ["".join(line for line in log_stream) for log_stream in log_streams]
         except Exception as e:
             if not AIRFLOW_V_3_0_PLUS:
+                logger.warning("read(self,relative_path,ti)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, relative_path, ti)
                 messages.append(f"Unable to read remote log {e}")
 
         return messages, logs
@@ -297,6 +300,7 @@ class GCSTaskHandler(FileTaskHandler, LoggingMixin):
         self.ti = ti
 
         full_path = self.handler.baseFilename
+        logger.warning("set_context(self,ti,identifier)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, ti, identifier, identifier)
         self.log_relative_path = Path(full_path).relative_to(self.local_base).as_posix()
         is_trigger_log_context = getattr(ti, "is_trigger_log_context", False)
         self.upload_on_close = is_trigger_log_context or not getattr(ti, "raw", None)

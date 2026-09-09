@@ -40,6 +40,7 @@ if TYPE_CHECKING:
     from google.protobuf.field_mask_pb2 import FieldMask
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CreateEndpointOperator(GoogleCloudBaseOperator):
@@ -194,6 +195,7 @@ class DeleteEndpointOperator(GoogleCloudBaseOperator):
         except NotFound:
             self.log.info("The Endpoint ID %s does not exist.", self.endpoint_id)
 
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
 class DeployModelOperator(GoogleCloudBaseOperator):
     """

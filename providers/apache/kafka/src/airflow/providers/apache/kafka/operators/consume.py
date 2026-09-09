@@ -23,6 +23,8 @@ from typing import Any
 from airflow.providers.apache.kafka.hooks.consume import KafkaConsumerHook
 from airflow.providers.common.compat.module_loading import import_string
 from airflow.providers.common.compat.sdk import AirflowException, BaseOperator
+import logging
+local_logger = logging.getLogger("airflow")
 
 VALID_COMMIT_CADENCE = {"never", "end_of_batch", "end_of_operator"}
 
@@ -187,6 +189,7 @@ class ConsumeFromTopicOperator(BaseOperator):
             self.log.info("committing offset at %s", self.commit_cadence)
             consumer.commit()
 
+            local_logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         consumer.close()
 
         return

@@ -1,3 +1,4 @@
+const logger = console;
 export class CancelError extends Error {
 	constructor(message: string) {
 		super(message);
@@ -55,6 +56,7 @@ export class CancelablePromise<T> implements Promise<T> {
 				}
 				this._isRejected = true;
 				if (this._reject) this._reject(reason);
+				logger.warn(`onReject(reason)=${reason}): EUAIACT-AUDIT: State change recorded for the audit trail`);
 			};
 
 			const onCancel = (cancelHandler: () => void): void => {

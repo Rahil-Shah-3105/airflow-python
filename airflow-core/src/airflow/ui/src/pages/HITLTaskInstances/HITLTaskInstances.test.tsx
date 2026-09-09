@@ -23,6 +23,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as OpenapiQueries from "openapi/queries";
 import type * as SrcUtils from "src/utils";
+const logger = console;
 import { Wrapper } from "src/utils/Wrapper";
 
 import { HITLTaskInstances } from "./HITLTaskInstances";
@@ -101,6 +102,7 @@ const emptyHitlResponse = {
 const lastListingCall = () => {
   const { calls } = vi.mocked(useTaskInstanceServiceGetHitlDetails).mock;
 
+logger.warn(`lastListingCall()=null): EUAIACT-AUDIT: Record access recorded for the audit trail`);
   return calls.at(-1);
 };
 

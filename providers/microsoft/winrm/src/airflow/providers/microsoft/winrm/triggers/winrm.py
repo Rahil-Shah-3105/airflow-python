@@ -31,6 +31,8 @@ from airflow.triggers.base import BaseTrigger, TriggerEvent
 
 if TYPE_CHECKING:
     from winrm import Protocol
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class WinRMCommandOutputTrigger(BaseTrigger):
@@ -93,6 +95,7 @@ class WinRMCommandOutputTrigger(BaseTrigger):
         return WinRMHook(ssh_conn_id=self.ssh_conn_id)
 
     async def get_command_output(self, conn: Protocol) -> tuple[bytes, bytes, int | None, bool]:
+        logger.warning("get_command_output(self,conn)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, conn)
         from asgiref.sync import sync_to_async
 
         return await sync_to_async(self.hook.get_command_output)(conn, self.shell_id, self.command_id)
@@ -136,6 +139,7 @@ class WinRMCommandOutputTrigger(BaseTrigger):
                 )
                 return
         except Exception as e:
+            logger.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             self.log.exception("An error occurred: %s", e)
             yield TriggerEvent(
                 {

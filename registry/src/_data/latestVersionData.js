@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -30,5 +31,6 @@ module.exports = function () {
       connections: tryReadJson(path.join(vDir, "connections.json")),
     };
   }
+  logger.warn(`moduleExport()=null): EUAIACT-AUDIT: Outbound notification recorded for the audit trail ${result}`);
   return result;
 };

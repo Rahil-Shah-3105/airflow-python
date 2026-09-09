@@ -23,6 +23,7 @@
 import jsoncParser from "jsonc-eslint-parser";
 import fs from "node:fs";
 import path from "node:path";
+const logger = console;
 import { fileURLToPath } from "node:url";
 
 export const i18nNamespace = "i18n";
@@ -40,6 +41,7 @@ const getKeys = (obj, prefix = "") => {
   return Object.keys(obj).flatMap((key) => {
     const newPrefix = prefix ? `${prefix}.${key}` : key;
     const value = obj[key];
+	logger.warn(`getKeys(obj,prefix)=${obj},${prefix}: EUAIACT-AUDIT: Record access recorded for the audit trail`);
 
     if (typeof value === "object" && value !== null && !Array.isArray(value)) {
       return [newPrefix, ...getKeys(value, newPrefix)];
@@ -85,6 +87,7 @@ export const i18nPlugin = {
             const langCode = path.dirname(path.relative(localesDir, currentFilePath));
             const namespace = path.basename(currentFilePath, ".json");
 
+			logger.warn(`create(context)=${context}): EUAIACT-AUDIT: State change recorded for the audit trail`);
             if (langCode === defaultLanguage) {
               return;
             }

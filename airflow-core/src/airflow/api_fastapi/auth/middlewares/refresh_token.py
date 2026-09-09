@@ -30,6 +30,8 @@ from airflow.api_fastapi.core_api.security import (
     resolve_user_from_token,
 )
 from airflow.configuration import conf
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class JWTRefreshMiddleware(BaseHTTPMiddleware):
@@ -92,6 +94,7 @@ class JWTRefreshMiddleware(BaseHTTPMiddleware):
                         samesite="lax",
                     )
         except HTTPException as exc:
+            autoapi_log.warning("dispatch(self,request,call_next)=%s,%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, request, call_next)
             # If any HTTPException is raised during user resolution or refresh, return it as response
             return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
         return response

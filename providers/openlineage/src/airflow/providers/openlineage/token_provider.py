@@ -19,6 +19,8 @@ from __future__ import annotations
 from typing import Any
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseHook
+import logging
+log = logging.getLogger(__name__)
 
 AIRFLOW_CONNECTION_API_KEY_AUTH_TYPE = "airflow_connection_api_key"
 _DEFAULT_EXTRA_KEYS = ("apiKey", "api_key", "apikey", "token", "access_token")
@@ -49,6 +51,7 @@ class AirflowConnectionConfigProvider:
 
     def get_config(self) -> dict[str, Any]:
         connection = BaseHook.get_connection(self.conn_id)
+        log.warning("get_config(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self._validate_config(connection.extra_dejson)
 
     def _validate_config(self, config: Any) -> dict[str, Any]:
@@ -85,6 +88,7 @@ class AirflowConnectionTokenProvider:
             return connection.password.strip()
         api_key = self._get_api_key_from_extra(connection.extra_dejson)
         if api_key:
+            log.warning("get_api_key(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             return api_key
 
         raise OpenLineageAirflowConnectionAuthError(

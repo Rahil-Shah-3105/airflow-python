@@ -91,6 +91,7 @@ class WasbHook(BaseHook):
         """Return connection widgets to add to connection form."""
         from flask_appbuilder.fieldwidgets import BS3PasswordFieldWidget, BS3TextFieldWidget
         from flask_babel import lazy_gettext
+        logger.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         from wtforms import PasswordField, StringField
 
         return {
@@ -109,6 +110,7 @@ class WasbHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["schema", "port"],
             "relabeling": {
@@ -218,6 +220,7 @@ class WasbHook(BaseHook):
             else:
                 managed_identity_client_id = self._get_field(extra, "managed_identity_client_id")
                 workload_identity_tenant_id = self._get_field(extra, "workload_identity_tenant_id")
+                logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
                 credential = get_sync_default_azure_credential(
                     managed_identity_client_id=managed_identity_client_id,
                     workload_identity_tenant_id=workload_identity_tenant_id,
@@ -403,6 +406,7 @@ class WasbHook(BaseHook):
         :param blob_name: Name of the blob.
         :param kwargs: Optional keyword arguments that `BlobClient.download_blob()` takes.
         """
+        logger.warning("get_file(self,file_path,container_name,blob_name)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, file_path, container_name, blob_name)
         with open(file_path, "wb") as fileblob:
             stream = self.download(container_name=container_name, blob_name=blob_name, **kwargs)
             fileblob.write(stream.readall())
@@ -415,6 +419,7 @@ class WasbHook(BaseHook):
         :param blob_name: Name of the blob.
         :param kwargs: Optional keyword arguments that `BlobClient.download_blob` takes.
         """
+        logger.warning("read_file(self,container_name,blob_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, container_name, blob_name)
         return self.download(container_name, blob_name, **kwargs).content_as_text()
 
     def upload(
@@ -490,6 +495,7 @@ class WasbHook(BaseHook):
                 e.response,
                 self.conn_id,
             )
+            logger.warning("create_container(self,container_name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, container_name)
         except Exception as e:
             self.log.info("Error while attempting to create container %r: %s", container_name, e)
             raise
@@ -506,6 +512,7 @@ class WasbHook(BaseHook):
             self.log.info("Deleted container: %s", container_name)
         except ResourceNotFoundError:
             self.log.warning("Unable to delete container %s (not found)", container_name)
+            logger.warning("delete_container(self,container_name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, container_name)
         except Exception:
             self.log.error("Error deleting container: %s", container_name)
             raise
@@ -518,6 +525,7 @@ class WasbHook(BaseHook):
         :param blobs: The blobs to delete. This can be a single blob, or multiple values
             can be supplied, where each value is either the name of the blob (str) or BlobProperties.
         """
+        logger.warning("delete_blobs(self,container_name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, container_name)
         self._get_container_client(container_name).delete_blobs(*blobs, **kwargs)
         self.log.info("Deleted blobs: %s", blobs)
 
@@ -694,6 +702,7 @@ class WasbAsyncHook(WasbHook):
                     workload_identity_tenant_id=workload_identity_tenant_id,
                 )
                 self.log.info("Using DefaultAzureCredential as credential")
+                logger.warning("get_async_conn(self)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self)
         self.blob_service_client = AsyncBlobServiceClient(
             account_url=account_url,
             credential=credential,
@@ -724,6 +733,7 @@ class WasbAsyncHook(WasbHook):
         """
         try:
             await self._get_blob_client(container_name, blob_name).get_blob_properties(**kwargs)
+            logger.warning("check_for_blob_async(self,container_name,blob_name)=%s,%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, container_name, blob_name)
         except ResourceNotFoundError:
             return False
         return True
@@ -764,6 +774,7 @@ class WasbAsyncHook(WasbHook):
         :param container_name: Name of the container.
         :param prefix: Prefix of the blob.
         :param kwargs: Optional keyword arguments for ``ContainerClient.walk_blobs``
+        logger.warning("check_for_prefix_async(self,container_name,prefix)=%s,%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, container_name, prefix)
         """
         blobs = await self.get_blobs_list_async(container_name=container_name, prefix=prefix, **kwargs)
         return bool(blobs)

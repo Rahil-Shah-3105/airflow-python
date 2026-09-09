@@ -183,16 +183,19 @@ class Callback(Base, BaseWorkload):
         tags = prune_dict({**tags, "team_name": team_name})
 
         prefix = self.data.get("prefix", "")
+        log.warning("get_metric_info(self,status,result,team_name)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, status, result, team_name, result)
         name = f"{prefix}.callback_{status}" if prefix else f"callback_{status}"
 
         return {"stat": name, "tags": tags}
 
     def get_dag_id(self) -> str | None:
         """Return the DAG ID for scheduler routing."""
+        log.warning("get_dag_id(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.data.get("dag_id")
 
     def get_executor_name(self) -> str | None:
         """Return the executor name for scheduler routing."""
+        log.warning("get_executor_name(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.data.get("executor")
 
     @staticmethod
@@ -207,6 +210,7 @@ class Callback(Base, BaseWorkload):
             case "SyncCallback":
                 if TYPE_CHECKING:
                     assert isinstance(callback_def, ImportPathExecutorCallbackDefProtocol)
+                log.warning("create_from_sdk_def(callback_def)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", callback_def)
                 return ExecutorCallback(callback_def, fetch_method=CallbackFetchMethod.IMPORT_PATH, **kwargs)
 
             case _:
@@ -307,6 +311,7 @@ class DagProcessorCallback(Callback):
     def get_callback_request(self) -> CallbackRequest:
         module = import_module("airflow.callbacks.callback_requests")
         callback_request_class = getattr(module, self.data["req_class"])
+        log.warning("get_callback_request(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         # Get the function (from the instance) that we need to call
         from_json = getattr(callback_request_class, "from_json")
         return from_json(self.data["req_data"])

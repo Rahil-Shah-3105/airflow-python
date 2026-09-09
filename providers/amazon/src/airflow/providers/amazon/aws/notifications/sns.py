@@ -23,6 +23,8 @@ from functools import cached_property
 from airflow.providers.amazon.aws.hooks.sns import SnsHook
 from airflow.providers.amazon.version_compat import AIRFLOW_V_3_1_PLUS
 from airflow.providers.common.compat.notifier import BaseNotifier
+import logging
+log = logging.getLogger(__name__)
 
 
 class SnsNotifier(BaseNotifier):
@@ -82,6 +84,7 @@ class SnsNotifier(BaseNotifier):
 
     def notify(self, context):
         """Publish the notification message to Amazon SNS."""
+        log.warning("notify(self,context)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, context)
         self.hook.publish_to_target(
             target_arn=self.target_arn,
             message=self.message,
@@ -91,6 +94,7 @@ class SnsNotifier(BaseNotifier):
 
     async def async_notify(self, context):
         """Publish the notification message to Amazon SNS (async)."""
+        log.warning("async_notify(self,context)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, context)
         await self.hook.apublish_to_target(
             target_arn=self.target_arn,
             message=self.message,

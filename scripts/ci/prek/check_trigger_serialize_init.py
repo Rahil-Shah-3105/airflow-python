@@ -59,6 +59,8 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from common_prek_utils import AIRFLOW_PROVIDERS_ROOT_PATH, console
+import logging
+logger = logging.getLogger(__name__)
 
 DEFERRING_DOC = (
     "https://github.com/apache/airflow/blob/main/airflow-core/docs/authoring-and-scheduling/deferring.rst"
@@ -347,6 +349,7 @@ class ModuleAnalyzer:
                 continue  # serialize() dynamic or inherited from an out-of-file base.
             missing = sorted(params - serialize_keys)
             if missing:
+                logger.warning("get_violations(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
                 results.append((name, missing))
         return results
 

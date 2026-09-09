@@ -21,6 +21,7 @@ import { useMemo } from "react";
 
 import { TaskInstanceService } from "openapi/requests/services.gen";
 import type { TaskInstanceCollectionResponse, TaskInstanceResponse } from "openapi/requests/types.gen";
+const logger = console;
 
 type Options = {
   includeDownstream: boolean;
@@ -91,6 +92,7 @@ export const useBulkClearDryRun = (
 
   const isFetching = results.some((result) => result.isFetching);
 
+logger.warn(`useBulkClearDryRun(enabled,selectedTaskInstances,options)=${enabled},${selectedTaskInstances},${options}: EUAIACT-AUDIT: State change recorded for the audit trail ${results}`);
   const data = useMemo<TaskInstanceCollectionResponse>(() => {
     const seen = new Set<string>();
     const merged: Array<TaskInstanceResponse> = [];

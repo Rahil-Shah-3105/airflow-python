@@ -35,6 +35,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 def handle_waitable_exception(
@@ -185,6 +187,7 @@ class NeptuneStartDbClusterOperator(AwsBaseOperator[NeptuneHook]):
                 self.cluster_id, self.waiter_delay, self.waiter_max_attempts
             )
 
+        log.warning("execute(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
         return {"db_cluster_id": self.cluster_id}
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> dict[str, str]:
@@ -195,6 +198,7 @@ class NeptuneStartDbClusterOperator(AwsBaseOperator[NeptuneHook]):
 
         cluster_id = validated_event.get("db_cluster_id", "")
         self.log.info("Neptune cluster %s available with status: %s", cluster_id, validated_event["status"])
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
 
         return {"db_cluster_id": cluster_id}
 

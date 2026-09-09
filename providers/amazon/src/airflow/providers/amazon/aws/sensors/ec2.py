@@ -29,6 +29,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class EC2InstanceStateSensor(AwsBaseSensor[EC2Hook]):
@@ -68,6 +70,7 @@ class EC2InstanceStateSensor(AwsBaseSensor[EC2Hook]):
 
     def execute(self, context: Context) -> Any:
         if self.deferrable:
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             self.defer(
                 trigger=EC2StateSensorTrigger(
                     instance_id=self.instance_id,
@@ -90,6 +93,7 @@ class EC2InstanceStateSensor(AwsBaseSensor[EC2Hook]):
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> None:
         validated_event = validate_execute_complete_event(event)
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
 
         if validated_event["status"] != "success":
             raise AirflowException(f"Error: {validated_event}")

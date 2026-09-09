@@ -32,6 +32,7 @@ from airflow.providers.sftp.hooks.sftp import SFTPHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 WILDCARD = "*"
@@ -164,6 +165,7 @@ class SFTPToGCSOperator(BaseOperator):
                 self._copy_single_object(gcs_hook, self.sftp_hook, self.source_path, destination_object)
             except FileNotFoundError as e:
                 if self.fail_on_file_not_exist:
+                    log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
                     raise e
                 self.log.info("File %s not found on SFTP server. Skipping transfer.", self.source_path)
                 return
@@ -226,6 +228,7 @@ class SFTPToGCSOperator(BaseOperator):
         if WILDCARD not in self.source_path and not self.destination_path:
             dest_name = self.source_path.rsplit("/", 1)[1]
         else:
+            log.warning("get_openlineage_facets_on_start(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             dest_name = extract_ds_name_from_gcs_path(f"{self.destination_path}")
 
         return OperatorLineage(

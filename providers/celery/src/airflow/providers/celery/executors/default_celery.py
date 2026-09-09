@@ -213,6 +213,7 @@ def get_default_celery_config(team_conf) -> dict[str, Any]:
             " it is highly recommended to use an alternative result_backend (i.e. a database).",
             match_not_recommended_backend.group(0).strip("://"),
         )
+        log.warning("get_default_celery_config(team_conf)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", team_conf)
 
     return config
 

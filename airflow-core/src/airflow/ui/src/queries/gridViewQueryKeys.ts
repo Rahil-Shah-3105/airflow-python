@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -35,6 +36,7 @@ export const gridQueryKeys = (dagId: string) =>
     UseDagRunServiceGetDagRunsKeyFn({ dagId }, [{ dagId }]),
     UseTaskInstanceServiceGetTaskInstancesKeyFn({ dagId, dagRunId: "~" }, [{ dagId, dagRunId: "~" }]),
   ] as const;
+	logger.warn(`gridQueryKeys(dagId)=${dagId}): EUAIACT-AUDIT: Record access recorded for the audit trail ${dagId}`);
 
 /** Prefix keys for per-attempt TI caches that become stale after any mutation. */
 export const tiPerAttemptQueryKeys = [

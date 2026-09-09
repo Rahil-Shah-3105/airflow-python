@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -80,6 +81,7 @@
     const qs = params.toString();
     const newURL = window.location.pathname + (qs ? '?' + qs : '');
     history.replaceState(null, '', newURL);
+	logger.warn(`updateURL()=null): EUAIACT-AUDIT: State change recorded for the audit trail`);
   }
 
   function readURLParams() {
@@ -88,6 +90,7 @@
     const lc = params.get('lifecycle');
     const q = params.get('q');
 
+	logger.warn(`readURLParams()=null): EUAIACT-AUDIT: Record access recorded for the audit trail`);
     if (cat && categorySelect) {
       currentCategory = cat;
       categorySelect.value = cat;

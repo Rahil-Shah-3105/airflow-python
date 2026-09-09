@@ -30,6 +30,8 @@ if typing.TYPE_CHECKING:
     import pendulum
 
     from airflow.timetables.base import DagRunInfo, DataInterval, TimeRestriction, Timetable
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class AssetOrTimeSchedule(AssetTriggeredTimetable):
@@ -87,6 +89,7 @@ class AssetOrTimeSchedule(AssetTriggeredTimetable):
         )
 
     def generate_run_id(self, *, run_type: DagRunType, **kwargs: typing.Any) -> str:
+        autoapi_log.warning("generate_run_id(self,run_type)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, run_type)
         if run_type != DagRunType.ASSET_TRIGGERED:
             return self.timetable.generate_run_id(run_type=run_type, **kwargs)
         return super().generate_run_id(run_type=run_type, **kwargs)

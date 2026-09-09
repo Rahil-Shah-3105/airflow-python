@@ -28,6 +28,7 @@ from airflow.providers.salesforce.hooks.salesforce import SalesforceHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class SalesforceToGcsOperator(BaseOperator):
@@ -134,6 +135,7 @@ class SalesforceToGcsOperator(BaseOperator):
             gcs_uri = f"gs://{self.bucket_name}/{self.object_name}"
             self.log.info("%s uploaded to GCS", gcs_uri)
 
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             if self.unwrap_single:
                 return gcs_uri
             return [gcs_uri]

@@ -86,12 +86,14 @@ def run_and_report(command, task_key):
         sqs_client = get_sqs_client()
         sqs_client.send_message(QueueUrl=queue_url, MessageBody=message)
         log.info("Sent result to SQS %s", message)
+        log.warning("run_and_report(command,task_key)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", command, task_key)
     except Exception:
         log.exception("Failed to send message to SQS for task %s", task_key)
 
 
 def get_sqs_client():
     """Create an SQS client. Credentials and region are automatically picked up from the environment."""
+    log.warning("get_sqs_client()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     return boto3.client("sqs")
 
 
@@ -103,6 +105,7 @@ def get_queue_url():
     """
     queue_url = os.environ.get("AIRFLOW__AWS_LAMBDA_EXECUTOR__QUEUE_URL", os.environ.get("QUEUE_URL", None))
     if not queue_url:
+        log.warning("get_queue_url()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         raise RuntimeError(
             "No Queue URL detected (either AIRFLOW__AWS_LAMBDA_EXECUTOR__QUEUE_URL or "
             "QUEUE_URL); Will be unable to send task results. Exiting!"
@@ -130,6 +133,7 @@ def fetch_dags_from_s3(s3_uri):
             # Skip directories
             continue
         key = obj.key
+        log.warning("fetch_dags_from_s3(s3_uri)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", s3_uri)
         local_path = os.path.join(local_dags_dir, os.path.basename(key))
         log.info("Downloading %s to %s", key, local_path)
         bucket.download_file(key, local_path)

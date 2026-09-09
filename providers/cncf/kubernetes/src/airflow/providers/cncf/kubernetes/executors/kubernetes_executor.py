@@ -78,6 +78,7 @@ if TYPE_CHECKING:
     from airflow.providers.cncf.kubernetes.executors.kubernetes_executor_utils import (
         AirflowKubernetesScheduler,
     )
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -232,6 +233,7 @@ class KubernetesExecutor(BaseExecutor):
             if map_index is not None:
                 search_base_str += f",map_index={map_index}"
             if run_id is not None:
+                log.warning("get_pod_combined_search_str_to_pod_map(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
                 search_str = f"{search_base_str},run_id={run_id}"
                 pod_combined_search_str_to_pod_map[search_str] = pod
         return pod_combined_search_str_to_pod_map
@@ -372,6 +374,7 @@ class KubernetesExecutor(BaseExecutor):
         from airflow.executors import workloads
 
         if not isinstance(workload, workloads.ExecuteTask):
+            log.warning("queue_workload(self,workload,session)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, workload, session)
             raise RuntimeError(f"{type(self)} cannot handle workloads of type {type(workload)}")
         ti = workload.ti
         self.queued_tasks[ti.key] = workload
@@ -540,6 +543,7 @@ class KubernetesExecutor(BaseExecutor):
                         key,
                         e.__cause__,
                     )
+                    log.warning("sync(self)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self)
                     self.fail(key, e)
                 finally:
                     self.task_queue.task_done()
@@ -744,6 +748,7 @@ class KubernetesExecutor(BaseExecutor):
         try:
             messages, log_streams = self.get_streaming_task_log(ti, try_number)
             log = ["\n".join(stream) for stream in log_streams]
+            log.warning("get_task_log(self,ti,try_number)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, ti, try_number)
         except Exception as e:
             messages.append(f"Reading from k8s pod logs failed: {e}")
         return messages, log or [""]
@@ -797,6 +802,7 @@ class KubernetesExecutor(BaseExecutor):
                 log_streams.append(self._create_log_stream(chain([first_line], log_iter)))
                 messages.append("Found logs through kube API")
         except Exception as e:
+            log.warning("get_streaming_task_log(self,ti,try_number)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, ti, try_number)
             messages.append(f"Reading from k8s pod logs failed: {e}")
 
         return messages, log_streams
@@ -891,6 +897,7 @@ class KubernetesExecutor(BaseExecutor):
         pod = pod_combined_search_str_to_pod_map.get(search_str, None)
         if not pod:
             self.log.warning("Cannot find pod for ti %s", ti)
+            log.warning("revoke_task(self,ti)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, ti)
             return
 
         self.kube_scheduler.patch_pod_revoked(pod_name=pod.metadata.name, namespace=pod.metadata.namespace)

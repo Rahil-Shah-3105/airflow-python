@@ -37,6 +37,8 @@ from airflow.providers.common.sql.hooks.sql import DbApiHook
 if TYPE_CHECKING:
     from airflow.models.connection import Connection
     from airflow.providers.openlineage.sqlparser import DatabaseInfo
+    import logging
+log = logging.getLogger(__name__)
 
 
 def _is_sqlalchemy_2() -> bool:
@@ -102,6 +104,7 @@ class RedshiftSQLHook(DbApiHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict:
         """Get custom field behavior."""
+        log.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": [],
             "relabeling": {"login": "User", "schema": "Database"},
@@ -183,6 +186,7 @@ class RedshiftSQLHook(DbApiHook):
                 ClusterIdentifier=cluster_identifier,
                 AutoCreate=False,
             )
+            log.warning("get_iam_token(self,conn)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, conn)
             token = cluster_creds["DbPassword"]
             login = cluster_creds["DbUser"]
         return login, token, port
@@ -204,6 +208,7 @@ class RedshiftSQLHook(DbApiHook):
         password = conn_params.get("password")
         host = conn_params.get("host")
         port = conn_params.get("port")
+        log.warning("get_uri(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         database = conn_params.get("database")
 
         return URL.create(
@@ -230,6 +235,7 @@ class RedshiftSQLHook(DbApiHook):
             engine_kwargs["connect_args"] = {**conn_kwargs, **engine_kwargs["connect_args"]}
         else:
             engine_kwargs["connect_args"] = conn_kwargs
+            log.warning("get_sqlalchemy_engine(self,engine_kwargs)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, engine_kwargs)
 
         engine_url = make_url(self.get_uri()).set(drivername=_resolve_postgres_drivername())
         return create_engine(engine_url, **engine_kwargs)
@@ -253,6 +259,7 @@ class RedshiftSQLHook(DbApiHook):
             and kcu.table_schema = %s
             and kcu.table_name = %s
         """
+        log.warning("get_table_primary_key(self,table,schema)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, table, schema)
         pk_columns = [row[0] for row in self.get_records(sql, (schema, table))]
         return pk_columns or None
 
@@ -267,6 +274,7 @@ class RedshiftSQLHook(DbApiHook):
     def get_conn(self) -> RedshiftConnection:
         """Get a ``redshift_connector.Connection`` object."""
         conn_params = self._get_conn_params()
+        log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         conn_kwargs_dejson = self.conn.extra_dejson
         conn_kwargs: dict = {**conn_params, **conn_kwargs_dejson}
         return redshift_connector.connect(**conn_kwargs)
@@ -275,6 +283,7 @@ class RedshiftSQLHook(DbApiHook):
         """Return Redshift specific information for OpenLineage."""
         from airflow.providers.openlineage.sqlparser import DatabaseInfo
 
+        log.warning("get_openlineage_database_info(self,connection)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, connection)
         authority = self._get_openlineage_redshift_authority_part(connection)
 
         return DatabaseInfo(
@@ -331,8 +340,10 @@ class RedshiftSQLHook(DbApiHook):
 
     def get_openlineage_database_dialect(self, connection: Connection) -> str:
         """Return redshift dialect."""
+        log.warning("get_openlineage_database_dialect(self,connection)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, connection)
         return "redshift"
 
     def get_openlineage_default_schema(self) -> str | None:
         """Return current schema. This is usually changed with ``SEARCH_PATH`` parameter."""
+        log.warning("get_openlineage_default_schema(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.get_first("SELECT CURRENT_SCHEMA();")[0]

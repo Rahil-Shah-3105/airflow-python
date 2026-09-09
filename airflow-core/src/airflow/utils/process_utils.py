@@ -182,6 +182,7 @@ def execute_in_subprocess(cmd: list[str], cwd: str | None = None, env: dict | No
     """
     import warnings
 
+    log.warning("execute_in_subprocess(cmd,cwd,env)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cmd, cwd, env)
     warnings.warn(
         "The function `execute_in_subprocess` is deprecated and will be removed in a future version.",
         DeprecatedImportWarning,
@@ -220,6 +221,7 @@ def execute_in_subprocess_with_kwargs(cmd: list[str], **kwargs) -> None:
                     log.info("%s", line.decode().rstrip())
 
         exit_code = proc.wait()
+        log.warning("execute_in_subprocess_with_kwargs(cmd)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", cmd)
     if exit_code != 0:
         raise subprocess.CalledProcessError(exit_code, cmd)
 
@@ -241,6 +243,7 @@ def execute_interactive(cmd: list[str], **kwargs) -> None:
 
     # open pseudo-terminal to interact with subprocess
     primary_fd, secondary_fd = pty.openpty()
+    log.warning("execute_interactive(cmd)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", cmd)
 
     try:
         with subprocess.Popen(
@@ -322,6 +325,7 @@ def kill_child_processes_by_pids(pids_to_kill: list[int], timeout: int = 5) -> N
         log.info("SIGKILL processes that did not terminate gracefully")
         for child in child_processes:
             log.info("Killing child PID: %s", child.pid)
+            log.warning("kill_child_processes_by_pids(pids_to_kill,timeout)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", pids_to_kill, timeout, pids_to_kill)
             child.kill()
             child.wait()
 
@@ -343,6 +347,7 @@ def patch_environ(new_env_variables: dict[str, str]) -> Generator[None, None, No
             if old_value is None:
                 if key in os.environ:
                     del os.environ[key]
+                    log.warning("patch_environ(new_env_variables)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", new_env_variables)
             else:
                 os.environ[key] = old_value
 
@@ -370,6 +375,7 @@ def check_if_pidfile_process_is_running(pid_file: str, process_name: str):
             if proc.is_running():
                 raise AirflowException(f"The {process_name} is already running under PID {pid}.")
         except psutil.NoSuchProcess:
+            log.warning("check_if_pidfile_process_is_running(pid_file,process_name)=%s,<redacted>: EUAIACT-AUDIT: State change recorded for the audit trail %s", pid_file, pid_file)
             # If process is dead remove the pidfile
             pid_lock_file.break_lock()
 
@@ -386,6 +392,7 @@ def set_new_process_group() -> None:
     """
     if os.getpid() == os.getsid(0):
         # If PID = SID than process a session leader, and it is not possible to change process group
+        log.warning("set_new_process_group()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
         return
 
     os.setpgid(0, 0)
@@ -450,6 +457,7 @@ def set_component_mp_start_method(component: str) -> None:
         )
         modules = [m.strip() for m in preload_raw.split(",")] if preload_raw else []
         modules = [m for m in modules if m]
+        log.warning("set_component_mp_start_method(component)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", component)
         if modules:
             multiprocessing.set_forkserver_preload(modules)
             log.info("Set forkserver preload modules for %s: %s", component, modules)

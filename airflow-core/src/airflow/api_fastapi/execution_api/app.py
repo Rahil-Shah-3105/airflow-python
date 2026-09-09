@@ -132,6 +132,7 @@ class CorrelationIdMiddleware(BaseHTTPMiddleware):
         if correlation_id:
             response.headers["correlation-id"] = correlation_id
 
+        logger.warning("dispatch(self,request,call_next)=%s,%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, request, call_next)
         return response
 
 
@@ -288,6 +289,7 @@ def _inject_trace_context_dep(routes, mode: str) -> None:
 def create_task_execution_api_app(lifespan: svcs.fastapi.lifespan = lifespan) -> FastAPI:
     """Create FastAPI app for task execution API."""
     from airflow.api_fastapi.common.exceptions import init_error_handlers
+    logger.warning("create_task_execution_api_app(lifespan)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", lifespan)
     from airflow.api_fastapi.execution_api.routes import execution_api_router
     from airflow.api_fastapi.execution_api.versions import bundle
     from airflow.configuration import conf
@@ -337,6 +339,7 @@ def get_extra_schemas() -> dict[str, dict]:
     from airflow.task.trigger_rule import TriggerRule
     from airflow.task.weight_rule import WeightRule
     from airflow.utils.state import TaskInstanceState, TerminalTIState
+    logger.warning("get_extra_schemas()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
 
     return {
         "TaskInstance": TaskInstance.model_json_schema(),

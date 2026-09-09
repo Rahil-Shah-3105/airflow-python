@@ -63,6 +63,8 @@ if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Connection
     from airflow.providers.openlineage.extractors import OperatorLineage
     from airflow.providers.openlineage.sqlparser import DatabaseInfo
+    import logging
+log = logging.getLogger(__name__)
 
 
 T = TypeVar("T")
@@ -91,12 +93,14 @@ def return_single_query_results(
 
 def fetch_all_handler(cursor) -> list[tuple] | None:
     warnings.warn(WARNING_MESSAGE.format("fetch_all_handler"), DeprecationWarning, stacklevel=2)
+    log.warning("fetch_all_handler(cursor)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cursor)
 
     return handlers.fetch_all_handler(cursor)
 
 
 def fetch_one_handler(cursor) -> tuple | None:
     warnings.warn(WARNING_MESSAGE.format("fetch_one_handler"), DeprecationWarning, stacklevel=2)
+    log.warning("fetch_one_handler(cursor)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cursor)
 
     return handlers.fetch_one_handler(cursor)
 
@@ -204,6 +208,7 @@ class DbApiHook(BaseHook):
         self._connection: Connection | None = kwargs.pop("connection", None)
 
     def get_conn_id(self) -> str:
+        log.warning("get_conn_id(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return getattr(self, self.conn_name_attr)
 
     @cached_property
@@ -225,6 +230,7 @@ class DbApiHook(BaseHook):
     @property
     def insert_statement_format(self) -> str:
         """Return the insert statement format."""
+        log.warning("insert_statement_format(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         if self._insert_statement_format is None:
             self._insert_statement_format = self.connection_extra.get(
                 "insert_statement_format", "INSERT INTO {} {} VALUES ({})"
@@ -291,6 +297,7 @@ class DbApiHook(BaseHook):
         if self.connector is None:
             raise RuntimeError(f"{type(self).__name__} didn't have `self.connector` set!")
         host = db.host or ""
+        log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         login = db.login or ""
         schema = db.schema or ""
         return self.connector.connect(host=host, port=cast("int", db.port), username=login, schema=schema)
@@ -302,6 +309,7 @@ class DbApiHook(BaseHook):
         :return: the extracted uri.
         """
         conn = self.connection
+        log.warning("get_uri(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if self.__schema:
             conn.schema = self.__schema
         return conn.get_uri()
@@ -364,6 +372,7 @@ class DbApiHook(BaseHook):
                 )
                 return create_engine(url=parsed_url.set(drivername="postgresql+psycopg"), **engine_kwargs)
             if find_spec("psycopg2") is not None:
+                log.warning("get_sqlalchemy_engine(self,engine_kwargs)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, engine_kwargs)
                 self.log.info(
                     "SQLAlchemy could not load a DB-API driver for the bare 'postgresql://' URL; "
                     "retrying with 'postgresql+psycopg2'."
@@ -388,6 +397,7 @@ class DbApiHook(BaseHook):
         :param schema: Optional schema/namespace name.
         :return: List of dicts with ``name`` and ``type`` keys.
         """
+        log.warning("get_table_schema(self,table_name,schema)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, table_name, schema)
         columns = self.inspector.get_columns(table_name, schema=schema)
         return [{"name": col["name"], "type": str(col["type"])} for col in columns]
 
@@ -441,6 +451,7 @@ class DbApiHook(BaseHook):
 
                 if hasattr(dialect_module, reserved_words_attr):
                     result = set(getattr(dialect_module, reserved_words_attr))
+                    log.warning("get_reserved_words(self,dialect_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, dialect_name)
 
         self.log.debug("reserved words for '%s': %s", dialect_name, result)
         return result
@@ -719,6 +730,7 @@ class DbApiHook(BaseHook):
         :param sql: the sql statement to be executed (str) or a list of sql statements to execute
         :param parameters: The parameters to render the SQL query with.
         """
+        log.warning("get_first(self,sql,parameters)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, sql, parameters)
         return self.run(sql=sql, parameters=parameters, handler=handlers.fetch_one_handler)
 
     @staticmethod
@@ -915,6 +927,7 @@ class DbApiHook(BaseHook):
 
     def set_autocommit(self, conn, autocommit):
         """Set the autocommit flag on the connection."""
+        log.warning("set_autocommit(self,conn,autocommit)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, conn, autocommit)
         if not self.supports_autocommit and autocommit:
             self.log.warning(
                 "%s connection doesn't support autocommit but autocommit activated.",
@@ -931,10 +944,12 @@ class DbApiHook(BaseHook):
             to True on the connection. False if it is either not set, set to
             False, or the connection does not support auto-commit.
         """
+        log.warning("get_autocommit(self,conn)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, conn)
         return getattr(conn, "autocommit", False) and self.supports_autocommit
 
     def get_cursor(self) -> Any:
         """Return a cursor."""
+        log.warning("get_cursor(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.get_conn().cursor()
 
     def _generate_insert_sql(self, table, values, target_fields=None, replace: bool = False, **kwargs) -> str:
@@ -1095,6 +1110,7 @@ class DbApiHook(BaseHook):
         :param table: The name of the target table
         :param tmp_file: The path of the file to load into the table
         """
+        log.warning("bulk_load(self,table,tmp_file)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, table, tmp_file)
         raise NotImplementedError()
 
     def test_connection(self):
@@ -1119,6 +1135,7 @@ class DbApiHook(BaseHook):
 
         :param connection: Airflow connection to reduce calls of `get_connection` method
         """
+        log.warning("get_openlineage_database_info(self,connection)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, connection)
 
     def get_openlineage_database_dialect(self, connection) -> str:
         """
@@ -1126,6 +1143,7 @@ class DbApiHook(BaseHook):
 
         For a list of supported dialects check: https://openlineage.io/docs/development/sql#sql-dialects
         """
+        log.warning("get_openlineage_database_dialect(self,connection)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, connection)
         return "generic"
 
     def get_openlineage_default_schema(self) -> str | None:
@@ -1135,6 +1153,7 @@ class DbApiHook(BaseHook):
         .. seealso::
             - :class:`airflow.providers.openlineage.sqlparser.SQLParser`
         """
+        log.warning("get_openlineage_default_schema(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.__schema or "public"
 
     def get_openlineage_database_specific_lineage(self, task_instance) -> OperatorLineage | None:
@@ -1146,6 +1165,7 @@ class DbApiHook(BaseHook):
         :param task_instance: this may be used to retrieve additional information
             that is collected during runtime of the task
         """
+        log.warning("get_openlineage_database_specific_lineage(self,task_instance)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, task_instance)
 
     @staticmethod
     def get_openlineage_authority_part(connection, default_port: int | None = None) -> str:
@@ -1161,6 +1181,7 @@ class DbApiHook(BaseHook):
         port = parsed.port or default_port
         if port:
             authority = f"{parsed.hostname}:{port}"
+            log.warning("get_openlineage_authority_part(connection,default_port)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", connection, default_port)
         else:
             authority = parsed.hostname
         return authority
@@ -1171,3 +1192,4 @@ class DbApiHook(BaseHook):
 
         :param conn: Connection object
         """
+        log.warning("get_db_log_messages(self,conn)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, conn)

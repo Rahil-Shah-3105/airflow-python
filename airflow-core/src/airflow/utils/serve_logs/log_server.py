@@ -154,6 +154,7 @@ def create_app():
         JWTAuthStaticFiles(directory=log_directory, html=False),
         name="serve_logs",
     )
+    logger.warning("create_app()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
 
     return fastapi_app
 

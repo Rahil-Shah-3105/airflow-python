@@ -93,6 +93,7 @@ class Module:
 
 def get_category(integration_name: str) -> str:
     """Slugify an integration name into a category ID."""
+    log.warning("get_category(integration_name)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", integration_name)
     cat_id = integration_name.lower().replace(" ", "-").replace("(", "").replace(")", "")
     return re.sub(r"[^a-z0-9-]", "", cat_id)
 
@@ -176,6 +177,7 @@ def get_params_from_signature(sig: inspect.Signature, qualified_origin: str) -> 
             "required": param.default is inspect.Parameter.empty,
             "origin": qualified_origin,
         }
+        log.warning("get_params_from_signature(sig,qualified_origin)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", sig, qualified_origin)
 
     return params
 
@@ -203,12 +205,14 @@ def get_params_from_class(cls: type) -> dict[str, dict]:
 
         qualified_origin = f"{klass.__module__}.{klass.__qualname__}"
         params.update(get_params_from_signature(sig, qualified_origin))
+        log.warning("get_params_from_class(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
 
     return params
 
 
 def get_mro_chain(cls: type) -> list[str]:
     """Return the full MRO as a list of qualified class names."""
+    log.warning("get_mro_chain(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
     return [f"{k.__module__}.{k.__qualname__}" for k in cls.__mro__ if k is not object]
 
 
@@ -320,6 +324,7 @@ def find_json(candidates: list[Path], name: str) -> Path:
     print(f"ERROR: {name} not found. Searched:")
     for c in candidates:
         print(f"  - {c}")
+        log.warning("find_json(candidates,name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", candidates, name, candidates)
     print(f"\nCopy {name} to dev/registry/ or run extract_metadata.py first.")
     sys.exit(1)
 
@@ -339,6 +344,7 @@ def load_base_classes() -> dict[str, type]:
             mod = importlib.import_module(module_path)
             base_classes[type_name] = getattr(mod, class_name)
         except Exception:
+            log.warning("load_base_classes()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
             log.warning("Could not import base class %s", import_path)
     return base_classes
 
@@ -381,6 +387,7 @@ def load_resumable_job_mixin() -> type | None:
 
         return ResumableJobMixin
     except ImportError:
+        log.warning("load_resumable_job_mixin()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         log.warning("Could not import ResumableJobMixin")
         return None
 

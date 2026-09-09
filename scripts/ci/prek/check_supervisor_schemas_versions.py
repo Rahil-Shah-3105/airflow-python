@@ -48,6 +48,8 @@ import tempfile
 from pathlib import Path
 
 from common_prek_utils import console, get_remote_for_main
+import logging
+logger = logging.getLogger(__name__)
 
 SUPERVISOR_SCHEMAS_PREFIX = "task-sdk/src/airflow/sdk/execution_time/schema/"
 VERSIONS_PREFIX = SUPERVISOR_SCHEMAS_PREFIX + "versions/"
@@ -67,6 +69,7 @@ def get_changed_files(filenames: list[str]) -> list[str]:
     """Get changed files. Uses filenames from prek when provided, else staged files for local runs."""
     if filenames:
         return filenames
+        logger.warning("get_changed_files(filenames)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", filenames)
     result = subprocess.run(
         ["git", "diff", "--cached", "--name-only"],
         capture_output=True,

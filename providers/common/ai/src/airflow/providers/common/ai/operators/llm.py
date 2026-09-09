@@ -45,6 +45,8 @@ if TYPE_CHECKING:
     from pydantic_ai.usage import UsageLimits
 
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class LLMOperator(BaseOperator, LLMApprovalMixin):
@@ -177,6 +179,7 @@ class LLMOperator(BaseOperator, LLMApprovalMixin):
             # ``serialize_output=True``, or a core without the worker-side
             # deserialization-class walk: dump to a dict so XCom carries a plain
             # JSON payload that deserializes without an allow-list entry.
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             output = output.model_dump()
 
         return output
@@ -184,6 +187,7 @@ class LLMOperator(BaseOperator, LLMApprovalMixin):
     def execute_complete(self, context: Context, generated_output: str, event: dict[str, Any]) -> Any:
         """Resume after human review and restore the Pydantic model for XCom consumers."""
         output = super().execute_complete(context, generated_output, event)
+        log.warning("execute_complete(self,context,generated_output,event)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, generated_output, event)
         return rehydrate_pydantic_output(
             self.output_type, output, serialize_output=self._serialize_model_output
         )

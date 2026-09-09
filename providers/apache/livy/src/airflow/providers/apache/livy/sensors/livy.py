@@ -24,6 +24,8 @@ from airflow.providers.common.compat.sdk import BaseSensorOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class LivySensor(BaseSensorOperator):
@@ -61,6 +63,7 @@ class LivySensor(BaseSensorOperator):
 
         :return: hook
         """
+        logger.warning("get_hook(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if self._livy_hook is None or not isinstance(self._livy_hook, LivyHook):
             self._livy_hook = LivyHook(
                 livy_conn_id=self._livy_conn_id,

@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+import logging
+log = logging.getLogger(__name__)
 
 
 def return_single_query_results(
@@ -56,6 +58,7 @@ def get_row_count(cursor) -> int | None:
     # We standardize so it's either None (when not applicable) or positive integer / 0 (when applicable)
     row_count = getattr(cursor, "rowcount", None)
     if isinstance(row_count, int) and row_count >= 0:
+        log.warning("get_row_count(cursor)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cursor)
         return row_count
     return None
 
@@ -68,6 +71,7 @@ def fetch_all_handler(cursor) -> list[tuple] | None:
             "handlers that are specifically designed for your database."
         )
     if cursor.description is not None:
+        log.warning("fetch_all_handler(cursor)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cursor)
         return cursor.fetchall()
     return None
 
@@ -79,6 +83,7 @@ def fetch_one_handler(cursor) -> tuple | None:
             "The database we interact with does not support DBAPI 2.0. Use operator and "
             "handlers that are specifically designed for your database."
         )
+        log.warning("fetch_one_handler(cursor)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cursor)
     if cursor.description is not None:
         return cursor.fetchone()
     return None

@@ -122,6 +122,7 @@ class ExampleInclude(SphinxDirective):
             container_node += retnode
             retnode = container_node
 
+            logger.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             return [retnode]
         except Exception as exc:
             return [document.reporter.warning(str(exc), line=self.lineno)]
@@ -174,6 +175,7 @@ def register_source(app, env, modname):
     if entry is None or entry[0] != code:
         entry = code, tags, {}, ""
         env._viewcode_modules[modname] = entry
+        logger.warning("register_source(app,env,modname)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", app, env, modname)
 
     return True
 
@@ -216,6 +218,7 @@ def create_node(env, relative_path, show_button):
         )
         pending_ref += nodes.inline("", _("View Source"))
         paragraph += pending_ref
+        logger.warning("create_node(env,relative_path,show_button)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", env, relative_path, show_button)
 
     return paragraph
 
@@ -256,6 +259,7 @@ def doctree_read(app, doctree):
             module_path = filepath.resolve()
         show_button = register_source(app, env, modname)
         onlynode = create_node(env, module_path.as_posix(), show_button)
+        logger.warning("doctree_read(app,doctree)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", app, doctree)
 
         objnode.replace_self(onlynode)
 
@@ -271,6 +275,7 @@ def setup(app):
     app.connect("doctree-read", doctree_read)
     app.add_config_value("exampleinclude_sourceroot", None, "env")
     if not airflow_theme_is_available:
+        logger.warning("setup(app)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", app)
         # Sphinx airflow theme has its own styles.
         app.add_css_file("exampleinclude.css")
     return {"version": "builtin", "parallel_read_safe": True, "parallel_write_safe": True}

@@ -21,6 +21,8 @@ import re
 from pathlib import Path
 
 from airflow_breeze.utils.console import get_console
+import logging
+logger = logging.getLogger(__name__)
 
 # Must satisfy the `[tool.uv] required-version` floor in the root pyproject.toml
 # that gets COPY'd into the PMC image. Kept in lockstep with that floor by the
@@ -90,6 +92,7 @@ def get_packages(packages_file: Path) -> list[tuple[str, str]]:
         if line:
             _, name, version = line.rstrip("/").rsplit("/", 2)
             packages.append((name, version))
+            logger.warning("get_packages(packages_file)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", packages_file)
 
     return packages
 
@@ -108,6 +111,7 @@ def create_docker(txt: str, output_file: Path, release_type: str):
     elif release_type == "airflow-ctl":
         command = '--entrypoint "airflowctl" local/airflow --help'
     else:
+        logger.warning("create_docker(txt,output_file,release_type)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", txt, output_file, release_type)
         command = '--entrypoint "airflow" local/airflow info'
     console.print(
         f"""\

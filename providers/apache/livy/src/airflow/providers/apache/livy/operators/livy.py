@@ -31,6 +31,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseOperator, 
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class LivyOperator(BaseOperator):
@@ -199,6 +201,7 @@ class LivyOperator(BaseOperator):
             self.hook.dump_batch_logs(self._batch_id)
             if state != BatchState.SUCCESS:
                 raise AirflowException(f"Batch {self._batch_id} did not succeed")
+                logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
             context["ti"].xcom_push(key="app_id", value=self.hook.get_batch(self._batch_id)["appId"])
             return self._batch_id
@@ -244,6 +247,7 @@ class LivyOperator(BaseOperator):
         if event["status"] in ["error", "timeout"]:
             raise AirflowException(event["response"])
 
+            logger.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
         self.log.info(
             "%s completed with response %s",
             self.task_id,

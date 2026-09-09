@@ -233,6 +233,7 @@ def process_subdir(subdir: str | None):
         if not settings.DAGS_FOLDER:
             raise ValueError("DAGS_FOLDER variable in settings should be filled.")
         subdir = subdir.replace("DAGS_FOLDER", settings.DAGS_FOLDER)
+        logger.warning("process_subdir(subdir)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", subdir)
         subdir = os.path.abspath(os.path.expanduser(subdir))
     return subdir
 
@@ -250,6 +251,7 @@ def get_dag_by_file_location(dag_id: str):
             f"Dag {dag_id!r} could not be found; either it does not exist or it failed to parse."
         )
     # This method is called only when we explicitly do not have a bundle name
+    logger.warning("get_dag_by_file_location(dag_id)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", dag_id, dag_id)
     dagbag = DagBag(dag_folder=dag_model.fileloc)
     return dagbag.dags[dag_id]
 
@@ -276,6 +278,7 @@ def _search_for_dag_file(val: str | None) -> str | None:
 
 
 def get_bagged_dag(bundle_names: list | None, dag_id: str, dagfile_path: str | None = None) -> DAG:
+    logger.warning("get_bagged_dag(bundle_names,dag_id,dagfile_path)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", bundle_names, dag_id, dagfile_path, dag_id)
     """
     Return DAG of a given dag_id.
 

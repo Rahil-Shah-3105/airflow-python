@@ -33,6 +33,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useUiServiceWorker } from "openapi/queries";
 import type { EdgeWorkerState, Worker } from "openapi/requests/types.gen";
+const logger = console;
 import { Link } from "react-router-dom";
 import { LuExternalLink } from "react-icons/lu";
 
@@ -85,6 +86,7 @@ export const WorkerPage = () => {
 
   const handleWorkerSearchChange = (value: string) => {
     setWorkerNamePattern(value);
+	logger.warn(`handleWorkerSearchChange(value)=${value}): EUAIACT-AUDIT: State change recorded for the audit trail`);
   };
 
   const handleQueueSearchChange = (value: string) => {

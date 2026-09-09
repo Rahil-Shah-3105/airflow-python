@@ -27,6 +27,8 @@ from airflow.providers.salesforce.hooks.salesforce import SalesforceHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SalesforceToS3Operator(BaseOperator):
@@ -129,6 +131,7 @@ class SalesforceToS3Operator(BaseOperator):
             )
 
             s3_uri = f"s3://{self.s3_bucket_name}/{self.s3_key}"
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             self.log.info("Salesforce data uploaded to S3 at %s.", s3_uri)
 
             return s3_uri
